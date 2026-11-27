@@ -1,0 +1,1383 @@
+{
+  "updatedAt": "2026-11-27T06:34:03.165Z",
+  "note": "Facts gathered from shops' own websites. No copy or images stored.",
+  "shops": {
+    "osm-node-10764876005": {
+      "website": "http://www.genuinebumper.com/",
+      "fetchedAt": "2026-11-27T06:34:49.127Z",
+      "pages": [
+        "http://www.genuinebumper.com/"
+      ],
+      "status": "ok",
+      "phone": null,
+      "address": null,
+      "openingHours": null,
+      "hoursText": null,
+      "social": [],
+      "carries": []
+    },
+    "osm-node-14413031303": {
+      "website": "http://secondhandpetsupply.com",
+      "fetchedAt": "2026-11-27T06:34:53.185Z",
+      "pages": [
+        "https://secondhandpetsupply.com/"
+      ],
+      "status": "ok",
+      "phone": "+1 503-498-8382",
+      "address": null,
+      "openingHours": null,
+      "hoursText": "Sunday: 11 AM - 6 PM; Monday: 11 AM - 6 PM; Tuesday: 10 AM - 6 PM; Wednesday: 10 AM - 6 PM; Thursday: 10 AM - 6 PM; Friday: 10 AM - 6 PM; Saturday: 10 AM - 6 PM",
+      "social": [
+        "https://www.facebook.com/profile.php",
+        "https://www.instagram.com/secondhandpetsupply"
+      ],
+      "carries": [
+        "Donations"
+      ]
+    },
+    "osm-way-1037142181": {
+      "website": "http://www.portlandimportautoparts.com/",
+      "fetchedAt": "2026-11-27T06:34:57.545Z",
+      "pages": [
+        "http://www.portlandimportautoparts.com/",
+        "http://www.portlandimportautoparts.com/location.html"
+      ],
+      "status": "ok",
+      "phone": "+1 503-255-8735",
+      "address": null,
+      "openingHours": null,
+      "hoursText": null,
+      "social": [],
+      "carries": []
+    },
+    "osm-way-368266005": {
+      "website": "https://www.outerrimbicycles.com/",
+      "fetchedAt": "2026-11-27T06:35:00.257Z",
+      "pages": [
+        "https://www.outerrimbicycles.com/",
+        "https://www.outerrimbicycles.com/about-us"
+      ],
+      "status": "ok",
+      "phone": "+1 503-278-3235",
+      "address": "10640 NE Halsey St",
+      "openingHours": null,
+      "hoursText": "Monday: Closed; Tues-Sat: 10 am-6 pm; Sunday: 1-5 pm",
+      "social": [
+        "https://yelp.com/biz/the-outer-rim-bicycle-shop-portland-2",
+        "https://facebook.com/outerrimbicycles",
+        "https://instagram.com/outerrimbicycles/",
+        "https://www.facebook.com/outerrimbicycles",
+        "https://www.instagram.com/outerrimbicycles"
+      ],
+      "carries": [
+        "Products"
+      ]
+    },
+    "osm-node-4672823569": {
+      "website": "https://www.cwalla.com/",
+      "fetchedAt": "2026-11-27T06:35:06.148Z",
+      "pages": [
+        "https://www.cwalla.com/",
+        "https://www.cwalla.com/location/bakersfield/"
+      ],
+      "status": "ok",
+      "phone": null,
+      "address": null,
+      "openingHours": null,
+      "hoursText": null,
+      "social": [
+        "https://www.facebook.com/cwallacompany"
+      ],
+      "carries": [
+        "Products",
+        "Steel Products",
+        "SCAFCO Steel Framing",
+        "Simpson Strong-Tie",
+        "Curved Products",
+        "Gypsum",
+        "Fasteners",
+        "Trims & Corner Bead",
+        "Insulation",
+        "Tools",
+        "FRP Panels",
+        "Ordering",
+        "About CWallA",
+        "Our Mission",
+        "Safety"
+      ]
+    },
+    "osm-node-13900372101": {
+      "website": "https://myceliumoutlet.com/",
+      "fetchedAt": "2026-11-27T06:35:08.736Z",
+      "pages": [
+        "https://myceliumoutlet.com/"
+      ],
+      "status": "ok",
+      "phone": "+1 971-266-1684",
+      "address": null,
+      "openingHours": null,
+      "hoursText": null,
+      "social": [
+        "https://www.facebook.com/myceliumoutlet",
+        "https://www.instagram.com/myceliumoutlet",
+        "https://www.youtube.com/@MyceliumOutlet",
+        "https://www.instagram.com/p"
+      ],
+      "carries": [
+        "Sterilized Grain Bag",
+        "Pasteurized Substrates",
+        "Grow Kits",
+        "Growing Equipment",
+        "Gourmet Mushroom Syringe",
+        "Stay Human Medicine",
+        "Shipping & Returns"
+      ]
+    },
+    "osm-node-10981687905": {
+      "website": "https://bikeworkspdx.org/",
+      "fetchedAt": "2026-11-27T06:35:10.418Z",
+      "pages": [
+        "https://bikeworkspdx.org/"
+      ],
+      "status": "ok",
+      "phone": "+1 971-867-2965",
+      "address": "14127 SE Stark St Portland",
+      "openingHours": "Mo-Tu,Su off; We-Fr 11:00-18:00; Sa 10:00-17:00",
+      "hoursText": null,
+      "social": [
+        "https://www.facebook.com/bikeworkspdx",
+        "https://www.instagram.com/bikeworkspdx"
+      ],
+      "carries": []
+    },
+    "osm-node-5899928317": {
+      "website": "https://www.bloomgardensupply.com/",
+      "fetchedAt": "2026-11-27T06:35:11.506Z",
+      "pages": [
+        "https://www.bloomgardensupply.com/"
+      ],
+      "status": "ok",
+      "phone": "+1 971-255-1336",
+      "address": null,
+      "openingHours": null,
+      "hoursText": "Mon – Fri 9:00 am – 6:00 pm; Sat – Sun 10:00 am – 5:00 pm",
+      "social": [
+        "https://www.instagram.com/bloomgardensupply"
+      ],
+      "carries": []
+    },
+    "osm-node-6309091036": {
+      "website": "http://www.community-appliances.com",
+      "fetchedAt": "2026-11-27T06:35:15.166Z",
+      "pages": [
+        "https://community-appliances.com/",
+        "https://community-appliances.com/about"
+      ],
+      "status": "ok",
+      "phone": null,
+      "address": null,
+      "openingHours": null,
+      "hoursText": null,
+      "social": [],
+      "carries": []
+    },
+    "osm-node-5906580353": {
+      "website": "http://europapdx.com/",
+      "fetchedAt": "2026-11-27T06:35:17.422Z",
+      "pages": [
+        "http://europapdx.com/"
+      ],
+      "status": "ok",
+      "phone": null,
+      "address": null,
+      "openingHours": null,
+      "hoursText": null,
+      "social": [],
+      "carries": []
+    },
+    "osm-way-368560195": {
+      "website": "https://furnitureplushome.com/",
+      "fetchedAt": "2026-11-27T06:35:19.524Z",
+      "pages": [
+        "https://furnitureplushome.com/"
+      ],
+      "status": "ok",
+      "phone": "+1 503-256-9220",
+      "address": "10246 NE Halsey St",
+      "openingHours": "Mo 12:00-19:00; Tu-Sa 11:00-19:00; Su 12:00-17:00",
+      "hoursText": "Sunday Closed; Monday 11AM-6PM; Tuesday 11AM–5PM; Wednesday 11AM–5PM; Thursday 11AM–6PM; Friday 11AM–6PM; Saturday 11AM–6PM",
+      "social": [
+        "https://www.facebook.com/furnitureplusportland/",
+        "https://www.facebook.com/furnitureplusportland"
+      ],
+      "carries": [
+        "Living Room",
+        "Bedroom Furniture",
+        "Dining Room Furniture",
+        "Mattresses",
+        "Lift Chair Recliners",
+        "Accessories",
+        "Childrens Furniture",
+        "Office Furniture",
+        "Tile",
+        "Office",
+        "Find Home Accessories",
+        "Living Room Furniture",
+        "Get Directions",
+        "Custom Furniture",
+        "Coupons"
+      ]
+    },
+    "osm-node-5906612185": {
+      "website": "https://www.pacificgolfturf.com/",
+      "fetchedAt": "2026-11-27T06:35:23.903Z",
+      "pages": [],
+      "status": "error: HTTP 403"
+    },
+    "osm-node-9044592917": {
+      "website": "https://www.pacsonline.org/pacs-thrift-stores/",
+      "fetchedAt": "2026-11-27T06:35:25.281Z",
+      "pages": [],
+      "status": "error: HTTP 404"
+    },
+    "osm-node-11254432547": {
+      "website": "https://www.parwestgolf.com/",
+      "fetchedAt": "2026-11-27T06:35:26.523Z",
+      "pages": [
+        "https://www.parwestgolf.com/"
+      ],
+      "status": "ok",
+      "phone": "+1 503-408-1216",
+      "address": "11616 NE Halsey St",
+      "openingHours": "Mo-Sa 10:00-17:00",
+      "hoursText": null,
+      "social": [
+        "https://www.facebook.com/ParWestGolfShop",
+        "https://www.instagram.com/parwestgolfshop",
+        "https://twitter.com/parwestgolf"
+      ],
+      "carries": [
+        "Products",
+        "Headcovers",
+        "Drivers",
+        "Electric Caddies",
+        "Golf Bags",
+        "Complete Sets",
+        "Travel Bags",
+        "Iron Sets",
+        "Putters",
+        "Wedges",
+        "ParWest Path",
+        "Golf Guides"
+      ]
+    },
+    "osm-node-6311212034": {
+      "website": "https://www.starkstreet.com/",
+      "fetchedAt": "2026-11-27T06:35:30.545Z",
+      "pages": [],
+      "status": "error: HTTP 403"
+    },
+    "osm-node-4914093513": {
+      "website": "https://www.techrus.net/",
+      "fetchedAt": "2026-11-27T06:35:31.634Z",
+      "pages": [
+        "https://www.techrus.net/"
+      ],
+      "status": "ok",
+      "phone": "+1 503-384-2415",
+      "address": null,
+      "openingHours": null,
+      "hoursText": "Monday-Friday : 10:00 AM - 7:30 PM; Saturday : 11:00 AM - 7:00 PM",
+      "social": [
+        "https://www.facebook.com/Techruspdx"
+      ],
+      "carries": []
+    },
+    "osm-way-461632807": {
+      "website": "https://www.truaxnw.com/",
+      "fetchedAt": "2026-11-27T06:35:33.077Z",
+      "pages": [
+        "https://www.truaxnw.com/"
+      ],
+      "status": "ok",
+      "phone": "+1 503-256-4066",
+      "address": null,
+      "openingHours": null,
+      "hoursText": "Mon–Fri 8 a.m.–5 p.m.; Monday–Friday 8 a.m.–5 p.m.",
+      "social": [],
+      "carries": [
+        "Windows",
+        "Milgard Windows",
+        "Marvin Windows",
+        "Doors",
+        "Fiberglass Doors",
+        "Marvin Doors",
+        "Wood Screen Doors",
+        "Storm & Security",
+        "Storm Windows",
+        "Storm & Security Doors"
+      ]
+    },
+    "osm-node-12527029213": {
+      "website": "https://www.beanstalkchildrensresale.com/",
+      "fetchedAt": "2026-11-27T06:35:34.835Z",
+      "pages": [
+        "https://www.beanstalkchildrensresale.com/"
+      ],
+      "status": "ok",
+      "phone": "+1 503-477-7776",
+      "address": null,
+      "openingHours": null,
+      "hoursText": "Saturdays 10am to 3pm; Monday: 10:00 AM - 3:00 PM; Tuesday: 10:00 AM - 5:00 PM; Wednesday: 10:00 AM - 5:00 PM; Thursday: 10:00 AM - 5:00 PM; Friday: 10:00 AM - 5:00 PM; Saturday: 10:00 AM - 5:00 PM",
+      "social": [
+        "https://www.facebook.com/beanstalkpdx",
+        "https://www.instagram.com/beanstalkpdx"
+      ],
+      "carries": []
+    },
+    "osm-way-1443169108": {
+      "website": "https://www.theboardbard.com/",
+      "fetchedAt": "2026-11-27T06:35:36.190Z",
+      "pages": [
+        "https://www.theboardbard.com/"
+      ],
+      "status": "ok",
+      "phone": "+1 971-801-0583",
+      "address": null,
+      "openingHours": null,
+      "hoursText": "Monday-Friday : 2pm-10pm; Saturday-Sunday : 11am-10pm",
+      "social": [
+        "https://www.instagram.com/boardbardgamestore",
+        "https://www.tiktok.com/@boardbardgames",
+        "https://www.youtube.com/@BoardBardGameStore"
+      ],
+      "carries": []
+    },
+    "osm-node-13626306555": {
+      "website": "https://citynoiserecords.com/",
+      "fetchedAt": "2026-11-27T06:35:39.085Z",
+      "pages": [
+        "https://citynoiserecords.com/",
+        "https://citynoiserecords.com/pages/contact"
+      ],
+      "status": "ok",
+      "phone": "+1 503-841-6086",
+      "address": null,
+      "openingHours": null,
+      "hoursText": null,
+      "social": [
+        "https://www.instagram.com/citynoisepdx"
+      ],
+      "carries": [
+        "Alt Rock",
+        "Blues",
+        "Country / Folk",
+        "Electronic",
+        "Hip Hop",
+        "Jazz",
+        "Metal",
+        "Pop",
+        "Post-punk",
+        "Punk",
+        "Psych",
+        "Reggae / Ska",
+        "World",
+        "V/a Compilations",
+        "Film / Ost"
+      ]
+    },
+    "osm-node-12918120618": {
+      "website": "https://devoutrcrds.bandcamp.com/",
+      "fetchedAt": "2026-11-27T06:35:41.464Z",
+      "pages": [
+        "https://devoutrcrds.bandcamp.com/",
+        "https://bandcamp.com/contact?b=2277102845&amp;n=DEVOUT%20RCRDS"
+      ],
+      "status": "ok",
+      "phone": null,
+      "address": null,
+      "openingHours": null,
+      "hoursText": null,
+      "social": [],
+      "carries": []
+    },
+    "osm-way-138284851": {
+      "website": "https://www.hongphatmarket.com/",
+      "fetchedAt": "2026-11-27T06:35:44.156Z",
+      "pages": [],
+      "status": "error: ENOTFOUND"
+    },
+    "osm-way-978020878": {
+      "website": "http://www.kbcustomframes.com",
+      "fetchedAt": "2026-11-27T06:35:49.219Z",
+      "pages": [
+        "http://kbcustomframes.com/",
+        "http://kbcustomframes.com/privacy-and-cookies-policy/"
+      ],
+      "status": "ok",
+      "phone": "+1 503-257-0711",
+      "address": null,
+      "openingHours": null,
+      "hoursText": null,
+      "social": [
+        "https://www.facebook.com/profile.php"
+      ],
+      "carries": []
+    },
+    "osm-node-13241555081": {
+      "website": "https://www.lorocoffee.com/",
+      "fetchedAt": "2026-11-27T06:35:52.949Z",
+      "pages": [
+        "https://www.lorocoffee.com/"
+      ],
+      "status": "ok",
+      "phone": null,
+      "address": null,
+      "openingHours": null,
+      "hoursText": null,
+      "social": [
+        "https://www.instagram.com/lorocoffeeco"
+      ],
+      "carries": []
+    },
+    "osm-node-3758295439": {
+      "website": "https://www.mttaborroastery.com/",
+      "fetchedAt": "2026-11-27T06:35:56.234Z",
+      "pages": [],
+      "status": "error: ENOTFOUND"
+    },
+    "osm-way-325446311": {
+      "website": "https://www.mrplywoodinc.com/",
+      "fetchedAt": "2026-11-27T06:35:57.247Z",
+      "pages": [
+        "https://www.mrplywoodinc.com/",
+        "https://www.mrplywoodinc.com/contact-us/"
+      ],
+      "status": "ok",
+      "phone": "+1 503-254-7387",
+      "address": null,
+      "openingHours": null,
+      "hoursText": "Mon – Fri 7:30 am – 6:00 pm; Saturday 8:00 am – 4:30 pm; Sunday 9:00 am – 4:30 pm",
+      "social": [],
+      "carries": [
+        "Products",
+        "Siding",
+        "Plywood",
+        "Mouldings",
+        "Lumber",
+        "Hardwood",
+        "Cedar",
+        "Wall Coverings",
+        "Miscellaneous",
+        "Deliveries"
+      ]
+    },
+    "osm-node-3521144674": {
+      "website": "http://www.oregonbikeshop.com/",
+      "fetchedAt": "2026-11-27T06:35:59.449Z",
+      "pages": [
+        "http://www.oregonbikeshop.com/"
+      ],
+      "status": "ok",
+      "phone": "+1 503-575-1804",
+      "address": null,
+      "openingHours": null,
+      "hoursText": "Wednesday - Saturday 11 a.m. - 4 p.m.; Wednesday & Thursday 10 a.m.- 4 p.m.; Friday & Saturday 10 a.m.- 4 p.m.; Sunday,Monday & Tuesday Closed",
+      "social": [
+        "https://www.instagram.com/rosecityspy"
+      ],
+      "carries": []
+    },
+    "osm-node-3724010103": {
+      "website": "https://www.montavillapetsupply.com/",
+      "fetchedAt": "2026-11-27T06:36:00.847Z",
+      "pages": [
+        "https://www.montavillapetsupply.com/",
+        "https://www.montavillapetsupply.com/"
+      ],
+      "status": "ok",
+      "phone": "+1 503-445-9449",
+      "address": "8119 Southeast Stark Street",
+      "openingHours": null,
+      "hoursText": null,
+      "social": [
+        "https://www.instagram.com/personalbeast",
+        "https://www.facebook.com/PersonalBeast",
+        "https://www.tiktok.com/@personalbeastpetsupply",
+        "https://www.youtube.com/@kitchenfamiliars",
+        "https://www.facebook.com/wix"
+      ],
+      "carries": [
+        "Montavilla Mischief Rattery"
+      ]
+    },
+    "osm-way-368982544": {
+      "website": "http://www.vinjeandson.com/",
+      "fetchedAt": "2026-11-27T06:36:03.052Z",
+      "pages": [
+        "http://www.vinjeandson.com/index.html",
+        "http://www.vinjeandson.com/about.html"
+      ],
+      "status": "ok",
+      "phone": "+1 503-232-7713",
+      "address": null,
+      "openingHours": null,
+      "hoursText": null,
+      "social": [
+        "https://www.facebook.com/vinjeandson"
+      ],
+      "carries": []
+    },
+    "osm-way-368516929": {
+      "website": "https://www.serenityshop.com",
+      "fetchedAt": "2026-11-27T06:36:06.034Z",
+      "pages": [
+        "https://www.serenityshop.com/"
+      ],
+      "status": "ok",
+      "phone": "+1 503-235-3383",
+      "address": null,
+      "openingHours": null,
+      "hoursText": "Monday-Friday 9am – 7pm; Saturday 11:30pm – 3:30pm; Sunday 8:30am – 10:30am",
+      "social": [],
+      "carries": [
+        "Shop Online",
+        "AA Coins & Medallions",
+        "NA Coins & Medallions",
+        "Na Key Tags",
+        "Jewelry",
+        "Books",
+        "Gifts/Cards"
+      ]
+    },
+    "osm-way-368433878": {
+      "website": "https://fridaydeals.us/",
+      "fetchedAt": "2026-11-27T06:36:09.943Z",
+      "pages": [
+        "https://fridaydeals.us/",
+        "https://fridaydeals.us/pages/contact"
+      ],
+      "status": "ok",
+      "phone": "+1 971-487-2239",
+      "address": "5137 NE Sandy Blvd",
+      "openingHours": null,
+      "hoursText": null,
+      "social": [
+        "https://www.facebook.com/fridaydealsportland",
+        "https://www.tiktok.com/@fridaydealsportland"
+      ],
+      "carries": [
+        "Maybelline Super Stay",
+        "Designer Fragrances",
+        "HEAD Women's Running Gloves",
+        "HEAD Junior Ski Gloves/Mittens",
+        "Home Decor",
+        "Household Essentials",
+        "Kitchen & Dining",
+        "Beauty & Personal Care",
+        "Hair Care",
+        "Makeup",
+        "Skin Care",
+        "Oral Care",
+        "Toys",
+        "Storage",
+        "Lighting"
+      ]
+    },
+    "osm-node-12254198435": {
+      "website": "https://www.nomadcyclespdx.com/",
+      "fetchedAt": "2026-11-27T06:36:12.315Z",
+      "pages": [
+        "https://www.nomadcyclespdx.com/"
+      ],
+      "status": "ok",
+      "phone": "+1 503-806-1745",
+      "address": null,
+      "openingHours": "Tu 11:00-18:00; We 11:00-18:00; Th 11:00-18:00; Fr 11:00-18:00; Sa 11:00-18:00",
+      "hoursText": null,
+      "social": [
+        "https://www.instagram.com/nomadcyclespdx/",
+        "https://www.youtube.com/channel/UCekwjj5zObF10MM5bNq5t3A",
+        "https://www.facebook.com/nomadcyclespdx",
+        "https://www.instagram.com/nomadcyclespdx"
+      ],
+      "carries": [
+        "Shop Motors",
+        "Shop Batteries",
+        "Shop Accessories",
+        "Adaptive Biketown",
+        "Handmade E-Bikes",
+        "Adaptive Needs"
+      ]
+    },
+    "osm-way-499694631": {
+      "website": "http://drtonguetoys.com/",
+      "fetchedAt": "2026-11-27T06:36:13.730Z",
+      "pages": [
+        "http://drtonguetoys.com/"
+      ],
+      "status": "ok",
+      "phone": "+1 503-893-1991",
+      "address": null,
+      "openingHours": null,
+      "hoursText": null,
+      "social": [
+        "https://www.facebook.com/Drtonguestoys"
+      ],
+      "carries": []
+    },
+    "osm-way-1568381016": {
+      "website": "https://fielddaybb.com/",
+      "fetchedAt": "2026-11-27T06:36:20.420Z",
+      "pages": [
+        "https://fielddaybb.com/"
+      ],
+      "status": "ok",
+      "phone": "+1 503-710-7427",
+      "address": null,
+      "openingHours": null,
+      "hoursText": "Wednesday 12pm-6pm; Thursday 12pm-7pm; Friday 12pm-8pm; Saturday 10am-8pm; Sunday 10am-6pm",
+      "social": [],
+      "carries": [
+        "Books &tc.",
+        "Bottles"
+      ]
+    },
+    "osm-way-368223922": {
+      "website": "http://hongd4.wixsite.com/hongsinc",
+      "fetchedAt": "2026-11-27T06:36:21.499Z",
+      "pages": [],
+      "status": "error: HTTP 404"
+    },
+    "osm-way-499694646": {
+      "website": "https://momandpopwineshop.com/",
+      "fetchedAt": "2026-11-27T06:36:22.680Z",
+      "pages": [
+        "https://momandpopwineshop.com/"
+      ],
+      "status": "ok",
+      "phone": "+1 503-913-4929",
+      "address": null,
+      "openingHours": "Tu 12:00-18:00; We 12:00-19:00; Th 12:00-18:00; Fr 12:00-19:00; Sa 12:00-18:00; Su 12:00-17:00",
+      "hoursText": "Mon Closed; Tue 12pm-6pm; Wed 12pm-7pm; Thu 12pm-6pm; Fri 12pm-7pm; Sat 12pm-6pm; Sun 12pm-5pm",
+      "social": [
+        "http://instagram.com/mom_and_pop_wine_shop",
+        "https://www.instagram.com/mom_and_pop_wine_shop",
+        "https://www.instagram.com/p"
+      ],
+      "carries": [
+        "Our Wines"
+      ]
+    },
+    "osm-node-13954235802": {
+      "website": "https://www.playersuniongames.com/",
+      "fetchedAt": "2026-11-27T06:36:25.206Z",
+      "pages": [
+        "https://www.playersuniongames.com/"
+      ],
+      "status": "ok",
+      "phone": null,
+      "address": null,
+      "openingHours": null,
+      "hoursText": null,
+      "social": [],
+      "carries": []
+    },
+    "osm-node-3721133043": {
+      "website": "https://foodfightgrocery.com/aboutffg",
+      "fetchedAt": "2026-11-27T06:36:31.473Z",
+      "pages": [],
+      "status": "error: HTTP 404"
+    },
+    "osm-node-8600791355": {
+      "website": "http://lily-market.com/deli.html",
+      "fetchedAt": "2026-11-27T06:36:32.779Z",
+      "pages": [],
+      "status": "error: ERR_TLS_CERT_ALTNAME_INVALID"
+    },
+    "osm-way-368266187": {
+      "website": "https://lily-market.com",
+      "fetchedAt": "2026-11-27T06:36:34.420Z",
+      "pages": [],
+      "status": "error: ERR_TLS_CERT_ALTNAME_INVALID"
+    },
+    "osm-node-13945982634": {
+      "website": "https://www.biketiresdirect.com/visit-store",
+      "fetchedAt": "2026-11-27T06:36:35.745Z",
+      "pages": [
+        "https://www.biketiresdirect.com/visit-store"
+      ],
+      "status": "ok",
+      "phone": "+1 503-917-0156",
+      "address": null,
+      "openingHours": null,
+      "hoursText": "Mon-Fri 8am-5pm; Sat 9am-5pm; Tuesday 9:00AM to 5:00PM; Wednesday 9:00AM to 5:00PM; Thursday 9:00AM to 5:00PM; Friday 9:00AM to 5:00PM; Saturday 9:00AM to 5:00PM",
+      "social": [
+        "https://www.youtube.com/channel/UCNJY3VRHEnVZ3HIESTOywTQ",
+        "https://www.facebook.com/BikeTiresDirect",
+        "https://www.instagram.com/biketiresdirect"
+      ],
+      "carries": [
+        "Tire Finder",
+        "Accessories",
+        "Apparel",
+        "Bags",
+        "Components",
+        "Eyewear",
+        "Helmets",
+        "Lights",
+        "Multi-Sport",
+        "Power Measurement",
+        "Saddles",
+        "Shoes",
+        "Wheels",
+        "Gift Certificates",
+        "New Arrivals"
+      ]
+    },
+    "osm-way-368226592": {
+      "website": "https://stans-food-deli.business.site/",
+      "fetchedAt": "2026-11-27T06:36:37.043Z",
+      "pages": [],
+      "status": "error: HTTP 404"
+    },
+    "osm-node-6701560928": {
+      "website": "https://shop.ccs.com/portland-store",
+      "fetchedAt": "2026-11-27T06:36:38.542Z",
+      "pages": [
+        "https://shop.ccs.com/pages/about-ccs",
+        "https://shop.ccs.com/pages/contact-us"
+      ],
+      "status": "ok",
+      "phone": null,
+      "address": null,
+      "openingHours": null,
+      "hoursText": null,
+      "social": [
+        "https://www.facebook.com/ccs.skate",
+        "https://www.instagram.com/ccs",
+        "https://www.tiktok.com/@ccs_skate"
+      ],
+      "carries": [
+        "Skate",
+        "Shoes",
+        "Clothing",
+        "Accessories",
+        "Made By CCS",
+        "Customs",
+        "Adidas Skateboarding",
+        "Nike SB",
+        "Polar",
+        "Quasi",
+        "Krooked",
+        "Baker",
+        "Vans",
+        "Obey",
+        "Nixon"
+      ]
+    },
+    "osm-way-368219038": {
+      "website": "https://gartnersmeats.com/",
+      "fetchedAt": "2026-11-27T06:36:41.397Z",
+      "pages": [
+        "https://gartnersmeats.com/"
+      ],
+      "status": "ok",
+      "phone": "+1 503-252-7801",
+      "address": null,
+      "openingHours": null,
+      "hoursText": "Tuesday through Saturday 9:00 AM – 6:00 PM; Sundays 10:00 AM – 4:00 PM",
+      "social": [
+        "https://www.facebook.com/gartnersmeats"
+      ],
+      "carries": [
+        "Online Orders",
+        "In-Store",
+        "Products",
+        "Beef",
+        "Pork",
+        "Poultry",
+        "Marinated Meats",
+        "Ham & Bacon",
+        "Sausage",
+        "Deli",
+        "Meat Packs",
+        "Ground Meats",
+        "Pellet Grills",
+        "Seasonings/Rubs",
+        "Pepperoni & Jerky"
+      ]
+    },
+    "osm-way-368197815": {
+      "website": "https://www.industrialtire.com/",
+      "fetchedAt": "2026-11-27T06:36:43.229Z",
+      "pages": [
+        "https://www.industrialtire.com/",
+        "https://www.industrialtire.com/About-Us/Review-Us-On-Google"
+      ],
+      "status": "ok",
+      "phone": "+1 503-256-1016",
+      "address": null,
+      "openingHours": null,
+      "hoursText": null,
+      "social": [
+        "https://www.facebook.com/industrialtire"
+      ],
+      "carries": []
+    },
+    "osm-node-3720650358": {
+      "website": "https://liquorgardenpdx.com/",
+      "fetchedAt": "2026-11-27T06:36:45.608Z",
+      "pages": [
+        "https://liquorgardenpdx.com/"
+      ],
+      "status": "ok",
+      "phone": "+1 503-206-5968",
+      "address": "4741 NE Fremont St",
+      "openingHours": "Mo-Sa 11:00-20:00; Su 12:00-17:00",
+      "hoursText": null,
+      "social": [
+        "https://www.instagram.com/liquorgardenpdx"
+      ],
+      "carries": []
+    },
+    "osm-node-6311277727": {
+      "website": "https://www.ehnpc.com/",
+      "fetchedAt": "2026-11-27T06:36:46.718Z",
+      "pages": [
+        "https://www.ehnpc.com/",
+        "https://www.ehnpc.com/contact-lenses-portland/"
+      ],
+      "status": "ok",
+      "phone": "+1 503-255-2291",
+      "address": null,
+      "openingHours": null,
+      "hoursText": null,
+      "social": [
+        "https://www.facebook.com/EyeHealthNorthwest",
+        "https://www.instagram.com/eyehealth_northwest"
+      ],
+      "carries": [
+        "Cataract Surgery",
+        "Lasik",
+        "Refractive Lens Exchange",
+        "Retina",
+        "Glaucoma",
+        "Cornea",
+        "Cosmetic Surgery",
+        "Eyelid Surgery",
+        "Optical Shop",
+        "Eye Exams",
+        "Contact Lenses",
+        "Pediatric Ophthalmology",
+        "Dry Eye",
+        "Macular Degeneration",
+        "Diabetes"
+      ]
+    },
+    "osm-node-5906624629": {
+      "website": "https://far-west-restaurant-equipment.business.site/",
+      "fetchedAt": "2026-11-27T06:36:48.860Z",
+      "pages": [],
+      "status": "error: HTTP 404"
+    },
+    "osm-node-4914093523": {
+      "website": "https://www.menloparkliquor.com/",
+      "fetchedAt": "2026-11-27T06:36:50.358Z",
+      "pages": [
+        "https://www.menloparkliquor.com/"
+      ],
+      "status": "ok",
+      "phone": "+1 503-252-3550",
+      "address": null,
+      "openingHours": null,
+      "hoursText": "Mon - Sat: 10am - 9pm; Sun: 11am - 7pm",
+      "social": [
+        "https://www.facebook.com/pages"
+      ],
+      "carries": []
+    },
+    "osm-node-3724052246": {
+      "website": "https://www.82ave.com/",
+      "fetchedAt": "2026-11-27T06:36:52.070Z",
+      "pages": [
+        "https://www.82ave.com/"
+      ],
+      "status": "skipped: site appears hijacked by spam; website link should not be used",
+      "compromised": true
+    },
+    "osm-way-368979443": {
+      "website": "https://www.autoaccessorydist.com/",
+      "fetchedAt": "2026-11-27T06:36:52.300Z",
+      "pages": [
+        "https://www.autoaccessorydist.com/"
+      ],
+      "status": "ok",
+      "phone": "+1 503-344-4433",
+      "address": "17865 Southeast 82nd Drive",
+      "openingHours": null,
+      "hoursText": "Monday-Friday 8AM - 5PM; Monday-Friday 8AM - 2PM",
+      "social": [
+        "https://www.instagram.com/autoaccessorydistributing"
+      ],
+      "carries": [
+        "All Purpose Cleaners",
+        "Carpet & Fabric",
+        "Ceramic Coatings",
+        "Compounds & Polishes",
+        "Degreasers",
+        "Deodorizers & Scents",
+        "Glass Cleaners",
+        "Iron & Fallout Removers",
+        "Leather & Vinyl",
+        "Plastic Care",
+        "Restoration & Protection",
+        "Soaps & Prewash",
+        "Solvents & Lacquers",
+        "Speciality Products",
+        "Waxes & Spray Protection"
+      ]
+    },
+    "osm-way-368531889": {
+      "website": "https://www.buinaturaltofu.com/",
+      "fetchedAt": "2026-11-27T06:36:53.454Z",
+      "pages": [
+        "https://www.buinaturaltofu.com/",
+        "https://www.buinaturaltofu.com/about-us/"
+      ],
+      "status": "ok",
+      "phone": "+1 503-254-6132",
+      "address": null,
+      "openingHours": null,
+      "hoursText": null,
+      "social": [],
+      "carries": []
+    },
+    "osm-way-368536024": {
+      "website": "https://www.fressenartisanbakery.com/",
+      "fetchedAt": "2026-11-27T06:36:56.207Z",
+      "pages": [
+        "https://www.fressenartisanbakery.com/"
+      ],
+      "status": "ok",
+      "phone": "+1 503-953-3222",
+      "address": null,
+      "openingHours": "We 08:00-13:00; Th 08:00-13:00; Fr 08:00-13:00; Sa 08:00-13:00; Su 08:00-13:00",
+      "hoursText": "Mon: CLOSED; Tue: CLOSED; Wed: 8am-3pm; Thu: 8am-3pm; Fri: 8am-3pm; Sat: 8am-3pm; Sun: 8am-3pm",
+      "social": [
+        "https://instagram.com/fressenportland/",
+        "http://facebook.com/fressenportland/",
+        "https://www.instagram.com/fressenportland",
+        "https://www.facebook.com/fressenportland"
+      ],
+      "carries": [
+        "Products"
+      ]
+    },
+    "osm-node-5957498985": {
+      "website": "https://www.hungryheartpdx.com/",
+      "fetchedAt": "2026-11-27T06:36:57.525Z",
+      "pages": [
+        "https://www.hungryheartpdx.com/",
+        "https://www.hungryheartpdx.com/who-we-are"
+      ],
+      "status": "ok",
+      "phone": "+1 503-254-8487",
+      "address": "404 Southeast 80th Avenue",
+      "openingHours": null,
+      "hoursText": null,
+      "social": [
+        "https://www.instagram.com/hungryheartpdx",
+        "https://www.facebook.com/HungryHeartPDX"
+      ],
+      "carries": [
+        "Hours, Location, & Contact"
+      ]
+    },
+    "osm-way-325482896": {
+      "website": "https://www.montavillamarket.org/",
+      "fetchedAt": "2026-11-27T06:36:59.730Z",
+      "pages": [
+        "https://www.montavillamarket.org/",
+        "https://www.montavillamarket.org/contact"
+      ],
+      "status": "ok",
+      "phone": "+1 503-902-4858",
+      "address": null,
+      "openingHours": null,
+      "hoursText": null,
+      "social": [
+        "https://www.facebook.com/MontavillaMarket",
+        "https://www.instagram.com/montavillafarmersmarket"
+      ],
+      "carries": [
+        "Donate"
+      ]
+    },
+    "osm-node-3723837407": {
+      "website": "https://www.instagram.com/howconvenientpdx/",
+      "fetchedAt": "2026-11-27T06:37:02.165Z",
+      "pages": [],
+      "status": "skipped: platform terms ban scraping",
+      "social": [
+        "https://www.instagram.com/howconvenientpdx/"
+      ]
+    },
+    "osm-way-498995287": {
+      "website": "https://www.kirby.com/",
+      "fetchedAt": "2026-11-27T06:37:03.169Z",
+      "pages": [
+        "https://kirby.com/",
+        "https://kirby.com/pages/kirby-signature-series-store-locations"
+      ],
+      "status": "ok",
+      "phone": "+1 800-437-7170",
+      "address": null,
+      "openingHours": null,
+      "hoursText": null,
+      "social": [
+        "https://www.facebook.com/kirbyvacuumcompany",
+        "https://www.pinterest.com/shopify",
+        "https://www.instagram.com/thekirbyvacuum",
+        "https://www.youtube.com/channel/UC3hPcM4FlXRPPi9fhPra4Zw"
+      ],
+      "carries": [
+        "Canister Vacuums",
+        "Accessories",
+        "Replacement Parts",
+        "Accessories & Kits",
+        "Brush Rolls",
+        "Hoses",
+        "Power Cords",
+        "Apparel",
+        "Avalir Supplies",
+        "Filter Bags",
+        "Belts",
+        "Carpet Shampoo",
+        "Pet Owners",
+        "Cleaning Supplies",
+        "Deodorizers & Fragrances"
+      ]
+    },
+    "osm-way-368224070": {
+      "website": "http://www.rosecityliquor.com/",
+      "fetchedAt": "2026-11-27T06:37:06.031Z",
+      "pages": [
+        "https://rosecityliquor.com/"
+      ],
+      "status": "ok",
+      "phone": "+1 503-284-7591",
+      "address": null,
+      "openingHours": null,
+      "hoursText": "Monday: 10AM - 8PM; Tuesday: 10AM - 8PM; Wednesday: 10AM - 8PM; Thursday: 10AM - 8PM; Friday: 10AM - 8PM; Saturday: 10AM - 8PM; Sunday: 11:00AM - 7:00PM",
+      "social": [
+        "https://www.facebook.com/RoseCityLiquor",
+        "https://www.instagram.com/rose_city_liquor"
+      ],
+      "carries": [
+        "Online Ordering"
+      ]
+    },
+    "osm-way-498995294": {
+      "website": "http://oregonservicecenter.com/",
+      "fetchedAt": "2026-11-27T06:37:07.709Z",
+      "pages": [],
+      "status": "error: ENOTFOUND"
+    },
+    "osm-node-12903816942": {
+      "website": "https://www.craryshoes.com",
+      "fetchedAt": "2026-11-27T06:34:47.695Z",
+      "pages": [
+        "https://www.craryshoes.com/"
+      ],
+      "status": "ok",
+      "phone": "+1 503-253-8984",
+      "address": null,
+      "openingHours": "Mo 09:00-17:00; Tu 09:00-17:00; We 09:00-17:00; Th 09:00-17:00; Fr 09:00-16:00",
+      "hoursText": "Mon 9:00am - 5:00pm; Tue 9:00am - 5:00pm; Wed 9:00am - 5:00pm; Thu 9:00am - 5:00pm; Fri 9:00am - 4:00pm; Sat Closed; Sun Closed",
+      "social": [
+        "https://www.facebook.com/CraryShoes/",
+        "http://vimeo.com/craryshoes",
+        "https://www.facebook.com/CraryShoes"
+      ],
+      "carries": [
+        "Story",
+        "Solutions",
+        "Veteran Custom Shoes",
+        "Process",
+        "Modifications-Rocker Bottom",
+        "Modifications-Shoe Lift",
+        "Hunter Boot",
+        "Hiker Boot",
+        "Badlands Boot",
+        "Alyeska Boot",
+        "Help Me",
+        "Travel",
+        "Gallery Home",
+        "Gallery-Extra Depth Shoes",
+        "Gallery-Custom Molded Shoes"
+      ]
+    },
+    "osm-node-1279995573": {
+      "website": "https://parkrosehardware.com",
+      "fetchedAt": "2026-11-27T06:34:50.475Z",
+      "pages": [
+        "https://parkrosehardware.com/",
+        "https://parkrosehardware.com/locations"
+      ],
+      "status": "ok",
+      "phone": "+1 503-256-3103",
+      "address": null,
+      "openingHours": null,
+      "hoursText": null,
+      "social": [
+        "https://www.facebook.com/parkrosehardware",
+        "https://www.instagram.com/parkrosehardware"
+      ],
+      "carries": [
+        "Find A Store",
+        "Shop Products",
+        "Rentals",
+        "Guides & Info"
+      ]
+    },
+    "osm-node-1282224626": {
+      "website": "https://www.flooringdepotsurfaces.com",
+      "fetchedAt": "2026-11-27T06:34:54.433Z",
+      "pages": [
+        "https://flooringdepotsurfaces.com/",
+        "https://flooringdepotsurfaces.com/about/"
+      ],
+      "status": "ok",
+      "phone": "+1 503-408-4828",
+      "address": null,
+      "openingHours": null,
+      "hoursText": null,
+      "social": [
+        "https://www.facebook.com/flooringdepotsurfaces"
+      ],
+      "carries": []
+    },
+    "osm-way-368217922": {
+      "website": "https://www.appliancecity.info",
+      "fetchedAt": "2026-11-27T06:35:02.711Z",
+      "pages": [
+        "https://www.appliancecity.info/",
+        "https://www.appliancecity.info/store-hours-location/"
+      ],
+      "status": "ok",
+      "phone": "+1 503-281-8811",
+      "address": null,
+      "openingHours": null,
+      "hoursText": null,
+      "social": [
+        "https://www.facebook.com/profile.php",
+        "https://www.instagram.com/appliancecitys",
+        "https://www.pinterest.com/appliancecity62"
+      ],
+      "carries": []
+    },
+    "osm-way-368560333": {
+      "website": "https://castellanofurniture.com",
+      "fetchedAt": "2026-11-27T06:35:12.667Z",
+      "pages": [
+        "https://castellanofurniture.com/",
+        "https://castellanofurniture.com/pages/our-story"
+      ],
+      "status": "ok",
+      "phone": "+1 503-256-4880",
+      "address": null,
+      "openingHours": null,
+      "hoursText": null,
+      "social": [],
+      "carries": [
+        "Castellano Creations",
+        "Castellano Couture",
+        "Designer Portal"
+      ]
+    },
+    "osm-node-3883962289": {
+      "website": "http://www.portlandfamilypet.com",
+      "fetchedAt": "2026-11-27T06:35:18.482Z",
+      "pages": [],
+      "status": "error: ENOTFOUND"
+    },
+    "osm-node-5154013330": {
+      "website": "https://www.sosmoves.com/consignment",
+      "fetchedAt": "2026-11-27T06:35:20.643Z",
+      "pages": [
+        "https://www.sosmoves.com/consignment"
+      ],
+      "status": "ok",
+      "phone": "+1 503-254-0514",
+      "address": null,
+      "openingHours": null,
+      "hoursText": "Saturday : 11:00- 5:00 pm; Sunday 11:00 am to 4:00 pm",
+      "social": [
+        "https://www.instagram.com/heartsdecor",
+        "https://www.facebook.com/heartsdecor"
+      ],
+      "carries": [
+        "Consignment"
+      ]
+    },
+    "osm-node-13347130901": {
+      "website": "https://www.namasteindiancusine.com/indian-bazaar",
+      "fetchedAt": "2026-11-27T06:35:22.603Z",
+      "pages": [
+        "https://www.namasteindiancusine.com/indian-bazaar"
+      ],
+      "status": "ok",
+      "phone": "+1 503-257-5059",
+      "address": null,
+      "openingHours": null,
+      "hoursText": "Monday-Sunday 11 AM - 9:00 PM; Mon-Sun 11AM - 9:30 PM",
+      "social": [],
+      "carries": [
+        "H O M E",
+        "M E N U"
+      ]
+    },
+    "osm-node-11254434040": {
+      "website": "https://shop.pdxrchobbies.com",
+      "fetchedAt": "2026-11-27T06:35:27.951Z",
+      "pages": [],
+      "status": "error: ENOTFOUND"
+    },
+    "osm-node-14016692740": {
+      "website": "https://www.friends-library.org/rose-city-reads",
+      "fetchedAt": "2026-11-27T06:35:29.027Z",
+      "pages": [
+        "https://www.friends-library.org/rose-city-reads"
+      ],
+      "status": "ok",
+      "phone": "+1 503-988-5583",
+      "address": null,
+      "openingHours": null,
+      "hoursText": "Sunday: Closed; Monday: Closed; Tuesday: 11 AM - 5 PM; Wednesday: 11 AM - 5 PM; Thursday: 11 AM - 5 PM; Friday: 11 AM - 5 PM; Saturday: 11 AM - 5 PM",
+      "social": [
+        "https://www.instagram.com/rosecityreadspdx",
+        "https://www.facebook.com/FriendMultCoLib",
+        "https://www.instagram.com/friendsofthelibrarymultco",
+        "https://www.instagram.com/p"
+      ],
+      "carries": [
+        "Our Support",
+        "Our Supporters",
+        "Rose City Reads",
+        "Friends Library Store",
+        "Online & Specialty Sales",
+        "Donate",
+        "Membership",
+        "Support While You Shop",
+        "Folder: About",
+        "Folder: Shop",
+        "Folder: Support"
+      ]
+    },
+    "osm-way-368982319": {
+      "website": "https://www.milwaukielumber.com",
+      "fetchedAt": "2026-11-27T06:35:54.272Z",
+      "pages": [
+        "https://www.milwaukielumber.com/"
+      ],
+      "status": "ok",
+      "phone": "+1 503-654-5417",
+      "address": null,
+      "openingHours": null,
+      "hoursText": "Mon–Fri 7:00 AM – 5:00 PM; Saturday 8:00 AM – 12:00 PM; Sunday Closed; Sat–Sun Closed; Saturday–Sunday Closed",
+      "social": [
+        "https://www.facebook.com/MilwaukieLumberCo",
+        "https://www.instagram.com/milwaukielumberco/",
+        "https://www.instagram.com/milwaukielumberco"
+      ],
+      "carries": [
+        "Products",
+        "Browse All Products →",
+        "Fencing Cedar, Split Rail",
+        "Tools",
+        "Deck Material Estimator",
+        "Fencing Estimator",
+        "Stain & Paint Coverage",
+        "Concrete & Post Hole",
+        "Drywall & Mud",
+        "James Hardie Siding",
+        "Stair Stringer",
+        "All Free Tools →",
+        "All Locations →",
+        "Contractors",
+        "Deals"
+      ]
+    },
+    "osm-node-4048612606": {
+      "website": "https://cosmicmonkeycomics.com",
+      "fetchedAt": "2026-11-27T06:36:08.763Z",
+      "pages": [
+        "https://cosmicmonkeycomics.com/"
+      ],
+      "status": "ok",
+      "phone": "+1 503-517-9050",
+      "address": null,
+      "openingHours": null,
+      "hoursText": null,
+      "social": [
+        "https://www.facebook.com/CosmicMonkeyComics",
+        "https://www.instagram.com/cosmicmonkey"
+      ],
+      "carries": []
+    },
+    "osm-way-675008631": {
+      "website": "https://edshouseofgems.com",
+      "fetchedAt": "2026-11-27T06:36:16.930Z",
+      "pages": [],
+      "status": "skipped: robots.txt disallows"
+    },
+    "osm-way-499694641": {
+      "website": "https://namphuongmkt.com",
+      "fetchedAt": "2026-11-27T06:36:23.990Z",
+      "pages": [],
+      "status": "error: HTTP 402"
+    },
+    "osm-way-112916447": {
+      "website": "https://lovelandwoodworks.com",
+      "fetchedAt": "2026-11-27T06:36:26.649Z",
+      "pages": [],
+      "status": "skipped: robots.txt disallows"
+    },
+    "osm-node-1282224628": {
+      "website": "https://parrcabinet.com",
+      "fetchedAt": "2026-11-27T06:36:28.020Z",
+      "pages": [
+        "https://parr.com/products/design-center/",
+        "https://parr.com/find-a-location/"
+      ],
+      "status": "ok",
+      "phone": "+1 866-214-7277",
+      "address": null,
+      "openingHours": null,
+      "hoursText": null,
+      "social": [
+        "https://www.facebook.com/parrlumberco",
+        "https://www.pinterest.com/parrlumber",
+        "https://www.instagram.com/parrlumberco"
+      ],
+      "carries": [
+        "Lumber",
+        "Decking & Outdoor Living",
+        "Siding & Metal Roofing",
+        "Hardware & Tools",
+        "Windows & Skylights",
+        "Fencing",
+        "Doors & Millwork",
+        "Truss",
+        "Pole Barns",
+        "Opti-Frame",
+        "PARR For Pros",
+        "Promos & Events",
+        "Newsletter Sign-Up",
+        "Find A Location",
+        "Lumber Locations"
+      ]
+    }
+  }
+}

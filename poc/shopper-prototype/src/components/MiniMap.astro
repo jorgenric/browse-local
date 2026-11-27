@@ -1,0 +1,58 @@
+---
+// A small SVG map drawn from the official neighborhood boundaries, with shop dots.
+// No map tiles: it shows shape and spread, not streets.
+import { hoods, url, type Hood, type Shop, type Corridor } from '../lib/data';
+
+interface Props { focus?: Hood; shops: Shop[]; corridors?: Corridor[]; showAll?: boolean; label: string }
+const { focus, shops, corridors = [], showAll = false, label } = Astro.props;
+
+const polysOf = (g: any): number[][][] => (g.type === 'Polygon' ? [g.coordinates[0]] : g.coordinates.map((p: any) => p[0]));
+const shown = showAll ? hoods : focus ? [focus, ...hoods.filter((h) => h !== focus)] : hoods;
+const frameHoods = showAll || !focus ? hoods : [focus];
+
+const pts = frameHoods.flatMap((h) => polysOf(h.geometry).flat());
+const minX = Math.min(...pts.map((p) => p[0])), maxX = Math.max(...pts.map((p) => p[0]));
+const minY = Math.min(...pts.map((p) => p[1])), maxY = Math.max(...pts.map((p) => p[1]));
+const k = Math.cos((45.53 * Math.PI) / 180);
+const W = 600, pad = 14;
+const scale = (W - pad * 2) / ((maxX - minX) * k);
+const H = Math.round((maxY - minY) * scale + pad * 2);
+const X = (lon: number) => pad + (lon - minX) * k * scale;
+const Y = (lat: number) => pad + (maxY - lat) * scale;
+const path = (g: any) => polysOf(g).map((ring) => 'M' + ring.map(([x, y]) => `${X(x).toFixed(1)},${Y(y).toFixed(1)}`).join('L') + 'Z').join('');
+const centroid = (g: any) => { const r = polysOf(g)[0]; return [r.reduce((s, p) => s + p[0], 0) / r.length, r.reduce((s, p) => s + p[1], 0) / r.length]; };
+const corridorIds = new Set(corridors.flatMap((c) => c.shops.map((s) => s.id)));
+---
+<figure class="minimap">
+  <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
+    {shown.map((h) => {
+      const isFocus = focus === h;
+      const outside = !showAll && focus && !isFocus;
+      const inner = <path d={path(h.geometry)} class:list={['hood', { focus: isFocus, dim: outside, linked: h.hasPage }]} />;
+      return h.hasPage && !isFocus ? <a href={url.hood(h.slug)} aria-label={h.name}>{inner}</a> : inner;
+    })}
+    {shops.map((s) => (
+      <circle cx={X(s.lon)} cy={Y(s.lat)} r={corridorIds.has(s.id) ? 4.5 : 3} class:list={['dot', { corridor: corridorIds.has(s.id), lit: s.claimed }]} />
+    ))}
+    {showAll && hoods.map((h) => {
+      const [cx, cy] = centroid(h.geometry);
+      return <text x={X(cx)} y={Y(cy)} text-anchor="middle" class="hood-label">{h.name}</text>;
+    })}
+  </svg>
+  <figcaption class="muted">{label}. Neighborhood boundaries: City of Portland.</figcaption>
+</figure>
+
+<style>
+  .minimap { margin: 0; }
+  svg { width: 100%; height: auto; display: block; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+  .hood { fill: var(--surface-2); stroke: var(--ink-2); stroke-width: 1; stroke-opacity: .5; }
+  .hood.linked { cursor: pointer; }
+  a:hover .hood { fill: var(--lit); fill-opacity: .5; }
+  .hood.focus { fill: var(--lit); fill-opacity: .35; stroke: var(--accent); stroke-width: 2; stroke-opacity: 1; }
+  .hood.dim { fill-opacity: .3; stroke-opacity: .25; }
+  .dot { fill: var(--ink-2); stroke: var(--surface); stroke-width: 1; }
+  .dot.corridor { fill: var(--accent); }
+  .dot.lit { fill: #e9b949; stroke: var(--ink); }
+  .hood-label { font-size: 11px; fill: var(--ink-2); pointer-events: none; font-family: var(--sans); }
+  figcaption { font-size: .75rem; margin-top: .3rem; }
+</style>

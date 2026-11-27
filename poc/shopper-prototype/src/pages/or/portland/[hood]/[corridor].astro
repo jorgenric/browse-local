@@ -1,0 +1,68 @@
+---
+import Base from '../../../../layouts/Base.astro';
+import WalkStreet from '../../../../components/WalkStreet.astro';
+import ShopCard from '../../../../components/ShopCard.astro';
+import ChipBar from '../../../../components/ChipBar.astro';
+import SearchBox from '../../../../components/SearchBox.astro';
+import { corridors, crumbsFor, hoodBySlug, url, STREET_SCENES, STREETVIEW_KEY, photoSrc, type Corridor } from '../../../../lib/data';
+
+export function getStaticPaths() {
+  return corridors.map((c) => ({ params: { hood: c.hoodSlug, corridor: c.slug }, props: { corridor: c } }));
+}
+interface Props { corridor: Corridor }
+const { corridor } = Astro.props;
+const hood = hoodBySlug.get(corridor.hoodSlug)!;
+const crosses = [hood, ...corridor.alsoIn.map((s) => hoodBySlug.get(s)!)];
+const claimed = corridor.shops.filter((s) => s.claimed).length;
+const scenes = STREET_SCENES[corridor.slug] ?? [];
+const withPhotos = corridor.shops.filter((s) => s.photos.length).length;
+---
+<Base title={`${corridor.name}, ${hood.name}`} crumbs={crumbsFor('corridor', { hood, corridor })}>
+  <p class="eyebrow">Corridor{corridor.district && ` · ${corridor.district} business district`}</p>
+  <h1>{corridor.name}</h1>
+  <p class="lede">{corridor.blurb}</p>
+  <p class="muted small">
+    {corridor.shops.length} shops, {claimed} with an owner page.
+    {crosses.length > 1 && <> Runs through {crosses.map((h, i) => <>{i > 0 && (i === crosses.length - 1 ? ' and ' : ', ')}<a href={url.hood(h.slug)}>{h.name}</a></>)}.</>}
+    {corridor.district && <> Part of the {corridor.district} community area, which spans several neighborhoods.</>}
+  </p>
+
+  <p class="muted small">
+    {withPhotos} of {corridor.shops.length} storefronts have an openly licensed photo.
+    {STREETVIEW_KEY ? ' The rest show Google Street View where it has imagery, and an illustration otherwise.' : ' The rest are illustrated until someone photographs them.'}
+  </p>
+
+  <WalkStreet corridor={corridor} />
+
+  {scenes.length > 0 && (
+    <section>
+      <h2>Around {corridor.short}</h2>
+      <div class="scenes">
+        {scenes.map((p) => (
+          <figure>
+            <img src={photoSrc(p)} alt={p.title.replace(/^File:/, '').replace(/\.\w+$/, '')} loading="lazy" width={p.width} height={p.height} />
+            <figcaption><a href={p.sourceUrl} target="_blank" rel="noopener">{p.author}</a>, {p.license}, via Wikimedia Commons{p.date && ` · ${p.date.slice(0, 4)}`}</figcaption>
+          </figure>
+        ))}
+      </div>
+    </section>
+  )}
+
+  <SearchBox scope={`c:${corridor.slug}`} label={corridor.short} />
+
+  <section data-filterable>
+    <h2>Everything on {corridor.short}</h2>
+    <ChipBar shops={corridor.shops} />
+    <div class="grid">
+      {corridor.shops.map((s) => <ShopCard shop={s} showHood={crosses.length > 1} />)}
+    </div>
+  </section>
+</Base>
+
+<style>
+  .small { font-size: .9rem; }
+  .scenes { display: flex; gap: .7rem; overflow-x: auto; padding-bottom: .4rem; }
+  .scenes figure { margin: 0; flex: 0 0 auto; width: min(78vw, 360px); }
+  .scenes img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; display: block; }
+  .scenes figcaption { font-size: .7rem; color: var(--ink-2); margin-top: .25rem; }
+</style>

@@ -1,0 +1,35 @@
+---
+import ShopVisual from './ShopVisual.astro';
+import { url, shortAddress, type Shop } from '../lib/data';
+import { CHIPS, chipColor } from '../lib/chips';
+
+interface Props { shop: Shop; showHood?: boolean }
+const { shop, showHood = false } = Astro.props;
+const chip = CHIPS[shop.chip];
+---
+<a class="shop-card card" href={url.shop(shop)} data-chip={shop.chip} data-claimed={shop.claimed ? '1' : '0'} data-slug={shop.slug}>
+  <ShopVisual shop={shop} />
+  <div class="body">
+    <h3>{shop.name}</h3>
+    <p class="meta">
+      <span class="chip-dot" style={`--c:${chipColor(shop.chip)}`}></span>{chip.label}
+      {showHood && <span class="muted"> · {shop.neighborhood}</span>}
+    </p>
+    {shortAddress(shop) && <p class="addr muted">{shortAddress(shop)}</p>}
+    <p class="status-row">
+      {shop.claimed ? <span class="badge claimed">Owner page</span> : <span class="badge unclaimed">Unclaimed</span>}
+      <span class="open-status" data-hours={shop.openingHours ?? ''} hidden></span>
+    </p>
+  </div>
+</a>
+
+<style>
+  .shop-card { display: flex; flex-direction: column; text-decoration: none; transition: transform .15s ease; }
+  .shop-card:hover { transform: translateY(-2px); }
+  .shop-card :global(.storefront) { background: linear-gradient(var(--sky-top), var(--sky-bottom) 70%); }
+  .body { padding: .7rem .85rem .9rem; display: grid; gap: .15rem; }
+  h3 { font-size: 1.02rem; margin: 0; }
+  .meta, .addr, .status-row { margin: 0; font-size: .85rem; }
+  .status-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .3rem; }
+  .chip-dot { display: inline-block; width: .6rem; height: .6rem; border-radius: 50%; background: var(--c); margin-right: .35rem; }
+</style>

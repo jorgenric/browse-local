@@ -1,0 +1,798 @@
+{
+  "source": "OpenStreetMap street centerlines (ODbL)",
+  "builtAt": "2026-11-27T08:03:19.243Z",
+  "frontage": {
+    "osm-way-112438341": {
+      "point": [
+        45.559101,
+        -122.557554
+      ],
+      "metres": 73,
+      "street": "Northeast Sandy Boulevard"
+    },
+    "osm-node-12903816942": {
+      "point": [
+        45.568854,
+        -122.539928
+      ],
+      "metres": 52,
+      "street": "Northeast Glenn Widing Drive"
+    },
+    "osm-node-10764876005": {
+      "point": [
+        45.559054,
+        -122.556909
+      ],
+      "metres": 47,
+      "street": "Northeast Sandy Boulevard"
+    },
+    "osm-node-1279995573": {
+      "point": [
+        45.55879,
+        -122.553763
+      ],
+      "metres": 80,
+      "street": "Northeast Sandy Boulevard"
+    },
+    "osm-node-14413031303": {
+      "point": [
+        45.559885,
+        -122.53761
+      ],
+      "metres": 62,
+      "street": "Northeast 122nd Avenue"
+    },
+    "osm-node-1282224626": {
+      "point": [
+        45.561731,
+        -122.536329
+      ],
+      "metres": 42,
+      "street": "Northeast 122nd Avenue"
+    },
+    "osm-way-1037142181": {
+      "point": [
+        45.558028,
+        -122.526852
+      ],
+      "metres": 69,
+      "street": "Northeast Whitaker Way"
+    },
+    "osm-way-368266005": {
+      "point": [
+        45.53352,
+        -122.553086
+      ],
+      "metres": 23,
+      "street": "Northeast Halsey Street"
+    },
+    "osm-node-4672823569": {
+      "point": [
+        45.567284,
+        -122.591489
+      ],
+      "metres": 97,
+      "street": "Northeast Columbia Boulevard"
+    },
+    "osm-node-14418092001": {
+      "point": [
+        45.558037,
+        -122.59869
+      ],
+      "metres": 4,
+      "street": "Northeast Cully Boulevard"
+    },
+    "osm-node-13900372101": {
+      "point": [
+        45.549059,
+        -122.611263
+      ],
+      "metres": 17,
+      "street": "Northeast 50th Avenue"
+    },
+    "osm-node-10981687905": {
+      "point": [
+        45.519113,
+        -122.51777
+      ],
+      "metres": 24,
+      "street": "Southeast Stark Street"
+    },
+    "osm-node-5899928317": {
+      "point": [
+        45.504306,
+        -122.558477
+      ],
+      "metres": 41,
+      "street": "Southeast Division Street"
+    },
+    "osm-way-368560333": {
+      "point": [
+        45.533518,
+        -122.552633
+      ],
+      "metres": 27,
+      "street": "Northeast Halsey Street"
+    },
+    "osm-node-6309091036": {
+      "point": [
+        45.519016,
+        -122.538931
+      ],
+      "metres": 30,
+      "street": "Southeast Stark Street"
+    },
+    "osm-node-3883962289": {
+      "point": [
+        45.53355,
+        -122.53967
+      ],
+      "metres": 36,
+      "street": "Northeast Halsey Street"
+    },
+    "osm-way-368560195": {
+      "point": [
+        45.533544,
+        -122.557057
+      ],
+      "metres": 25,
+      "street": "Northeast Halsey Street"
+    },
+    "osm-node-3526812349": {
+      "point": [
+        45.533529,
+        -122.555186
+      ],
+      "metres": 20,
+      "street": "Northeast Halsey Street"
+    },
+    "osm-node-13347130901": {
+      "point": [
+        45.533532,
+        -122.556599
+      ],
+      "metres": 19,
+      "street": "Northeast Halsey Street"
+    },
+    "osm-node-11254432547": {
+      "point": [
+        45.533515,
+        -122.543577
+      ],
+      "metres": 45,
+      "street": "Northeast Halsey Street"
+    },
+    "osm-node-14016692740": {
+      "point": [
+        45.524799,
+        -122.537765
+      ],
+      "metres": 87,
+      "street": "Northeast 122nd Avenue"
+    },
+    "osm-node-6311212034": {
+      "point": [
+        45.519008,
+        -122.541079
+      ],
+      "metres": 25,
+      "street": "Southeast Stark Street"
+    },
+    "osm-way-461632807": {
+      "point": [
+        45.504279,
+        -122.550516
+      ],
+      "metres": 26,
+      "street": "Southeast Division Street"
+    },
+    "osm-node-12527029213": {
+      "point": [
+        45.519148,
+        -122.580953
+      ],
+      "metres": 12,
+      "street": "Southeast Stark Street"
+    },
+    "osm-way-1443169108": {
+      "point": [
+        45.519153,
+        -122.581779
+      ],
+      "metres": 22,
+      "street": "Southeast Stark Street"
+    },
+    "osm-way-1444376117": {
+      "point": [
+        45.519147,
+        -122.580714
+      ],
+      "metres": 25,
+      "street": "Southeast Stark Street"
+    },
+    "osm-node-14197614501": {
+      "point": [
+        45.513192,
+        -122.57875
+      ],
+      "metres": 31,
+      "street": "Southeast 82nd Avenue"
+    },
+    "osm-node-13626306555": {
+      "point": [
+        45.526452,
+        -122.590607
+      ],
+      "metres": 15,
+      "street": "Northeast Glisan Street"
+    },
+    "osm-node-12918120618": {
+      "point": [
+        45.526449,
+        -122.589472
+      ],
+      "metres": 15,
+      "street": "Northeast Glisan Street"
+    },
+    "osm-way-138284851": {
+      "point": [
+        45.521867,
+        -122.579067
+      ],
+      "metres": 80,
+      "street": "Southeast 82nd Avenue"
+    },
+    "osm-way-978020878": {
+      "point": [
+        45.51916,
+        -122.582625
+      ],
+      "metres": 21,
+      "street": "Southeast Stark Street"
+    },
+    "osm-node-2698210477": {
+      "point": [
+        45.51915,
+        -122.581146
+      ],
+      "metres": 11,
+      "street": "Southeast Stark Street"
+    },
+    "osm-node-13241555081": {
+      "point": [
+        45.519154,
+        -122.581928
+      ],
+      "metres": 17,
+      "street": "Southeast Stark Street"
+    },
+    "osm-way-368982319": {
+      "point": [
+        45.519141,
+        -122.579887
+      ],
+      "metres": 60,
+      "street": "Southeast Stark Street"
+    },
+    "osm-node-3758295439": {
+      "point": [
+        45.526456,
+        -122.591869
+      ],
+      "metres": 17,
+      "street": "Northeast Glisan Street"
+    },
+    "osm-way-325446311": {
+      "point": [
+        45.519172,
+        -122.58417
+      ],
+      "metres": 42,
+      "street": "Southeast Stark Street"
+    },
+    "osm-node-3724052234": {
+      "point": [
+        45.519939,
+        -122.579071
+      ],
+      "metres": 29,
+      "street": "Southeast 82nd Avenue"
+    },
+    "osm-node-3521144674": {
+      "point": [
+        45.519453,
+        -122.580519
+      ],
+      "metres": 12,
+      "street": "Southeast 81st Avenue"
+    },
+    "osm-node-3724010103": {
+      "point": [
+        45.519142,
+        -122.580065
+      ],
+      "metres": 14,
+      "street": "Southeast Stark Street"
+    },
+    "osm-way-368981916": {
+      "point": [
+        45.519158,
+        -122.582451
+      ],
+      "metres": 20,
+      "street": "Southeast Stark Street"
+    },
+    "osm-node-6874904931": {
+      "point": [
+        45.519126,
+        -122.577861
+      ],
+      "metres": 12,
+      "street": "Southeast Stark Street"
+    },
+    "osm-way-368982544": {
+      "point": [
+        45.518616,
+        -122.583272
+      ],
+      "metres": 24,
+      "street": "Southeast 78th Avenue"
+    },
+    "osm-way-368516929": {
+      "point": [
+        45.526476,
+        -122.600871
+      ],
+      "metres": 23,
+      "street": "Northeast Glisan Street"
+    },
+    "osm-node-4048612606": {
+      "point": [
+        45.540771,
+        -122.608229
+      ],
+      "metres": 20,
+      "street": "Northeast Sandy Boulevard"
+    },
+    "osm-node-4048612611": {
+      "point": [
+        45.540491,
+        -122.60891
+      ],
+      "metres": 14,
+      "street": "Northeast Sandy Boulevard"
+    },
+    "osm-way-368433878": {
+      "point": [
+        45.540095,
+        -122.610036
+      ],
+      "metres": 23,
+      "street": "Northeast Sandy Boulevard"
+    },
+    "osm-node-12254198435": {
+      "point": [
+        45.542758,
+        -122.603214
+      ],
+      "metres": 17,
+      "street": "Northeast Sandy Boulevard"
+    },
+    "osm-way-499694631": {
+      "point": [
+        45.548216,
+        -122.589587
+      ],
+      "metres": 17,
+      "street": "Northeast Fremont Street"
+    },
+    "osm-way-675008631": {
+      "point": [
+        45.550435,
+        -122.583566
+      ],
+      "metres": 26,
+      "street": "Northeast Sandy Boulevard"
+    },
+    "osm-way-1568381016": {
+      "point": [
+        45.546858,
+        -122.592707
+      ],
+      "metres": 20,
+      "street": "Northeast Sandy Boulevard"
+    },
+    "osm-way-368223922": {
+      "point": [
+        45.549633,
+        -122.586199
+      ],
+      "metres": 23,
+      "street": "Northeast Beech Street"
+    },
+    "osm-way-499694646": {
+      "point": [
+        45.547141,
+        -122.59198
+      ],
+      "metres": 17,
+      "street": "Northeast Sandy Boulevard"
+    },
+    "osm-way-499694641": {
+      "point": [
+        45.546827,
+        -122.592785
+      ],
+      "metres": 19,
+      "street": "Northeast Sandy Boulevard"
+    },
+    "osm-node-13954235802": {
+      "point": [
+        45.548861,
+        -122.587566
+      ],
+      "metres": 17,
+      "street": "Northeast Sandy Boulevard"
+    },
+    "osm-way-107666876": {
+      "point": [
+        45.547347,
+        -122.591453
+      ],
+      "metres": 27,
+      "street": "Northeast Sandy Boulevard"
+    },
+    "osm-node-13244641601": {
+      "point": [
+        45.55928,
+        -122.550683
+      ],
+      "metres": 25,
+      "street": "Northeast 109th Avenue"
+    },
+    "osm-way-112916447": {
+      "point": [
+        45.559975,
+        -122.55472
+      ],
+      "metres": 23,
+      "street": "Northeast 105th Avenue"
+    },
+    "osm-way-1219417058": {
+      "point": [
+        45.565658,
+        -122.535653
+      ],
+      "metres": 40,
+      "street": "Northeast Ainsworth Circle"
+    },
+    "osm-way-368229716": {
+      "point": [
+        45.553599,
+        -122.572999
+      ],
+      "metres": 49,
+      "street": "Northeast Skidmore Street"
+    },
+    "osm-way-368266393": {
+      "point": [
+        45.540221,
+        -122.549021
+      ],
+      "metres": 17,
+      "street": "Northeast 111th Avenue"
+    },
+    "osm-node-3721133043": {
+      "point": [
+        45.533495,
+        -122.54777
+      ],
+      "metres": 33,
+      "street": "Northeast Halsey Street"
+    },
+    "osm-way-368266187": {
+      "point": [
+        45.533503,
+        -122.549739
+      ],
+      "metres": 31,
+      "street": "Northeast Halsey Street"
+    },
+    "osm-node-13945982634": {
+      "point": [
+        45.564545,
+        -122.573339
+      ],
+      "metres": 29,
+      "street": "Northeast 87th Avenue"
+    },
+    "osm-way-368226592": {
+      "point": [
+        45.55957,
+        -122.578534
+      ],
+      "metres": 23,
+      "street": "Northeast 82nd Avenue"
+    },
+    "osm-node-11848621490": {
+      "point": [
+        45.562792,
+        -122.618032
+      ],
+      "metres": 26,
+      "street": "Northeast Killingsworth Street"
+    },
+    "osm-node-6701560928": {
+      "point": [
+        45.565635,
+        -122.580465
+      ],
+      "metres": 47,
+      "street": "Northeast 80th Avenue"
+    },
+    "osm-way-368206394": {
+      "point": [
+        45.562805,
+        -122.620133
+      ],
+      "metres": 31,
+      "street": "Northeast Killingsworth Street"
+    },
+    "osm-way-368219038": {
+      "point": [
+        45.562658,
+        -122.585806
+      ],
+      "metres": 34,
+      "street": "Northeast Lombard Street"
+    },
+    "osm-way-368197815": {
+      "point": [
+        45.562658,
+        -122.587067
+      ],
+      "metres": 33,
+      "street": "Northeast Lombard Street"
+    },
+    "osm-node-3720650358": {
+      "point": [
+        45.548282,
+        -122.614091
+      ],
+      "metres": 12,
+      "street": "Northeast Fremont Street"
+    },
+    "osm-way-368220181": {
+      "point": [
+        45.562407,
+        -122.594472
+      ],
+      "metres": 29,
+      "street": "Northeast Cully Boulevard"
+    },
+    "osm-node-4151789834": {
+      "point": [
+        45.519074,
+        -122.529043
+      ],
+      "metres": 35,
+      "street": "Southeast Stark Street"
+    },
+    "osm-node-495995628": {
+      "point": [
+        45.518335,
+        -122.56288
+      ],
+      "metres": 65,
+      "street": "Southeast Washington Street"
+    },
+    "osm-node-6311277727": {
+      "point": [
+        45.519045,
+        -122.552082
+      ],
+      "metres": 19,
+      "street": "Southeast Stark Street"
+    },
+    "osm-node-5899993353": {
+      "point": [
+        45.504313,
+        -122.555403
+      ],
+      "metres": 24,
+      "street": "Southeast Division Street"
+    },
+    "osm-node-5154013353": {
+      "point": [
+        45.533531,
+        -122.556427
+      ],
+      "metres": 13,
+      "street": "Northeast Halsey Street"
+    },
+    "osm-node-3725211239": {
+      "point": [
+        45.519026,
+        -122.537029
+      ],
+      "metres": 19,
+      "street": "Southeast Stark Street"
+    },
+    "osm-node-6217825428": {
+      "point": [
+        45.533497,
+        -122.548254
+      ],
+      "metres": 33,
+      "street": "Northeast Halsey Street"
+    },
+    "osm-node-6217826496": {
+      "point": [
+        45.533508,
+        -122.550705
+      ],
+      "metres": 19,
+      "street": "Northeast Halsey Street"
+    },
+    "osm-node-13165573150": {
+      "point": [
+        45.533531,
+        -122.556341
+      ],
+      "metres": 14,
+      "street": "Northeast Halsey Street"
+    },
+    "osm-node-5885434602": {
+      "point": [
+        45.504704,
+        -122.574147
+      ],
+      "metres": 17,
+      "street": "Southeast 87th Avenue"
+    },
+    "osm-node-3724052246": {
+      "point": [
+        45.519815,
+        -122.579071
+      ],
+      "metres": 31,
+      "street": "Southeast 82nd Avenue"
+    },
+    "osm-way-368979443": {
+      "point": [
+        45.504695,
+        -122.576987
+      ],
+      "metres": 22,
+      "street": "Southeast Division Street"
+    },
+    "osm-way-368531889": {
+      "point": [
+        45.526865,
+        -122.584671
+      ],
+      "metres": 24,
+      "street": "Northeast 76th Avenue"
+    },
+    "osm-node-3728170596": {
+      "point": [
+        45.504763,
+        -122.577777
+      ],
+      "metres": 20,
+      "street": "Southeast Division Street"
+    },
+    "osm-way-368536024": {
+      "point": [
+        45.526451,
+        -122.590087
+      ],
+      "metres": 28,
+      "street": "Northeast Glisan Street"
+    },
+    "osm-node-5957498985": {
+      "point": [
+        45.51915,
+        -122.581272
+      ],
+      "metres": 30,
+      "street": "Southeast Stark Street"
+    },
+    "osm-node-6183025495": {
+      "point": [
+        45.508371,
+        -122.577881
+      ],
+      "metres": 70,
+      "street": "Southeast Harrison Street"
+    },
+    "osm-way-784397247": {
+      "point": [
+        45.5057,
+        -122.57863
+      ],
+      "metres": 16,
+      "street": "Southeast 82nd Avenue"
+    },
+    "osm-way-325482896": {
+      "point": [
+        45.519175,
+        -122.584572
+      ],
+      "metres": 25,
+      "street": "Southeast Stark Street"
+    },
+    "osm-way-368531472": {
+      "point": [
+        45.531123,
+        -122.579041
+      ],
+      "metres": 30,
+      "street": "Northeast 82nd Avenue"
+    },
+    "osm-way-368979346": {
+      "point": [
+        45.505994,
+        -122.578631
+      ],
+      "metres": 32,
+      "street": "Southeast 82nd Avenue"
+    },
+    "osm-way-368979267": {
+      "point": [
+        45.506715,
+        -122.578692
+      ],
+      "metres": 22,
+      "street": "Southeast 82nd Avenue"
+    },
+    "osm-node-3723837407": {
+      "point": [
+        45.526479,
+        -122.601831
+      ],
+      "metres": 15,
+      "street": "Northeast Glisan Street"
+    },
+    "osm-node-3757491327": {
+      "point": [
+        45.526412,
+        -122.616426
+      ],
+      "metres": 15,
+      "street": "Northeast Glisan Street"
+    },
+    "osm-way-368399536": {
+      "point": [
+        45.54461,
+        -122.598462
+      ],
+      "metres": 22,
+      "street": "Northeast Sandy Boulevard"
+    },
+    "osm-way-498995287": {
+      "point": [
+        45.548969,
+        -122.58729
+      ],
+      "metres": 14,
+      "street": "Northeast Sandy Boulevard"
+    },
+    "osm-way-368224070": {
+      "point": [
+        45.548644,
+        -122.588123
+      ],
+      "metres": 16,
+      "street": "Northeast Sandy Boulevard"
+    },
+    "osm-way-498995294": {
+      "point": [
+        45.548485,
+        -122.58854
+      ],
+      "metres": 19,
+      "street": "Northeast Sandy Boulevard"
+    }
+  }
+}

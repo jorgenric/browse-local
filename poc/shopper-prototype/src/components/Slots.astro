@@ -1,0 +1,105 @@
+---
+// Featured slots for a region page (concept: Featuring and fairness).
+// The browser picks which cards fill each slot on every visit, so the mix changes on reload.
+// Cards are cloned from the page's "all shops" grid, which every region page includes. Rules applied here:
+//   Wildcard: random, always present.
+//   Curated collection: a theme with at least three shops in this region, picked at random.
+//   Fresh from owners: recent owner updates (claimed shops only).
+// Decision 0002 keeps unclaimed (stub) pages out of every slot; the prototype controls can relax that.
+import { url, type Shop } from '../lib/data';
+import { COLLECTIONS } from '../lib/chips';
+
+interface Props { shops: Shop[]; regionName: string }
+const { shops, regionName } = Astro.props;
+
+const collections = COLLECTIONS.map((c) => ({
+  ...c, members: shops.filter((s) => (c.chips as readonly string[]).includes(s.chip)).map((s) => s.slug),
+})).filter((c) => c.members.length >= 3);
+
+const updates = shops.filter((s) => s.sample?.update).map((s) => ({ shop: s, ...s.sample!.update! }))
+  .sort((a, b) => a.daysAgo - b.daysAgo);
+
+const config = {
+  shops: shops.map((s) => ({ slug: s.slug, chip: s.chip, claimed: s.claimed })),
+  collections: collections.map((c) => ({ slug: c.slug, title: c.title, note: c.note, members: c.members })),
+};
+---
+<section class="slots" aria-label={`Featured in ${regionName}`} data-slots={JSON.stringify(config)}>
+  <div class="slot">
+    <p class="eyebrow">Wildcard</p>
+    <h3>A shop you might not know</h3>
+    <div class="slot-cards" data-slot="wildcard"></div>
+    <p class="slot-empty muted" hidden>No shops have claimed their pages here yet. With the pilot rules, unclaimed shops stay out of featured slots.</p>
+  </div>
+  <div class="slot">
+    <p class="eyebrow">Curated collection</p>
+    <h3 data-collection-title>Collection</h3>
+    <p class="muted small" data-collection-note></p>
+    <div class="slot-cards" data-slot="collection"></div>
+    <p class="slot-empty muted" hidden>No collection has three claimed shops here yet.</p>
+  </div>
+  <div class="slot">
+    <p class="eyebrow">Fresh from owners</p>
+    {updates.length > 0 ? (
+      <ul class="updates">
+        {updates.map((u) => (
+          <li>
+            <a href={url.shop(u.shop)}><strong>{u.shop.name}</strong></a>
+            <span class="muted small"> · {u.daysAgo === 1 ? 'yesterday' : `${u.daysAgo} days ago`}</span>
+            <p>{u.text}</p>
+          </li>
+        ))}
+      </ul>
+    ) : <p class="muted">No owner updates in {regionName} yet. Updates appear here when owners post new Hometown Shelf items.</p>}
+  </div>
+</section>
+
+<script>
+  type Cfg = { shops: { slug: string; chip: string; claimed: boolean }[]; collections: { slug: string; title: string; note: string; members: string[] }[] };
+  const shuffle = <T,>(a: T[]) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+  for (const section of document.querySelectorAll<HTMLElement>('[data-slots]')) {
+    const cfg: Cfg = JSON.parse(section.dataset.slots!);
+    const card = (slug: string) => {
+      const c = document.querySelector(`[data-filterable] [data-slug="${slug}"]`)?.cloneNode(true) as HTMLElement | undefined;
+      if (c) c.hidden = false; // the chip filter may have hidden the original
+      return c;
+    };
+
+    const render = () => {
+      let stubsOk = false;
+      try { stubsOk = localStorage.getItem('ww:stubsInSlots') === '1'; } catch {}
+      const eligible = new Set(cfg.shops.filter((s) => stubsOk || s.claimed).map((s) => s.slug));
+
+      // Wildcard: two random eligible shops.
+      const wild = section.querySelector<HTMLElement>('[data-slot="wildcard"]')!;
+      wild.replaceChildren(...shuffle([...eligible]).slice(0, 2).map(card).filter(Boolean) as HTMLElement[]);
+      (wild.nextElementSibling as HTMLElement).hidden = wild.children.length > 0;
+
+      // Curated collection: a random theme with at least three eligible members.
+      const coll = section.querySelector<HTMLElement>('[data-slot="collection"]')!;
+      const options = cfg.collections.map((c) => ({ ...c, members: c.members.filter((m) => eligible.has(m)) })).filter((c) => c.members.length >= 3);
+      const chosen = shuffle(options)[0];
+      section.querySelector('[data-collection-title]')!.textContent = chosen ? chosen.title : 'Collections';
+      section.querySelector('[data-collection-note]')!.textContent = chosen ? chosen.note : '';
+      coll.replaceChildren(...(chosen ? shuffle(chosen.members).slice(0, 3).map(card).filter(Boolean) as HTMLElement[] : []));
+      (coll.nextElementSibling as HTMLElement).hidden = coll.children.length > 0;
+
+      // Re-run open-now badges on cloned cards.
+      document.dispatchEvent(new CustomEvent('ww:rendered'));
+    };
+    document.addEventListener('ww:settings', render);
+    render();
+  }
+</script>
+
+<style>
+  .slots { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); margin: 1.4rem 0; }
+  .slot { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem; box-shadow: var(--shadow); }
+  .slot h3 { margin-bottom: .5rem; }
+  .slot-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: .7rem; }
+  .slot-cards :global(.shop-card .addr), .slot-cards :global(.shop-card .status-row) { display: none; }
+  .small { font-size: .85rem; }
+  .updates { list-style: none; margin: 0; padding: 0; display: grid; gap: .8rem; }
+  .updates p { margin: .2rem 0 0; font-size: .92rem; }
+</style>

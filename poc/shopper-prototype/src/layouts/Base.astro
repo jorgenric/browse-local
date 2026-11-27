@@ -1,0 +1,258 @@
+---
+import { ATTRIBUTION, type Crumb } from '../lib/data';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+
+interface Props { title: string; crumbs?: Crumb[]; description?: string }
+const { title, crumbs = [], description = 'Window shopping for independent local shops.' } = Astro.props;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content={description} />
+    <meta name="robots" content="noindex" />
+    <title>{title} · Window Walk</title>
+    {/* Apply the chosen palette before first paint, so there's no flash of the old colors. */}
+    <script is:inline>try { var q = new URLSearchParams(location.search).get('palette'); if (q) localStorage.setItem('ww:palette', q); var p = q || localStorage.getItem('ww:palette'); if (p && p !== 'original') document.documentElement.dataset.palette = p; var t = new URLSearchParams(location.search).get('theme'); if (t) localStorage.setItem('ww:theme', t); t = t || localStorage.getItem('ww:theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}</script>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='3' y='9' width='26' height='20' fill='%233e4a52'/><path d='M2 9h28l-3 6H5z' fill='%23b5532a'/><rect x='7' y='18' width='12' height='8' fill='%23f7d58a'/></svg>" />
+  </head>
+  <body>
+    <div class="proto-banner" role="note">
+      Prototype with real Portland shop data. Unclaimed pages show public facts only; the three "claimed" shops use <strong>invented sample content</strong>.
+    </div>
+    <header class="site-header">
+      <div class="wrap header-row">
+        <a class="wordmark" href="/or/portland/" aria-label="Window Walk home">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="9" width="26" height="20" fill="currentColor" opacity=".85"/><path d="M2 9h28l-3 6H5z" fill="var(--accent)"/><rect x="7" y="18" width="12" height="8" fill="var(--lit)"/></svg>
+          <span>Window Walk</span>
+        </a>
+        <div class="header-actions">
+          <a class="search-link" href="/search/" aria-label="Search what shops carry">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+            <span>Search</span>
+          </a>
+          <button class="controls-toggle" type="button" aria-expanded="false" aria-controls="proto-controls">Prototype controls</button>
+        </div>
+      </div>
+      <div id="proto-controls" class="wrap proto-controls" hidden>
+        <label><input type="checkbox" data-setting="stubsInSlots" /> Let unclaimed shops appear in featured slots <span class="muted">(decision 0002 says no)</span></label>
+        <label><input type="checkbox" data-setting="lightAll" /> Preview the street as if every shop had claimed its page <span class="muted">(lights all windows)</span></label>
+        <label><input type="checkbox" data-setting="illustrationsOnly" /> Show illustrations instead of photos <span class="muted">(to compare)</span></label>
+        <fieldset class="themes">
+          <legend>Appearance</legend>
+          {[['auto', 'Auto (match device)'], ['light', 'Light'], ['dark', 'Dark']].map(([value, label]) => (
+            <label class="palette"><input type="radio" name="theme" value={value} /> {label}</label>
+          ))}
+        </fieldset>
+        <fieldset class="palettes">
+          <legend>Color palette</legend>
+          {[
+            ['original', 'Original', ['#f7f2ea', '#b5532a', '#f7d58a', '#2f7d4f']],
+            ['porch', 'Porch Light', ['#FFF8EE', '#E4572E', '#F2B134', '#17736A']],
+            ['rose', 'Rose City', ['#FFF5F3', '#D6336C', '#FFC857', '#2F6F4F']],
+            ['market', 'Market Day', ['#FBF7EF', '#F26B38', '#3E8E41', '#2D7DD2']],
+            ['evergreen', 'Evergreen & Brass', ['#F6F4EE', '#1F4D3A', '#C9962B', '#E76F51']],
+          ].map(([value, label, sw]) => (
+            <label class="palette">
+              <input type="radio" name="palette" value={value as string} />
+              <span class="swatches" aria-hidden="true">{(sw as string[]).map((c) => <i style={`background:${c}`}></i>)}</span>
+              {label}
+            </label>
+          ))}
+        </fieldset>
+      </div>
+      {crumbs.length > 0 && <div class="wrap"><Breadcrumbs crumbs={crumbs} /></div>}
+    </header>
+
+    <main class="wrap">
+      <slot />
+    </main>
+
+    <footer class="site-footer wrap">
+      <p>{ATTRIBUTION}</p>
+      <p>Storefront images come from Wikimedia Commons under open licenses and, where marked © Google, from Google Street View (<a href="/credits/">credits</a>); illustrations stand in where neither has imagery. Window Walk is a community project concept; this is not a live service.</p>
+    </footer>
+
+    <div class="toast" role="status" aria-live="polite" hidden></div>
+
+    <script>
+      import { parseHours, openStatus } from '../lib/hours';
+
+      // Open-now badges, computed in the browser so they're always current.
+      const badges = () => {
+        for (const el of document.querySelectorAll<HTMLElement>('[data-hours]')) {
+          const week = parseHours(el.dataset.hours);
+          if (!week) { el.hidden = true; continue; }
+          const s = openStatus(week);
+          el.textContent = s.label;
+          el.classList.remove('is-open', 'is-closed');
+          el.classList.add(s.open ? 'is-open' : 'is-closed');
+          el.hidden = false;
+        }
+      };
+      badges();
+      document.addEventListener('ww:rendered', badges);
+
+      // Prototype controls, kept per browser.
+      const read = (k: string) => { try { return localStorage.getItem(`ww:${k}`) === '1'; } catch { return false; } };
+      const write = (k: string, v: boolean) => { try { localStorage.setItem(`ww:${k}`, v ? '1' : '0'); } catch {} };
+      const toggle = document.querySelector<HTMLButtonElement>('.controls-toggle')!;
+      const panel = document.getElementById('proto-controls')!;
+      toggle.addEventListener('click', () => { panel.hidden = !panel.hidden; toggle.setAttribute('aria-expanded', String(!panel.hidden)); });
+      const apply = () => {
+        document.documentElement.classList.toggle('light-all', read('lightAll'));
+        document.documentElement.classList.toggle('illustrations-only', read('illustrationsOnly'));
+        document.dispatchEvent(new CustomEvent('ww:settings'));
+      };
+      for (const box of panel.querySelectorAll<HTMLInputElement>('input[data-setting]')) {
+        box.checked = read(box.dataset.setting!);
+        box.addEventListener('change', () => { write(box.dataset.setting!, box.checked); apply(); });
+      }
+      apply();
+
+      // Palette switcher.
+      const current = (() => { try { return localStorage.getItem('ww:palette') || 'original'; } catch { return 'original'; } })();
+      for (const r of panel.querySelectorAll<HTMLInputElement>('input[name=palette]')) {
+        r.checked = r.value === current;
+        r.addEventListener('change', () => {
+          if (r.value === 'original') delete document.documentElement.dataset.palette;
+          else document.documentElement.dataset.palette = r.value;
+          try { localStorage.setItem('ww:palette', r.value); } catch {}
+        });
+      }
+
+      // Light / dark / auto.
+      const theme = (() => { try { return localStorage.getItem('ww:theme') || 'auto'; } catch { return 'auto'; } })();
+      for (const r of panel.querySelectorAll<HTMLInputElement>('input[name=theme]')) {
+        r.checked = r.value === theme;
+        r.addEventListener('change', () => {
+          if (r.value === 'auto') delete document.documentElement.dataset.theme;
+          else document.documentElement.dataset.theme = r.value;
+          try { localStorage.setItem('ww:theme', r.value); } catch {}
+        });
+      }
+
+      // Fake actions (follow, report, claim) explain themselves instead of doing anything.
+      const toast = document.querySelector<HTMLElement>('.toast')!;
+      let t: number | undefined;
+      document.addEventListener('submit', (e) => {
+        const form = e.target as HTMLFormElement;
+        if (!form.matches('[data-fake]')) return;
+        e.preventDefault();
+        toast.textContent = form.dataset.fake!;
+        toast.hidden = false;
+        clearTimeout(t);
+        t = window.setTimeout(() => (toast.hidden = true), 4200);
+        form.reset();
+      });
+    </script>
+
+    <style is:global>
+      /* Light is the default. Dark applies when the device prefers dark (unless the theme switch says light),
+         or whenever the theme switch says dark. The switch sets data-theme on <html>. */
+      :root {
+        --bg: #f7f2ea; --surface: #fffdf9; --surface-2: #efe7da; --ink: #2b2723; --ink-2: #5d564e; --line: #ddd2c2;
+        --accent: #b5532a; --accent-ink: #fff; --lit: #f7d58a; --open: #2f7d4f; --closed: #8a5a3c; --focus: #2e6b8a;
+        --sky-top: #bcd6e2; --sky-bottom: #e7eef0;
+        --radius: 14px; --shadow: 0 1px 2px #0000000d, 0 4px 16px #0000000f;
+        --serif: Georgia, 'Iowan Old Style', 'Times New Roman', serif;
+        --sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        color-scheme: light;
+      }
+      @media (prefers-color-scheme: dark) { :root:not([data-theme='light']) { --bg: #1d1a17; --surface: #27231f; --surface-2: #332e28; --ink: #f1ebe2; --ink-2: #b9b0a4; --line: #443d35; --accent: #e07a4a; --open: #6cc08f; --closed: #d9a27c; --shadow: none; --sky-top: #24343c; --sky-bottom: #1f2629; color-scheme: dark; } }
+      :root[data-theme='dark'] { --bg: #1d1a17; --surface: #27231f; --surface-2: #332e28; --ink: #f1ebe2; --ink-2: #b9b0a4; --line: #443d35; --accent: #e07a4a; --open: #6cc08f; --closed: #d9a27c; --shadow: none; --sky-top: #24343c; --sky-bottom: #1f2629; color-scheme: dark; }
+      /* ---- Palettes (prototype controls) -------------------------------------------------
+         Each palette sets the core tokens for light mode, then again for dark mode.
+         Category (interest chip) colors come in two sets: vivid and professional. */
+      :root[data-palette='porch'] { --bg: #FFF8EE; --surface: #FFFFFF; --surface-2: #F7EBDA; --ink: #23201C; --ink-2: #5E554B; --line: #EADBC6; --accent: #E4572E; --accent-ink: #fff; --lit: #F2B134; --open: #17736A; --closed: #B4532A; --focus: #17736A; }
+      :root[data-palette='rose'] { --bg: #FFF5F3; --surface: #FFFFFF; --surface-2: #FBE6E3; --ink: #2A1F24; --ink-2: #6A5560; --line: #F1D5D2; --accent: #D6336C; --accent-ink: #fff; --lit: #FFC857; --open: #2F6F4F; --closed: #A33A5C; --focus: #2F6F4F; }
+      :root[data-palette='market'] { --bg: #FBF7EF; --surface: #FFFFFF; --surface-2: #F1EADB; --ink: #22211F; --ink-2: #5C5850; --line: #E6DCC8; --accent: #E85F2C; --accent-ink: #fff; --lit: #FFC93C; --open: #3E8E41; --closed: #C0502A; --focus: #2D7DD2; }
+      :root[data-palette='evergreen'] { --bg: #F6F4EE; --surface: #FFFFFF; --surface-2: #ECE8DD; --ink: #1E2421; --ink-2: #55605A; --line: #DCD7C9; --accent: #1F4D3A; --accent-ink: #fff; --lit: #E2B44E; --open: #2F7D4F; --closed: #B5532A; --focus: #C9962B; }
+      @media (prefers-color-scheme: dark) {
+        :root[data-palette='porch']:not([data-theme='light']) { --bg: #1C1A1E; --surface: #26242A; --surface-2: #312E36; --ink: #F7F1E8; --ink-2: #BDB3A6; --line: #3D3943; --accent: #F2734A; --accent-ink: #fff; --lit: #F5C04F; --open: #3FB8A8; --closed: #F08A5D; --focus: #3FB8A8; }
+        :root[data-palette='rose']:not([data-theme='light']) { --bg: #1E1A1C; --surface: #29232A; --surface-2: #352C33; --ink: #FBEFF1; --ink-2: #C7B3BA; --line: #43363E; --accent: #F05A8A; --accent-ink: #fff; --lit: #FFD27A; --open: #5FB88C; --closed: #F08AA8; --focus: #5FB88C; }
+        :root[data-palette='market']:not([data-theme='light']) { --bg: #1A1C1A; --surface: #242724; --surface-2: #2F332F; --ink: #F4F1E8; --ink-2: #B8B3A6; --line: #3B403B; --accent: #FF8550; --accent-ink: #1a1208; --lit: #FFD45E; --open: #62C266; --closed: #FF9466; --focus: #5AA2F0; }
+        :root[data-palette='evergreen']:not([data-theme='light']) { --bg: #161B19; --surface: #1F2623; --surface-2: #29322E; --ink: #EEF1EC; --ink-2: #AAB5AE; --line: #34403A; --accent: #4FA37E; --accent-ink: #0d1a14; --lit: #E0B24A; --open: #63C08F; --closed: #E08A5D; --focus: #E0B24A; }
+      }
+      :root[data-palette='porch'][data-theme='dark'] { --bg: #1C1A1E; --surface: #26242A; --surface-2: #312E36; --ink: #F7F1E8; --ink-2: #BDB3A6; --line: #3D3943; --accent: #F2734A; --accent-ink: #fff; --lit: #F5C04F; --open: #3FB8A8; --closed: #F08A5D; --focus: #3FB8A8; }
+      :root[data-palette='rose'][data-theme='dark'] { --bg: #1E1A1C; --surface: #29232A; --surface-2: #352C33; --ink: #FBEFF1; --ink-2: #C7B3BA; --line: #43363E; --accent: #F05A8A; --accent-ink: #fff; --lit: #FFD27A; --open: #5FB88C; --closed: #F08AA8; --focus: #5FB88C; }
+      :root[data-palette='market'][data-theme='dark'] { --bg: #1A1C1A; --surface: #242724; --surface-2: #2F332F; --ink: #F4F1E8; --ink-2: #B8B3A6; --line: #3B403B; --accent: #FF8550; --accent-ink: #1a1208; --lit: #FFD45E; --open: #62C266; --closed: #FF9466; --focus: #5AA2F0; }
+      :root[data-palette='evergreen'][data-theme='dark'] { --bg: #161B19; --surface: #1F2623; --surface-2: #29322E; --ink: #EEF1EC; --ink-2: #AAB5AE; --line: #34403A; --accent: #4FA37E; --accent-ink: #0d1a14; --lit: #E0B24A; --open: #63C08F; --closed: #E08A5D; --focus: #E0B24A; }
+      :root[data-palette='porch'], :root[data-palette='rose'], :root[data-palette='market'] {
+        --chip-books: #2D6CDF; --chip-tools: #E4572E; --chip-vintage: #B5651D; --chip-kids: #E83E8C; --chip-kitchen: #1597A8;
+        --chip-home: #7B4FD0; --chip-plants: #2E9E44; --chip-crafts: #D9822B; --chip-style: #C2185B; --chip-outdoors: #1E88A8;
+        --chip-food: #C98A00; --chip-music: #5C4DD6; --chip-tech: #3A6EA5; --chip-pets: #A0782C; --chip-wellness: #3C9D7A;
+      }
+      :root[data-palette='evergreen'] {
+        --chip-books: #34557A; --chip-tools: #A4502E; --chip-vintage: #7C5A3A; --chip-kids: #A94170; --chip-kitchen: #2C7A6E;
+        --chip-home: #5E5390; --chip-plants: #3D7A3A; --chip-crafts: #9A6233; --chip-style: #8E3A57; --chip-outdoors: #2E6680;
+        --chip-food: #A5782B; --chip-music: #4B4B85; --chip-tech: #3B5F6E; --chip-pets: #77683A; --chip-wellness: #4E7F69;
+      }
+      /* The new palettes put the header on the page color, so the background reads as light and airy. */
+      :root[data-palette] .site-header { background: var(--bg); }
+      :root[data-palette] .proto-banner { background: var(--accent); color: var(--accent-ink); }
+      .palettes, .themes { border: 0; padding: .4rem 0 0; margin: 0; display: flex; flex-wrap: wrap; gap: .4rem; }
+      .palettes legend, .themes legend { font-weight: 700; padding: 0; margin-bottom: .3rem; width: 100%; }
+      .palette { display: inline-flex; align-items: center; gap: .45rem; padding: .35rem .7rem; border: 1px solid var(--line); border-radius: 999px; cursor: pointer; font-size: .88rem; }
+      .palette:has(input:checked) { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent); }
+      .palette input { position: absolute; opacity: 0; pointer-events: none; }
+      .swatches { display: inline-flex; }
+      .swatches i { width: 14px; height: 14px; border-radius: 50%; border: 1px solid #0002; margin-left: -4px; }
+      .swatches i:first-child { margin-left: 0; }
+
+      *, *::before, *::after { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 var(--sans); padding-bottom: env(safe-area-inset-bottom, 0px); }
+      a { color: inherit; }
+      a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+      h1, h2, h3 { font-family: var(--serif); line-height: 1.15; margin: 0 0 .4em; text-wrap: balance; }
+      h1 { font-size: clamp(1.9rem, 5vw, 2.8rem); }
+      h2 { font-size: clamp(1.35rem, 3.4vw, 1.7rem); margin-top: 2.2rem; }
+      h3 { font-size: 1.1rem; }
+      p { margin: 0 0 .8em; }
+      img, svg { max-width: 100%; }
+      [hidden] { display: none !important; }
+      .wrap { max-width: 1100px; margin: 0 auto; padding-inline: max(16px, env(safe-area-inset-left, 0px)); }
+      .muted { color: var(--ink-2); }
+      .eyebrow { text-transform: uppercase; letter-spacing: .08em; font-size: .75rem; font-weight: 700; color: var(--ink-2); margin-bottom: .3rem; }
+      .lede { font-size: 1.1rem; color: var(--ink-2); max-width: 46em; }
+
+      .proto-banner { background: var(--ink); color: var(--bg); font-size: .82rem; padding: .45rem 16px; text-align: center; padding-top: calc(.45rem + env(safe-area-inset-top, 0px)); }
+      .site-header { background: var(--surface); border-bottom: 1px solid var(--line); margin-bottom: 1.5rem; }
+      .header-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: .7rem; }
+      .wordmark { display: inline-flex; align-items: center; gap: .5rem; text-decoration: none; font-family: var(--serif); font-weight: 700; font-size: 1.3rem; }
+      .wordmark svg { width: 28px; height: 28px; }
+      .header-actions { display: flex; align-items: center; gap: .5rem; }
+      .search-link { display: inline-flex; align-items: center; gap: .35rem; min-height: 40px; padding: .3rem .85rem; border-radius: 999px; background: var(--surface-2); text-decoration: none; font-weight: 600; font-size: .9rem; }
+      .wordmark span { white-space: nowrap; }
+      @media (max-width: 420px) { .search-link span { display: none; } .controls-toggle { font-size: .75rem !important; padding: .3rem .6rem !important; } .wordmark { font-size: 1.12rem; } }
+      .controls-toggle { font: inherit; font-size: .85rem; background: transparent; color: var(--ink-2); border: 1px dashed var(--line); border-radius: 999px; padding: .35rem .8rem; cursor: pointer; }
+      .proto-controls { display: grid; gap: .5rem; padding-block: .2rem 1rem; font-size: .92rem; }
+      .proto-controls input { margin-right: .4rem; }
+
+      .site-footer { margin-top: 4rem; padding-block: 2rem; border-top: 1px solid var(--line); font-size: .8rem; color: var(--ink-2); }
+
+      .btn { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 44px; padding: .55rem 1.1rem; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+      .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+      .btn-row { display: flex; flex-wrap: wrap; gap: .6rem; }
+
+      .badge { display: inline-flex; align-items: center; gap: .3rem; font-size: .75rem; font-weight: 700; padding: .15rem .55rem; border-radius: 999px; background: var(--surface-2); color: var(--ink-2); white-space: nowrap; }
+      .badge.unclaimed { border: 1px dashed var(--ink-2); background: transparent; }
+      .badge.claimed { background: var(--lit); color: #3b2f12; }
+      .open-status { font-size: .8rem; font-weight: 700; }
+      .open-status.is-open { color: var(--open); }
+      .open-status.is-closed { color: var(--closed); }
+
+      .grid { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); }
+      @media (min-width: 700px) { .grid { gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); } }
+      .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+      .section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem 1rem; }
+
+      .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); background: var(--ink); color: var(--bg); padding: .7rem 1.1rem; border-radius: 12px; max-width: min(92vw, 30rem); font-size: .9rem; box-shadow: 0 6px 24px #0004; z-index: 20; }
+
+      /* "Preview as if every shop had claimed its page" lights every window. */
+      .light-all .storefront [fill^="url(#sf-"][stroke] { fill: #f7d58a; }
+    </style>
+  </body>
+</html>

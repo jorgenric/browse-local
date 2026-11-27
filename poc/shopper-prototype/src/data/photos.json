@@ -1,0 +1,89 @@
+{
+  "source": "Wikimedia Commons",
+  "fetchedAt": "2026-11-27T07:29:02.705Z",
+  "photos": {
+    "osm-node-3721133043": [
+      {
+        "file": "food-fight-1.jpg",
+        "title": "File:Food Fight Portland (8286710218).jpg",
+        "width": 800,
+        "height": 800,
+        "author": "Tony Webster from Portland, Oregon, United States",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Food_Fight_Portland_(8286710218).jpg",
+        "date": "2012-12-18"
+      },
+      {
+        "file": "food-fight-2.jpg",
+        "title": "File:Food Fight Vegan Grocery Portland Oregon (17564133578).jpg",
+        "width": 800,
+        "height": 533,
+        "author": "Tony Webster from Portland, Oregon",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Food_Fight_Vegan_Grocery_Portland_Oregon_(17564133578).jpg",
+        "date": "2015-05-14"
+      }
+    ],
+    "osm-node-5957498985": [
+      {
+        "file": "hungry-heart-bakery-pdx-1.jpg",
+        "title": "File:Hungry Heart Bakery, Portland, Oregon - 1.jpg",
+        "width": 800,
+        "height": 1067,
+        "author": "Another Believer",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Hungry_Heart_Bakery,_Portland,_Oregon_-_1.jpg",
+        "date": "2022-09-30"
+      },
+      {
+        "file": "hungry-heart-bakery-pdx-2.jpg",
+        "title": "File:Hungry Heart Bakery, Portland, Oregon - 2.jpg",
+        "width": 800,
+        "height": 600,
+        "author": "Another Believer",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Hungry_Heart_Bakery,_Portland,_Oregon_-_2.jpg",
+        "date": "2022-09-30"
+      },
+      {
+        "file": "hungry-heart-bakery-pdx-3.jpg",
+        "title": "File:Hungry Heart Bakery, Portland, Oregon - 2 (1).jpg",
+        "width": 800,
+        "height": 469,
+        "author": "Another Believer",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Hungry_Heart_Bakery,_Portland,_Oregon_-_2_(1).jpg",
+        "date": "2022-09-30"
+      }
+    ],
+    "osm-way-784397247": [
+      {
+        "file": "kings-bakery-2.jpg",
+        "title": "File:King's Bakery, Portland, Oregon (2022) - 2.jpg",
+        "width": 800,
+        "height": 450,
+        "author": "Another Believer",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:King%27s_Bakery,_Portland,_Oregon_(2022)_-_2.jpg",
+        "date": "2022-03-09"
+      },
+      {
+        "file": "kings-bakery-1.jpg",
+        "title": "File:King's Bakery, Portland, Oregon (2022) - 3.jpg",
+        "width": 800,
+        "height": 450,
+        "author": "Another Believer",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:King%27s_Bakery,_Portland,_Oregon_(2022)_-_3.jpg",
+        "date": "2022-03-09"
+      }
+    ]
+  }
+}

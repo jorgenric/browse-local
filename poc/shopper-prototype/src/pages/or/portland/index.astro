@@ -1,0 +1,102 @@
+---
+import Base from '../../../layouts/Base.astro';
+import ShopCard from '../../../components/ShopCard.astro';
+import ChipBar from '../../../components/ChipBar.astro';
+import Slots from '../../../components/Slots.astro';
+import MiniMap from '../../../components/MiniMap.astro';
+import Storefront from '../../../components/Storefront.astro';
+import SearchBox from '../../../components/SearchBox.astro';
+import { shops, hoods, corridors, crumbsFor, url, hoodBySlug, MIN_SHOPS_FOR_PAGE } from '../../../lib/data';
+
+const withPages = hoods.filter((h) => h.hasPage);
+const small = hoods.filter((h) => !h.hasPage);
+const pool = shops.map((s) => ({ href: url.shop(s) }));
+---
+<Base title="Portland" crumbs={crumbsFor('city')} description="Window shopping for independent local shops in East Portland.">
+  <div class="intro">
+    <div>
+      <p class="eyebrow">City · Oregon</p>
+      <h1>Window shopping, East Portland</h1>
+      <p class="lede">{shops.length} independent shops across {withPages.length} neighborhoods around Parkrose, each one an alternative to ordering online. Pick a street to stroll, or let us surprise you.</p>
+      <div class="btn-row">
+        <a class="btn btn-primary" href={url.corridor(corridors[0])}>Walk {corridors[0].short}</a>
+        <button class="btn" type="button" data-surprise={JSON.stringify(pool)}>Surprise me</button>
+      </div>
+    </div>
+    <MiniMap shops={shops} corridors={corridors} showAll label="Neighborhoods in this prototype, with shops" />
+  </div>
+
+  <SearchBox label="Portland" />
+
+  <Slots shops={shops} regionName="Portland" />
+
+  <section>
+    <h2>Walk a street</h2>
+    <div class="corridors">
+      {corridors.map((c) => (
+        <a class="corridor card" href={url.corridor(c)}>
+          <div class="mini-street" aria-hidden="true">{c.shops.slice(0, 6).map((s) => <Storefront shop={s} label={false} />)}</div>
+          <div class="body">
+            <p class="eyebrow">{hoodBySlug.get(c.hoodSlug)?.name}{c.district && ` · ${c.district}`}</p>
+            <h3>{c.name}</h3>
+            <p class="muted">{c.shops.length} shops</p>
+          </div>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <section>
+    <h2>Neighborhoods</h2>
+    <div class="hoods">
+      {withPages.map((h) => (
+        <a class="hood card" href={url.hood(h.slug)}>
+          <strong>{h.name}</strong>
+          <span class="muted">{h.shops.length} shops{h.corridors.length > 0 && ` · ${h.corridors.map((c) => c.short).join(', ')}`}</span>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  {small.length > 0 && (
+    <section>
+      <h2>Smaller areas</h2>
+      <p class="muted">Neighborhoods get their own page at {MIN_SHOPS_FOR_PAGE} shops. Until then, their shops show here.</p>
+      {small.map((h) => (
+        <div class="small-area" id={h.slug}>
+          <h3>{h.name} <span class="muted">· {h.shops.length === 0 ? 'no shops mapped yet' : `${h.shops.length} ${h.shops.length === 1 ? 'shop' : 'shops'}`}</span></h3>
+          {h.shops.length > 0 && <div class="grid">{h.shops.map((s) => <ShopCard shop={s} />)}</div>}
+        </div>
+      ))}
+    </section>
+  )}
+
+  <section data-filterable>
+    <h2>Every shop</h2>
+    <ChipBar shops={shops} />
+    <div class="grid">{shops.slice().sort((a, b) => a.name.localeCompare(b.name)).map((s) => <ShopCard shop={s} showHood />)}</div>
+  </section>
+</Base>
+
+<script>
+  for (const b of document.querySelectorAll<HTMLButtonElement>('[data-surprise]')) {
+    const pool: { href: string }[] = JSON.parse(b.dataset.surprise!);
+    b.addEventListener('click', () => { location.href = pool[Math.floor(Math.random() * pool.length)].href; });
+  }
+</script>
+
+<style>
+  .intro { display: grid; gap: 1.5rem; align-items: center; grid-template-columns: 1fr; }
+  @media (min-width: 820px) { .intro { grid-template-columns: 1fr 1.1fr; } }
+  .corridors { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+  .corridor { text-decoration: none; }
+  .mini-street { display: flex; align-items: flex-end; background: linear-gradient(var(--sky-top), var(--sky-bottom)); border-bottom: 10px solid #6b6b6b; overflow: hidden; height: 110px; }
+  .mini-street :global(.storefront) { flex: 0 0 auto; width: 92px; }
+  .corridor .body { padding: .8rem 1rem 1rem; }
+  .corridor h3 { margin: 0; }
+  .corridor p { margin: 0; }
+  .hoods { display: grid; gap: .7rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); }
+  .hood { padding: .9rem 1rem; text-decoration: none; display: grid; gap: .15rem; }
+  .small-area { margin-top: 1.2rem; }
+  .small-area h3 { font-size: 1.05rem; }
+</style>

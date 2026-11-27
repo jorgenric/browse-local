@@ -1,0 +1,20 @@
+---
+// A search box for a region page. Searches that region and everything inside it.
+interface Props { scope?: string; label: string }
+const { scope = '', label } = Astro.props;
+---
+<form class="searchbox" action="/search/" method="get" role="search">
+  <label for={`sb-${scope || 'all'}`} class="sr">Search what shops carry in {label}</label>
+  <input id={`sb-${scope || 'all'}`} name="q" type="search" placeholder={`What are you looking for in ${label}?`} autocomplete="off" enterkeyhint="search" />
+  {scope && <input type="hidden" name="in" value={scope} />}
+  <button class="btn btn-primary" type="submit">Search</button>
+</form>
+<p class="sb-hint muted">Try "canning jars," "vintage lamp" or "Korean groceries." Results show shops that likely carry it; call to check.</p>
+
+<style>
+  .searchbox { display: flex; gap: .5rem; margin: 1.4rem 0 .3rem; }
+  .searchbox input { flex: 1; min-width: 0; min-height: 48px; padding: .6rem 1rem; border-radius: 999px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 1.02rem; }
+  .searchbox input:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+  .sb-hint { font-size: .82rem; margin: 0 0 .5rem; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+</style>

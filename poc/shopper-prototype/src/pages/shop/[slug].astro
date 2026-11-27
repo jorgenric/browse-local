@@ -1,0 +1,314 @@
+---
+import Base from '../../layouts/Base.astro';
+import ShopVisual from '../../components/ShopVisual.astro';
+import ShopCard from '../../components/ShopCard.astro';
+import { shops, hoods, crumbsFor, corridorFor, url, shortAddress, photoSrc, STREETVIEW_KEY, type Shop } from '../../lib/data';
+import { CHIPS, CHIP_KEYS, chipColor } from '../../lib/chips';
+import { parseHours, formatDay, DAY_NAMES } from '../../lib/hours';
+import { OWNER_PAGE_CSS } from '../../lib/render-owner-page';
+
+export function getStaticPaths() {
+  return shops.map((s) => ({ params: { slug: s.slug }, props: { shop: s } }));
+}
+interface Props { shop: Shop }
+const { shop } = Astro.props;
+const chip = CHIPS[shop.chip];
+const corridor = corridorFor(shop);
+const hood = hoods.find((h) => h.slug === shop.hoodSlug);
+// Going back to the street view starts the walk at this shop, not at the start of the corridor.
+const backToWalk = corridor ? `${url.corridor(corridor)}?at=${shop.slug}` : null;
+const crumbs = crumbsFor('shop', { shop, corridor }).map((c) => (c.level === 'Corridor' && backToWalk ? { ...c, href: backToWalk } : c));
+const back = backToWalk
+  ? { href: backToWalk, label: `Back to walking ${corridor!.short}` }
+  : { href: url.hood(shop.hoodSlug), label: `Back to ${hood?.hasPage ? hood.name : 'Portland'}` };
+const week = parseHours(shop.openingHours);
+const s = shop.sample;
+
+const km = (a: Shop, b: Shop) => Math.hypot((a.lon - b.lon) * Math.cos((a.lat * Math.PI) / 180), a.lat - b.lat) * 111;
+const others = shops.filter((o) => o !== shop);
+const alike = others.filter((o) => o.chip === shop.chip).sort((a, b) => km(shop, a) - km(shop, b)).slice(0, 3);
+let prev: Shop | undefined, next: Shop | undefined;
+if (corridor) { const i = corridor.shops.indexOf(shop); prev = corridor.shops[i - 1]; next = corridor.shops[i + 1]; }
+const nearby = corridor ? [prev, next].filter(Boolean) as Shop[] : others.filter((o) => !alike.includes(o)).sort((a, b) => km(shop, a) - km(shop, b)).slice(0, 2);
+
+const chipsForClient = Object.fromEntries(CHIP_KEYS.map((k) => [k, { label: CHIPS[k].label, color: chipColor(k) }]));
+const tel = shop.phone ? `tel:${shop.phone.replace(/[^\d+]/g, '')}` : null;
+const directions = `https://www.openstreetmap.org/directions?to=${shop.lat}%2C${shop.lon}`;
+const daysAgo = (d: number) => (d <= 1 ? 'today' : d < 7 ? `${d} days ago` : d < 30 ? `${Math.round(d / 7)} week${Math.round(d / 7) > 1 ? 's' : ''} ago` : `${Math.round(d / 30)} month${Math.round(d / 30) > 1 ? 's' : ''} ago`);
+---
+<Base title={shop.name} crumbs={crumbs} description={s?.tagline ?? `${shop.name}, ${shop.neighborhood}, Portland.`}>
+  <article class="shop" data-claimed={shop.claimed ? '1' : '0'}>
+    <a class="back-link" href={back.href}>← {back.label}</a>
+
+    {/* Filled in the browser when this shop's page was built and published in the storefront builder. */}
+    <div class="owner-published" data-owner-page data-slug={shop.slug} data-chips={JSON.stringify(chipsForClient)} hidden>
+      <p class="owner-banner">This is the page you published in the storefront builder. It's saved in this browser only. <a href={`${url.shop(shop)}build/`}>Edit storefront</a></p>
+      <div data-owner-content></div>
+    </div>
+
+    <div data-static>
+    <div class="hero">
+      <div class:list={['facade', { 'with-photo': shop.photos.length > 0 || Boolean(STREETVIEW_KEY) }]}><ShopVisual shop={shop} credit eager size="hero" /></div>
+      <div class="hero-text">
+        <p class="eyebrow" style={`color:${chipColor(shop.chip)}`}>{chip.label} · {shop.neighborhood}</p>
+        <h1>{shop.name}</h1>
+        {s && <p class="tagline">{s.tagline}</p>}
+        <p class="row">
+          {shop.claimed
+            ? <span class="badge claimed">Owner page · confirmed by owner 3 weeks ago</span>
+            : <span class="badge unclaimed">Unclaimed · facts from public data</span>}
+          <span class="open-status" data-hours={shop.openingHours ?? ''} hidden></span>
+        </p>
+        <div class="btn-row actions">
+          {tel && <a class="btn btn-primary" href={tel}>Call</a>}
+          <a class="btn" href={directions} target="_blank" rel="noopener">Directions</a>
+          {shop.website && <a class="btn" href={shop.website} target="_blank" rel="noopener">Website</a>}
+          <a class="btn" href="#follow">Follow</a>
+        </div>
+        {tel && <p class="call-tip muted">Calling to ask? Try: <em>"Hi, do you carry anything like…?"</em></p>}
+      </div>
+    </div>
+
+    {shop.photos.length > 1 && (
+      <div class="gallery" aria-label="More photos">
+        {shop.photos.slice(1).map((p) => (
+          <figure>
+            <img src={photoSrc(p)} alt={`${shop.name}`} loading="lazy" width={p.width} height={p.height} />
+            <figcaption><a href={p.sourceUrl} target="_blank" rel="noopener">{p.author}</a>, {p.license}, via Wikimedia Commons</figcaption>
+          </figure>
+        ))}
+      </div>
+    )}
+
+    {s ? (
+      <>
+        <section class="story">
+          <div>
+            <h2>Who we are</h2>
+            {s.story.map((p) => <p>{p}</p>)}
+            <blockquote>“{s.ownerLine}”<span class="muted"> · the owner</span></blockquote>
+          </div>
+          <div class="interior card" aria-label="Interior photos would go here">
+            <div class="ph" style={`--c:${chipColor(shop.chip)}`}><span>Interior photos</span></div>
+            <div class="ph" style={`--c:${chipColor(shop.chip)}`}><span>Owner photo</span></div>
+            <p class="muted small">Owners add 3 to 6 interior photos and an owner photo in the storefront builder.</p>
+          </div>
+        </section>
+
+        <section>
+          <div class="section-head">
+            <h2>Hometown Shelf</h2>
+            <p class="muted small">What's on the shelves lately. A snapshot, not live stock: call to check.</p>
+          </div>
+          <div class="shelf">
+            {s.shelf.map((item) => (
+              <figure class="item card">
+                <div class="item-ph" style={`--c:${chipColor(shop.chip)}`}><span>{item.glyph}</span>{item.tag && <b class="tag">{item.tag}</b>}</div>
+                <figcaption>
+                  <strong>{item.title}</strong>
+                  <span class="muted">{item.caption}</span>
+                  <span class="small muted">{item.price && <>{item.price} · </>}Added {daysAgo(item.addedDaysAgo)}</span>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        </section>
+
+        <section class="carries">
+          <div><h3>Known for</h3><ul class="pills">{s.knownFor.map((k) => <li>{k}</li>)}</ul></div>
+          <div><h3>You might not expect us to have</h3><ul class="pills alt">{s.unexpected.map((k) => <li>{k}</li>)}</ul></div>
+        </section>
+      </>
+    ) : (
+      <section class="stub">
+        <div>
+          <h2>What they carry</h2>
+          <p>Likely carries {chip.carries}. Call or visit to ask about anything specific.</p>
+          <p class="muted small">Listed as <code>{shop.category}</code> in OpenStreetMap.</p>
+        </div>
+        <aside class="claim card">
+          <h3>Is this your shop?</h3>
+          <p>Claim this page to add photos, your story and a Hometown Shelf. It's free, and it works as your website or link-in-bio.</p>
+          <p class="muted small">Verify with any one of: a postcard code mailed to the shop, a call or text to the shop's number, an email at your website's domain, a vouch from your business association, or a visit from a neighborhood steward.</p>
+          <a class="btn btn-primary" href={`${url.shop(shop)}build/`}>Claim this shop</a>
+        </aside>
+      </section>
+    )}
+
+    <section class="visit">
+      <div>
+        <h2>How to visit</h2>
+        <dl>
+          {shop.address && <><dt>Address</dt><dd>{shortAddress(shop)}, Portland</dd></>}
+          {shop.phone && <><dt>Phone</dt><dd><a href={tel!}>{shop.phone}</a></dd></>}
+          {s?.visit.parking && <><dt>Parking</dt><dd>{s.visit.parking}</dd></>}
+          {s?.visit.transit && <><dt>Transit</dt><dd>{s.visit.transit}</dd></>}
+          {s?.visit.access && <><dt>Access</dt><dd>{s.visit.access}</dd></>}
+          {s?.visit.calls && <><dt>Calls about stock</dt><dd>{s.visit.calls}</dd></>}
+        </dl>
+        {backToWalk && <p><a href={backToWalk}>See it on the {corridor!.short} street view →</a></p>}
+      </div>
+      <div>
+        <h2>Hours</h2>
+        {week ? (
+          <table class="hours">
+            <tbody>{week.map((ranges, i) => <tr><th scope="row">{DAY_NAMES[i]}</th><td>{formatDay(ranges)}</td></tr>)}</tbody>
+          </table>
+        ) : shop.hoursText ? (
+          <p>{shop.hoursText}<br /><span class="muted small">As written on the shop's website.</span></p>
+        ) : <p class="muted">Hours not listed yet. Call ahead.</p>}
+      </div>
+    </section>
+    </div>
+
+    {nearby.length > 0 && (
+      <section>
+        <h2>{corridor ? `Next door on ${corridor.short}` : 'Nearby'}</h2>
+        <div class="grid">{nearby.map((o) => <ShopCard shop={o} showHood />)}</div>
+      </section>
+    )}
+    {alike.length > 0 && (
+      <section>
+        <h2>More {chip.label.toLowerCase()} shops nearby</h2>
+        <div class="grid">{alike.map((o) => <ShopCard shop={o} showHood />)}</div>
+      </section>
+    )}
+
+    <section id="follow" class="follow card">
+      <h2>Follow {shop.name}</h2>
+      <p class="muted">Get the owner's updates and new Hometown Shelf items by email. No account, and the shop never sees your address unless you join their own list.</p>
+      <form class="follow-form" data-fake="In the real service, you'd get a confirmation email. Nothing is sent from this prototype.">
+        <label class="sr" for="f-email">Email</label>
+        <input id="f-email" type="email" placeholder="you@example.com" required />
+        <button class="btn btn-primary">Follow</button>
+      </form>
+    </section>
+
+    <details class="report">
+      <summary>Something wrong on this page?</summary>
+      <form data-fake="Thanks. In the real service this goes privately to the owner first, then to neighborhood stewards. Nothing is sent from the prototype.">
+        <fieldset>
+          <legend class="sr">What's wrong?</legend>
+          {['Hours are wrong', 'It has moved', 'Permanently closed', 'Phone doesn\'t work', 'Photos are out of date'].map((r, i) => (
+            <label><input type="radio" name="r" value={r} required={i === 0} /> {r}</label>
+          ))}
+        </fieldset>
+        <button class="btn">Send privately</button>
+      </form>
+    </details>
+
+    {/* Walk bar: stays at the bottom of the screen while reading, so the way back to the street is always in reach. */}
+    <nav class="walkbar" aria-label={corridor ? `Walking ${corridor.short}` : 'Back'}>
+      <a class="wb-back" href={back.href}>
+        <span aria-hidden="true">←</span>
+        <span>{backToWalk ? <>Back to <strong>{corridor!.short}</strong></> : back.label}</span>
+      </a>
+      {corridor && (
+        <span class="wb-steps">
+          {prev ? <a class="wb-step" href={url.shop(prev)} aria-label={`Previous shop: ${prev.name}`} title={prev.name}>‹<span class="wb-name">{prev.name}</span></a> : <span class="wb-step disabled" aria-hidden="true">‹</span>}
+          <span class="wb-pos">{corridor.shops.indexOf(shop) + 1}/{corridor.shops.length}</span>
+          {next ? <a class="wb-step" href={url.shop(next)} aria-label={`Next shop: ${next.name}`} title={next.name}><span class="wb-name">{next.name}</span>›</a> : <span class="wb-step disabled" aria-hidden="true">›</span>}
+        </span>
+      )}
+    </nav>
+
+    {shop.claimed && <p class="muted small owner-edit">Is this your shop? <a href={`${url.shop(shop)}build/`}>Edit it in the storefront builder</a>.</p>}
+
+    <p class="sources muted small">
+      {shop.claimed ? 'The story, quotes and shelf items on this page are invented sample content for the prototype. ' : ''}
+      Shop facts from <a href={shop.osmUrl} target="_blank" rel="noopener">OpenStreetMap</a>{shop.website && ' and the shop\'s website'}.
+      {shop.photos.length > 0 && <> Photos from Wikimedia Commons under open licenses; see <a href="/credits/">photo credits</a>.</>}
+    </p>
+  </article>
+</Base>
+
+<style is:inline set:html={OWNER_PAGE_CSS}></style>
+
+<script>
+  import { loadDraft, photoUrl } from '../../lib/builder-store';
+  import { renderOwnerPage, type Photos } from '../../lib/render-owner-page';
+
+  // If this browser built and published this shop's page, show that instead of the public listing.
+  const wrap = document.querySelector<HTMLElement>('[data-owner-page]');
+  if (wrap) {
+    const slug = wrap.dataset.slug!;
+    const d = loadDraft(slug);
+    if (d?.published) {
+      (async () => {
+        const k = (kind: string, id?: string) => (id ? `${slug}/${kind}/${id}` : `${slug}/${kind}`);
+        const p: Photos = { storefront: d.hasStorefront ? await photoUrl(k('storefront')) : null, owner: d.hasOwnerPhoto ? await photoUrl(k('owner')) : null, interior: {}, shelf: {} };
+        for (const it of d.interior) { const u = await photoUrl(k('interior', it.id)); if (u) p.interior[it.id] = u; }
+        for (const it of d.shelf) { const u = await photoUrl(k('shelf', it.id)); if (u) p.shelf[it.id] = u; }
+        wrap.querySelector('[data-owner-content]')!.innerHTML = renderOwnerPage(d, p, JSON.parse(wrap.dataset.chips!));
+        wrap.hidden = false;
+        document.querySelector<HTMLElement>('[data-static]')!.hidden = true;
+        document.querySelector<HTMLElement>('.owner-edit')?.setAttribute('hidden', '');
+        document.dispatchEvent(new CustomEvent('ww:rendered')); // open-now badge
+      })();
+    }
+  }
+</script>
+
+<style>
+  .owner-banner { background: var(--lit); color: #3b2f12; padding: .6rem .9rem; border-radius: 12px; font-size: .9rem; margin: 0 0 1.2rem; }
+  .owner-banner a { font-weight: 700; }
+  .back-link { display: inline-flex; align-items: center; min-height: 44px; margin: -.6rem 0 .4rem; font-weight: 600; text-decoration: none; color: var(--accent); }
+  .back-link:hover { text-decoration: underline; }
+  .walkbar { position: sticky; bottom: calc(.75rem + env(safe-area-inset-bottom, 0px)); z-index: 10; margin-top: 2rem; display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .35rem; border-radius: 999px; background: var(--ink); color: var(--bg); box-shadow: 0 6px 24px #0005; }
+  .walkbar a { color: inherit; text-decoration: none; }
+  .wb-back { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; padding: 0 1rem; border-radius: 999px; background: var(--accent); color: var(--accent-ink) !important; font-weight: 600; white-space: nowrap; }
+  .wb-steps { display: inline-flex; align-items: center; gap: .2rem; min-width: 0; }
+  .wb-step { display: inline-flex; align-items: center; gap: .35rem; min-height: 44px; min-width: 44px; justify-content: center; padding: 0 .7rem; border-radius: 999px; font-size: 1.3rem; line-height: 1; }
+  .wb-step:hover { background: #ffffff1f; }
+  .wb-step.disabled { opacity: .3; }
+  .wb-name { display: none; font-size: .85rem; max-width: 12rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .wb-pos { font-size: .8rem; opacity: .75; font-variant-numeric: tabular-nums; }
+  @media (min-width: 760px) { .wb-name { display: inline; } }
+  .hero { display: grid; gap: 1.5rem; align-items: end; grid-template-columns: 1fr; }
+  @media (min-width: 760px) { .hero { grid-template-columns: minmax(260px, 380px) 1fr; } }
+  .facade { background: linear-gradient(var(--sky-top), var(--sky-bottom) 75%); border-radius: var(--radius); padding: 1.5rem 1.5rem 0; overflow: hidden; }
+  .facade.with-photo { background: none; padding: 0; border-radius: var(--radius) var(--radius) 0 0; }
+  .facade.with-photo :global(.photo) { aspect-ratio: 4 / 3; border-radius: var(--radius); }
+  .facade.with-photo :global(.sv-pending .illus), .facade.with-photo :global(.sv-none .illus) { background: linear-gradient(var(--sky-top), var(--sky-bottom) 75%); border-radius: var(--radius); padding: 1.5rem 1.5rem 0; }
+  .gallery { display: flex; gap: .6rem; overflow-x: auto; margin-top: 1.5rem; }
+  .gallery figure { margin: 0; flex: 0 0 auto; width: min(70vw, 320px); }
+  .gallery img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; display: block; }
+  .gallery figcaption { font-size: .7rem; color: var(--ink-2); margin-top: .25rem; }
+  .tagline { font-family: var(--serif); font-size: 1.2rem; }
+  .row { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+  .actions { margin-top: .8rem; }
+  .call-tip { font-size: .88rem; margin-top: .6rem; }
+  .story { display: grid; gap: 1.5rem; grid-template-columns: 1fr; }
+  @media (min-width: 760px) { .story { grid-template-columns: 1.3fr 1fr; } }
+  blockquote { font-family: var(--serif); font-size: 1.15rem; border-left: 4px solid var(--accent); margin: 1rem 0; padding: .2rem 0 .2rem 1rem; }
+  .interior { padding: .8rem; display: grid; gap: .6rem; grid-template-columns: 1fr 1fr; align-self: start; margin-top: 2.2rem; }
+  .interior .small { grid-column: 1 / -1; margin: 0; }
+  .ph { aspect-ratio: 4 / 3; border-radius: 10px; display: grid; place-items: center; background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--c) 18%, transparent) 0 10px, transparent 10px 20px); border: 1px dashed color-mix(in srgb, var(--c) 60%, transparent); font-size: .8rem; color: var(--ink-2); }
+  .shelf { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr)); }
+  .item { margin: 0; display: flex; flex-direction: column; }
+  .item-ph { position: relative; aspect-ratio: 1; display: grid; place-items: center; font-size: 3rem; background: color-mix(in srgb, var(--c) 14%, var(--surface)); }
+  .tag { position: absolute; top: .5rem; left: .5rem; font-size: .7rem; background: var(--ink); color: var(--bg); padding: .15rem .45rem; border-radius: 999px; }
+  .item figcaption { display: grid; gap: .1rem; padding: .6rem .7rem .8rem; font-size: .9rem; }
+  .carries { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); margin-top: 1.5rem; }
+  .pills { display: flex; flex-wrap: wrap; gap: .4rem; list-style: none; padding: 0; margin: 0; }
+  .pills li { background: var(--surface-2); border-radius: 999px; padding: .25rem .7rem; font-size: .9rem; }
+  .pills.alt li { background: transparent; border: 1px dashed var(--line); }
+  .stub { display: grid; gap: 1.5rem; grid-template-columns: 1fr; margin-top: 1rem; }
+  @media (min-width: 760px) { .stub { grid-template-columns: 1.3fr 1fr; } }
+  .claim { padding: 1.1rem; border-style: dashed; margin-top: 2.2rem; align-self: start; }
+  .visit { display: grid; gap: 1.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: .3rem 1rem; margin: 0 0 1rem; }
+  dt { font-weight: 700; } dd { margin: 0; }
+  .hours { border-collapse: collapse; }
+  .hours th { text-align: left; font-weight: 600; padding: .2rem 1.2rem .2rem 0; }
+  .follow { padding: 1.2rem; margin-top: 2.5rem; }
+  .follow h2 { margin-top: 0; }
+  .follow-form { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .follow-form input { flex: 1 1 14rem; min-height: 44px; padding: .5rem .8rem; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; }
+  .report { margin-top: 1.5rem; }
+  .report summary { cursor: pointer; color: var(--ink-2); }
+  .report fieldset { border: 0; padding: .6rem 0; margin: 0; display: grid; gap: .3rem; }
+  .small { font-size: .85rem; }
+  .sources { margin-top: 2rem; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+</style>

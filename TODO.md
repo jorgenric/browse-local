@@ -5,7 +5,7 @@ The single list of open work for the project. Updated November 26, 2026.
 **How to use it**
 
 - Every item has an ID (C for conceptual, O for organizational, T for technical) so docs, decision records and commits can refer to it, as in "settles C-06."
-- Tags show the roadmap phase each item is needed for: **[P0]** groundwork, **[P1]** pilot corridor, **[P2]** engagement, **[P3]** reach and sync.
+- Tags show the roadmap phase each item is needed for: **[P0]** groundwork, **[P1]** pilot neighborhood, **[P2]** engagement, **[P3]** reach and sync.
 - When an item is done, tick it and move it to [Done](#done) with the date and a link to the result: a decision record, a doc section or a PoC folder.
 - New open questions go here, not into individual docs. Docs link here instead.
 - Items settled "by default" have working values in a decision record. They can be revisited, and C-16 schedules that review.
@@ -14,24 +14,24 @@ The single list of open work for the project. Updated November 26, 2026.
 
 Product and policy questions to settle. Most end in a [decision record](docs/decisions/).
 
-- [ ] **C-01** Choose the first corridor [P0]. The seed data gives a shortlist, by count of qualifying shops (core / total):
+- [ ] **C-01** Choose the pilot neighborhood [P0] ([decision 0008](docs/decisions/0008-neighborhoods-first-featured-streets.md): neighborhoods first, with optional featured streets). The seed data's busiest streets, by count of qualifying shops (core / total), point to candidates, and each could become the pilot's first featured street:
   - **SE Stark St, Montavilla** (about 76th to 82nd): 10 / 12. Montavilla East Tabor Business Association is active.
   - **NE Sandy Blvd, Rose City Park to Roseway** (about 47th to 82nd): 9 / 13
   - **NE Halsey St, Gateway** (about 102nd to 122nd): 6 / 10. Gateway Area Business Association is active, and it's the closest to Parkrose.
   - Parkrose's own stretch of NE Sandy has only 3, too few for a pilot on its own.
 
-  Next: walk each shortlisted corridor (O-07), talk to owners (O-05), and gauge each business association's interest (O-03).
+  Next: walk each shortlisted neighborhood's main streets (O-07), talk to owners (O-05), and gauge each business association's interest (O-03).
 - [ ] **C-07** Decide whether growth beyond Portland happens in one shared service, separate instances, or both [P3]. *Working assumption:* one shared Oregon service, with the software self-hostable for anyone who prefers their own. This decides who governs regions outside Portland, how costs are shared, and whether a statewide home organization is needed.
-- [ ] **C-10** Decide who appoints the first admins, and the balance between shop owners, business groups and residents [P0]. Terms, inactivity and removal are set by default in [decision 0004](docs/decisions/0004-administration-defaults.md). Depends on O-03, because the home organization's governance will shape this.
-- [ ] **C-17** Decide how corridors that cross neighborhood lines fit the places tree [P1]. Found in the [shopper prototype](poc/shopper-prototype/): NE Sandy runs from Rose City Park into Roseway, and NE Halsey from Hazelwood into Parkrose Heights. Options:
-  - a primary neighborhood plus "crosses into" (what the prototype does)
-  - corridors as children of the city
-  - corridors as community areas
+- [ ] **C-10** Decide who appoints the first admins, and the balance between shop owners, business groups and residents [P0]. Terms, inactivity and removal are set by default in [decision 0004](docs/decisions/0004-administration-defaults.md). Depends on O-03, because the home organization's governance will shape this. With competitor blocking replaced by a heads-up (decision 0007), shop-owner admins can handle most work in their neighborhood; a couple of unaffiliated admins per region are still needed for items about admins' own shops and for second approvals.
+- [ ] **C-19** Confirm the section names and their source [P1]. Shoppers see this level as "sections." [Decision 0009](docs/decisions/0009-areas-from-district-coalitions.md) uses Portland's seven district coalitions as areas, under plain names (East Portland, Central Northeast, Southeast, Northeast, North, Northwest & Downtown, Southwest). Check:
+  - whether residents and the coalitions recognize these names; "Northwest & Downtown" is a guess
+  - the coalitions' current status, since city funding for them has been changing; if they're restructured, keep the boundaries as Window Walk's own
+  - whether a sextant filter (NE, SE and so on) is worth building, for neighborhoods like Montavilla that straddle Burnside
 - [ ] **C-18** Decide whether unclaimed pages may fill the wildcard slot during the pilot [P1]. With [decision 0002](docs/decisions/0002-independence-stub-pages-and-claims.md) applied strictly, region pages with few claimed shops have nearly empty featured slots. The prototype controls let you compare both.
 - [ ] **C-16** Review the default values after three months of pilot data [P1]:
   - the five-location independence limit and the Oregon/SW Washington rule ([0002](docs/decisions/0002-independence-stub-pages-and-claims.md))
   - the five-shop region minimum ([0003](docs/decisions/0003-region-defaults.md))
-  - the competitor rule and the share of actions re-routed ([0004](docs/decisions/0004-administration-defaults.md))
+  - the share of admin actions flagged by the same-category heads-up, and whether patterns appear ([0007](docs/decisions/0007-competitor-heads-up-not-block.md))
   - favorites thresholds and cooldowns ([0005](docs/decisions/0005-featuring-and-freshness-parameters.md))
   - whether the full admin log should become public
 
@@ -48,15 +48,17 @@ Partners, people, legal and outreach.
 
 **Shops and people**
 
-- [ ] **O-05** Talk to five to ten shop owners on the leading corridor about the storefront builder [P0]
+- [ ] **O-05** Talk to five to ten shop owners in the leading neighborhood about the storefront builder [P0]
 - [ ] **O-06** Recruit the first admins and stewards, and record their affiliations (depends on C-10) [P0]
-- [ ] **O-07** Walk the shortlisted corridors to confirm shops, catch closures and unmapped shops, and gauge interest; then plan the first storefront day and recruit volunteers [P0]
+- [ ] **O-07** Walk the shortlisted neighborhoods' main streets to confirm shops, catch closures and unmapped shops, and gauge interest; then plan the first storefront day and recruit volunteers [P0]
 - [ ] **O-08** Choose who holds the outside copy of the admin action log. Likely the home organization, so this depends on O-03 [P1]
 - [ ] **O-12** Ask business associations and Prosper Portland whether they will vouch for shop owners, using the vouch method in [decision 0002](docs/decisions/0002-independence-stub-pages-and-claims.md) [P1]
 
+- [ ] **O-13** Have the builder's accessibility step reviewed by disability advocates, for example a local independent-living center or disability services organization: are the questions the ones that matter, is the wording respectful, and is the ADA guidance accurate and well framed? Prototype: [accessibility.ts](poc/shopper-prototype/src/lib/accessibility.ts) [P1]
+
 **Legal and naming**
 
-- [ ] **O-09** Check domains, USPTO trademarks and the Oregon business registry for Window Walk and Hometown Shelf [P0]
+- [ ] **O-09** Check domains, USPTO trademarks and the Oregon business registry for Window Walk [P0]
 - [ ] **O-10** Get a quick open-data licensing opinion: ODbL obligations, PortlandMaps boundary data terms, and any data-sharing agreements [P1]
 
 ## Technical
@@ -66,14 +68,12 @@ Proofs of concept, stack choices and build setup. PoCs go in [poc/](poc/).
 **Proofs of concept**
 
 - [ ] **T-03** Region tree: nested regions with `ltree` and PostGIS, shop roll-up, region URLs and filters, using the defaults in [decision 0003](docs/decisions/0003-region-defaults.md) [P1]
-- [ ] **T-04** Admin action log: append-only table, hash chain, conflict checks, second approvals and routing [P1]
+- [ ] **T-04** Admin action log: append-only table, hash chain, conflict checks, second approvals and routing [P1]. The browser version in the [shopper prototype](poc/shopper-prototype/) (`/admin/`) demonstrates the rules and flows. What remains is the server version: database permissions that block updates and deletes, a single admin-action service, and outside copies of the log.
 - [ ] **T-05** Fair featuring: simulate slot rotation and exposure across regions, and test the starting values in [decision 0005](docs/decisions/0005-featuring-and-freshness-parameters.md) [P1]
 - [ ] **T-06** "What we carry" search: embedding search over shop descriptions [P2]. A vocabulary-based version is in the [shopper prototype](poc/shopper-prototype/) (`/search/`). Next, compare it with embeddings on the same example searches, and log searches that find nothing to see what owners should be prompted to describe.
 - [ ] **T-07** Image tagging of interior and shelf photos with a vision model [P2]
 
 **Design and data**
-
-- [ ] **T-11** Design how competitor links are computed, now that C-08 has a default rule [P1]
 - [ ] **T-13** Design the claim flow, now that C-15 has default rules: postcard and phone codes, expiry and attempts, editors, disputes, transfers, and handover of volunteer-drafted pages [P1]
 - [ ] **T-14** Contribute verified corrections from the seed data back to OpenStreetMap: closed or moved shops, mis-tagged shops and missing chain tags [P1]
 
@@ -97,8 +97,9 @@ Proofs of concept, stack choices and build setup. PoCs go in [poc/](poc/).
 - [x] **C-04** Region levels, community areas, naming and minimum size: [decision 0003](docs/decisions/0003-region-defaults.md)
 - [x] **C-05** Boundary sources, shared areas and disputes: [decision 0003](docs/decisions/0003-region-defaults.md)
 - [x] **C-06** Who approves new regions: [decision 0003](docs/decisions/0003-region-defaults.md)
-- [x] **C-08** Competitor definition: [decision 0004](docs/decisions/0004-administration-defaults.md)
-- [x] **C-09** Drastic actions needing two admins: [decision 0004](docs/decisions/0004-administration-defaults.md)
+- [x] **C-17** Corridors crossing neighborhood lines: [decision 0008](docs/decisions/0008-neighborhoods-first-featured-streets.md). Corridors leave the places tree and become optional featured streets; every neighborhood gets a generated street view
+- [x] **C-08** Competitor definition: [decision 0004](docs/decisions/0004-administration-defaults.md), revised by [decision 0007](docs/decisions/0007-competitor-heads-up-not-block.md) (heads-up, not a block). T-11 (competitor computation) dropped as no longer needed
+- [x] **C-09** Drastic actions: [decision 0004](docs/decisions/0004-administration-defaults.md), replaced by a 7-day wait with owner and community counters in [decision 0011](docs/decisions/0011-home-areas-and-countered-actions.md)
 - [x] **C-11** Admin log visibility: [decision 0004](docs/decisions/0004-administration-defaults.md)
 - [x] **C-12** Voting verification: [decision 0005](docs/decisions/0005-featuring-and-freshness-parameters.md)
 - [x] **C-13** Favorites thresholds, cooldown and decay: [decision 0005](docs/decisions/0005-featuring-and-freshness-parameters.md)
@@ -109,10 +110,19 @@ Proofs of concept, stack choices and build setup. PoCs go in [poc/](poc/).
 
 **Completed**
 
+- [x] Replace per-shop follow with "Stay in touch" links to the shop's own channels; keep region digests (2026-11-27)
+- [x] Owners set their own shop status (closed for a while, closing for good, moved), undoable at any time: [decision 0012](docs/decisions/0012-owners-set-shop-status.md) (2026-11-27)
+- [x] Home areas instead of region limits, and drastic actions that wait for an owner or community counter instead of a second admin: [decision 0011](docs/decisions/0011-home-areas-and-countered-actions.md) (2026-11-27)
+- [x] Admin regions can be Portland, a section or a neighborhood: [decision 0010](docs/decisions/0010-admin-regions.md) (2026-11-27)
+- [x] Areas between city and neighborhood, from the district coalitions: [decision 0009](docs/decisions/0009-areas-from-district-coalitions.md) (2026-11-27)
+- [x] Neighborhoods first, corridors as optional featured streets: [decision 0008](docs/decisions/0008-neighborhoods-first-featured-streets.md) (2026-11-27)
+- [x] Replace competitor blocking with a heads-up and flagged log entries: [decision 0007](docs/decisions/0007-competitor-heads-up-not-block.md) (2026-11-27)
+- [x] Accessibility step in the storefront builder: measurable facts, how-to-measure help, owner-only ADA guidance and fixes, facts-only public section (2026-11-27)
+- [x] Admin tools in the shopper prototype: queue, role, region and own-shop checks with routing, same-category heads-up, second approvals, hash-chained append-only log, owner history and public summary (2026-11-27)
 - [x] "What we carry" search in the shopper prototype: products to likely shops, with reasons, searchable by region (2026-11-27)
 - [x] Storefront builder in the shopper prototype: claim, six-step interview, progress meter, live preview and publish, all in the browser (2026-11-27)
 - [x] Real storefront images in the shopper prototype: Wikimedia Commons photos where available, then Google Street View aimed from each shop's own street (2026-11-27)
-- [x] **T-01** Clickable shopper prototype: region pages, walk-a-street for three corridors, claimed and unclaimed shop pages: [poc/shopper-prototype](poc/shopper-prototype/) (2026-11-26)
+- [x] **T-01** Clickable shopper prototype: region pages, walk-a-street for three corridors (since reworked as neighborhood street views and featured streets), claimed and unclaimed shop pages: [poc/shopper-prototype](poc/shopper-prototype/) (2026-11-26)
 
 - [x] **T-02** OSM import and data-quality check for 14 neighborhoods around Parkrose, with candidate corridor counts: [poc/parkrose-seed-data](poc/parkrose-seed-data/) (2026-11-26)
 - [x] **T-10** Boundary data source: PortlandMaps `Public/Boundaries` layers 1 and 13; license terms checked under O-10 (2026-11-26)

@@ -8,14 +8,14 @@ Choices are the defaults from [decision 0006](../decisions/0006-stack-and-licens
 
 | Component | Role | Choice |
 | --- | --- | --- |
-| Public site | Shop pages, region pages, walk-a-street, themes, Hometown Shelf feeds | Astro static pages, CDN-cached, rebuilt when data changes |
+| Public site | Shop pages, region pages, walk-a-street, themes, featured-item feeds | Astro static pages, CDN-cached, rebuilt when data changes |
 | Storefront builder | Owner interview, photo upload, claim flow | Same Astro app: server-rendered routes (Node adapter) with small interactive components; phone-first, autosave |
 | Admin console | Moderation, eligibility, report queue, curation, exposure dashboard, admin log browser | Same Astro app, role-gated |
 | API | Shops, products, reports, votes, follows, feeds, admin actions | Fastify + TypeScript on Render |
 | Database | Structured shop and product data, regions, search | Postgres with full-text search, pgvector, PostGIS and `ltree`, on Render |
-| Photo storage | Storefront, interior, owner, Hometown Shelf images | Cloudflare R2 (S3-compatible), resized on upload |
+| Photo storage | Storefront, interior, owner, featured-item images | Cloudflare R2 (S3-compatible), resized on upload |
 | Background jobs | Image tagging, embeddings, nudges, digests, OSM import, feed builds, log exports | A worker on Render plus a scheduled job runner |
-| Email | Claim codes, vote confirmations, owner nudges, follower updates, digests | Postmark, behind a small interface so it can be swapped |
+| Email | Claim codes, vote confirmations, owner nudges, region digests | Postmark, behind a small interface so it can be swapped |
 
 ## Core data model
 
@@ -24,27 +24,26 @@ Choices are the defaults from [decision 0006](../decisions/0006-stack-and-licens
 | Shop | name, slug, presence type, address or neighborhood, geo point, hours, phone, links, story fields, status, last confirmed date | Presence type: storefront, market, studio, online-first |
 | Region | name, slug, level, kind (place or community area), parent, path, boundary geometry, stewards, status | Places form a strict tree; community areas can overlap it |
 | Region membership | shop, region, is primary | Computed from shop location and region boundaries; recomputed when either changes |
-| Corridor order | region, ordered list of shops | Only for corridor regions; drives walk-a-street order |
+| Featured street | street name, house-number range, name, blurb | Optional; street-view order is computed from street and house number ([decision 0008](../decisions/0008-neighborhoods-first-featured-streets.md)) |
 | User | email, verified flag | Login by email magic link; no passwords; one account can be both owner and admin |
 | Owner claim | user, shop, role (primary or editor), method, verified by, date, status | Edit rights for a shop; one primary, up to five editors |
 | Admin role | user, region, role type, granted by, dates | Covers the region and everything below it |
 | Affiliation | user, shop or organization, relationship, declared date | Drives conflict checks; visible to all admins |
-| Competitor link | shop, shop, source (computed or flagged) | Category-and-distance matches plus manual flags |
 | Admin action | sequence number, actor, role, region, action type, target, before, after, reason, timestamp, previous entry hash | Append-only, tamper-evident |
 | Photo | shop, kind (storefront, interior, owner), date added, tags | Tags from image model, reviewed by owner |
-| Shelf item | shop, photo, caption, price range, highlight tag, tag expiry, date added | The Hometown Shelf; "New" expires automatically |
+| Shelf item | shop, photo, caption, highlight tag, tag expiry, date added | Featured items; "New" expires automatically |
 | Carries | shop, category tags, known for, unexpected items, embedding | Powers "what we carry" search |
 | Report | shop, type, note, reporter hash, status, routed to | Never public; escalation timestamps |
 | Vote | shop, voter hash, period | Feeds the favorites pool; counts never shown |
 | Exposure | shop, region, slot, date, impression count | Aggregated daily for fairness, per region |
-| Follow | shop or region, email, confirmed flag | Double opt-in; used only for updates |
+| Follow | region, email, confirmed flag | Region digests only, double opt-in; shops link to their own channels instead of per-shop follows |
 | Collection | title, curator, region, shops, start and end dates | Curated themes, scoped to a region |
 
 ## Key flows
 
-1. **Seeding:** a job imports OSM shop tags for a corridor, cross-checks the Oregon registry, and creates unclaimed stub shops for volunteer review.
+1. **Seeding:** a job imports OSM shop tags for a neighborhood, cross-checks the Oregon registry, and creates unclaimed stub shops for volunteer review.
 2. **Claiming:** an owner requests a claim, gets a code by mail, phone or association vouch, and gains edit rights.
-3. **Publishing:** saving a page triggers jobs that resize photos, tag images, refresh embeddings, rebuild the page and feeds, and notify followers when the Hometown Shelf has new items.
+3. **Publishing:** saving a page triggers jobs that resize photos, tag images, refresh embeddings, rebuild the page and feeds, and queue newly featured items for the next region digest.
 4. **Discovery:** each region page request picks shops per slot by the rotation rules for that region, logging exposure against it.
 5. **Search:** a query is embedded and matched against shop and shelf embeddings, blended with full-text scores and filtered to the chosen region and everything below it; results say "likely carries."
 6. **Admin actions:** every admin write goes through one service that checks role scope and conflicts, applies the change and writes the log entry in the same transaction.
@@ -67,8 +66,8 @@ Choices are the defaults from [decision 0006](../decisions/0006-stack-and-licens
 - **Single write path:** admin changes go only through an admin action service. Database permissions stop the app from touching moderated tables any other way.
 - **Append-only log:** the app's database user can insert into the admin action table but not update or delete it, and a trigger rejects any attempt. Each entry stores a hash of the previous entry, so a missing or altered row breaks the chain.
 - **Outside copies:** a scheduled job exports new log entries and the latest chain hash to storage controlled by the home organization, so a database admin couldn't quietly rewrite history.
-- **Authorization check, in order:** (1) the role covers the target's region, (2) the actor isn't affiliated with the target shop, (3) the actor isn't affiliated with a competitor of the target, (4) drastic actions have a second approval from an unconflicted admin. Blocked actions are routed to eligible admins, and the block itself is logged.
-- **Competitor computation:** a nightly job links shops with the same primary interest chip that are in the same neighborhood or within 1.6 km. Manual flags add to it and persist until an unconflicted moderator removes them. Admins can view the result ([decision 0004](../decisions/0004-administration-defaults.md)).
+- **Authorization check, in order:** (1) the role allows the action, (2) the role covers the target's region, (3) the actor isn't affiliated with the target shop, (4) drastic actions have a second approval from an admin not affiliated with the shop. Blocked actions are routed to eligible admins, and the block itself is logged.
+- **Same-category heads-up:** when an admin acts on a shop with the same primary interest chip as one they're affiliated with, in the same neighborhood or within 1.6 km, the service returns a heads-up (offering recusal) and flags the log entry ([decision 0007](../decisions/0007-competitor-heads-up-not-block.md)). Computed on demand; no stored competitor links.
 - **Second approvals:** drastic actions are stored as pending until a second unconflicted admin approves, and they expire after 7 days. Both the request and the approval are logged.
 - **Role lifecycle:** roles carry a start and end date (one year), and a scheduled job lapses roles with no actions in six months.
 - **Views:** a log browser for all admins, filterable by admin, shop, region, action and date; a per-shop history for owners; a periodic per-admin activity summary; and a public monthly summary per region with counts only.
@@ -93,7 +92,7 @@ Featuring, voting and freshness values from [decision 0005](../decisions/0005-fe
 ## Open formats and integrations
 
 - schema.org LocalBusiness and Product markup on every page
-- RSS per shop, per corridor and for Hometown Shelf highlights; iCal for market dates and events
+- RSS per shop, per neighborhood and for featured-item highlights; iCal for market dates and events
 - OSM contribution workflow for corrected hours (manual review first)
 - Google Business Profile sync in Phase 3, owner-authorized
 
@@ -106,4 +105,4 @@ Featuring, voting and freshness values from [decision 0005](../decisions/0005-fe
 
 ## Phase 1 build scope
 
-Shop, region (with the full place tree seeded for Oregon, Portland, the pilot neighborhood and corridor), user, claim, admin role, affiliation, admin action, photo, shelf item and report entities; region links and filters, builder, claim flow, shop pages, walk-a-street, wildcard and curated slots, report queue, the admin action service with conflict checks and the log browser, follow by email, schema.org markup, and the QR poster generator. Search, voting, digests, syncs and open region registration wait for Phases 2 and 3.
+Shop, region (with the full place tree seeded for Oregon, Portland, the pilot neighborhood), featured streets, user, claim, admin role, affiliation, admin action, photo, shelf item and report entities; region links and filters, builder, claim flow, shop pages, walk-a-street, wildcard and curated slots, report queue, the admin action service with conflict checks and the log browser, region digest sign-up, schema.org markup, and the QR poster generator. Search, voting, digests, syncs and open region registration wait for Phases 2 and 3.

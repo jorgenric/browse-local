@@ -23,7 +23,7 @@ The concept describes voting gates, tag expiry, owner nudges and report escalati
 - **Cooldown** after being featured: **60 days**.
 - **Vote decay:** a vote's weight halves every **45 days**.
 
-**Hometown Shelf tags (C-14)**
+**Featured item tags (C-14)**
 
 | Tag | Expires |
 | --- | --- |
@@ -43,7 +43,7 @@ The concept describes voting gates, tag expiry, owner nudges and report escalati
 - A report goes to the owner first. If it's still open after **10 days**, it escalates to the region's stewards and moderators.
 - It escalates right away if **3 or more independent reports** of the same type arrive within 30 days.
 - Reports about unclaimed pages go straight to the admin queue.
-- **Three independent "permanently closed" reports** within 30 days start an admin check. Marking the shop closed still needs two admins ([decision 0004](0004-administration-defaults.md)).
+- **Three independent "permanently closed" reports** within 30 days start an admin check. Marking the shop closed still needs two admins ([decision 0004](0004-administration-defaults.md); now a 7-day wait with owner and shopper counters, [decision 0011](0011-home-areas-and-countered-actions.md)).
 
 ## Consequences
 

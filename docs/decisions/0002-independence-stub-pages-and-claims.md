@@ -22,7 +22,7 @@ Phase 1 needs working rules for three related questions: which shops count as in
 
 - Stub pages are published only for **eligible storefront shops** confirmed open by a volunteer visit or by two independent sources, such as OSM plus the shop's own website.
 - A stub shows: name, category, address and neighborhood, hours and phone when they come from OSM or the shop's own site, a website link, an **Unclaimed** label, a "last checked" date, data attribution and a **Claim this shop** button.
-- A stub doesn't show photos, stories or a Hometown Shelf. It uses a neutral illustrated placeholder until the owner claims the page, or agrees in person during a storefront day.
+- A stub doesn't show photos, stories or featured items. It uses a neutral illustrated placeholder until the owner claims the page, or agrees in person during a storefront day.
 - Stubs appear in lists, maps, search and walk-a-street, but **not in any featured slot**.
 - **Opt-out:** an owner can ask for their stub to be removed. It is hidden within 7 days, logged, and not republished unless the owner claims it.
 - Studio, home-based and market sellers never get stubs. Their pages exist only when the seller creates them.

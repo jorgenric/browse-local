@@ -15,7 +15,7 @@ Guiding principles:
 - **Fair visibility.** No money, votes, activity or admin favoritism can buy permanent placement. Randomness is always part of the mix.
 - **No ads, no public ratings, no shopper tracking.** Browsing needs no account.
 - **Owners own their content.** Pages are exportable, data is shared in open formats, and the relationship with customers belongs to the shop.
-- **Accountable administration.** Every admin action is permanently logged where all admins can see it, and nobody acts on their own shop or a competitor's.
+- **Accountable administration.** Every admin action is permanently logged where all admins can see it, and nobody acts on their own shop.
 - **Regional by design.** Every view can be scoped to a street, neighborhood, city or state, and those levels nest.
 
 ## Who it serves
@@ -47,7 +47,7 @@ Maker and shop pages cross-link ("find our goods at" and "local makers we carry"
 
 ## Regions and community views
 
-The application is regional at its core. Every page, list, feed and featured slot belongs to a region, and regions nest from a single street up to a state. A pilot corridor is simply the first region with shops in it. Adding the next street, neighborhood or city is setup work, not a rebuild.
+The application is regional at its core. Every page, list, feed and featured slot belongs to a region, and regions nest from a single street up to a state. A pilot neighborhood is simply the first region with shops in it. Adding the next neighborhood or city is setup work, not a rebuild.
 
 **Levels**
 
@@ -55,8 +55,9 @@ The application is regional at its core. Every page, list, feed and featured slo
 | --- | --- | --- |
 | State | Oregon | Statewide themes and seasonal collections; entry point to cities |
 | City or town | Portland | City-wide browsing, search and digests |
+| Section (optional) | Southeast | A group of whole neighborhoods; in Portland, the seven district coalitions under plain names ([decision 0009](../decisions/0009-areas-from-district-coalitions.md)) |
 | Neighborhood | Alberta Arts | The everyday "my area" view |
-| Corridor or street | NE Alberta St, 15th to 33rd | Walk-a-street; ordered storefronts |
+| Featured street (optional) | NE Alberta St, 15th to 33rd | A destination alongside neighborhoods, set by owners or admins: its own page, story, street view and follow list. It sits beside the tree rather than in it, so it can run through several neighborhoods |
 
 The levels are not fixed. Optional metro or county and district levels are available where a place needs them, and a small town may skip neighborhoods. A region gets its own page, featured slots and digest once it has five published shops; until then its shops show as a section of the parent region ([decision 0003](../decisions/0003-region-defaults.md)).
 
@@ -64,24 +65,24 @@ The levels are not fixed. Optional metro or county and district levels are avail
 
 **Two kinds of region**
 
-- **Places:** the main nested tree of state, city, neighborhood and corridor. Each place has one parent, so breadcrumbs and URLs are always clear.
+- **Places:** the main nested tree of state, city, section (where a city has them) and neighborhood. Each place has one parent, so breadcrumbs and URLs are always clear.
 - **Community areas:** extra regions that can overlap the tree, such as a business district crossing neighborhood lines or a market's vendor area. They show up as views and filters without breaking the main hierarchy.
 
 **How it works for shoppers**
 
 - **A link for every level.** Each region has a stable, readable address, such as `/or/portland/alberta-arts/alberta-st`. Any page can be shared at the level it shows.
 - **Zoom in and out.** Breadcrumbs and a level switcher move from a street out to its neighborhood, city or state and back, keeping search terms, interest chips and themes.
-- **Filter anything by region.** Search, theme pages, Hometown Shelf feeds, events and "surprise me" all take a region filter at any level.
+- **Filter anything by region.** Search, theme pages, featured-item feeds, events and "surprise me" all take a region filter at any level.
 - **Shops roll up.** A shop belongs to the smallest region that contains it and appears automatically in every region above it. An Alberta St shop shows up in Alberta Arts, Portland and Oregon.
 - **Placement by "how to find us" type.** Storefronts are placed by address. Studios and home-based sellers are placed by neighborhood only. Market vendors appear wherever and whenever they set up. Online-first brands appear under their home neighborhood.
 - **Fair at every level.** Featured slots, rotation and exposure tracking run separately for each region, so a busy downtown can't crowd out a quiet street in a city-wide view.
-- **Follow at any level.** Shoppers can follow updates and digests for a street, a neighborhood or a whole city.
+- **Follow at any level.** Shoppers can follow digests for a street, a neighborhood or a whole city. Following happens at the region level, where pooled updates from many shops give each digest enough to say; individual shops are followed on their own channels.
 
 **Registering a community view**
 
 Neighborhood groups, business associations, market organizers or city programs can register a region:
 
-1. Propose a name, level, parent region and boundary. The boundary can be drawn, chosen from official neighborhood or city boundaries, or set as a list of street segments for a corridor.
+1. Propose a name, level, parent region and boundary. The boundary can be drawn, chosen from official neighborhood or city boundaries, Featured streets are simpler: a street and a house-number range ([decision 0008](../decisions/0008-neighborhoods-first-featured-streets.md)).
 2. Name one or more stewards to curate the view, run storefront days and handle local reports.
 3. An admin of the parent region reviews the request against overlap and naming rules. The approval goes into the admin action log. A new city or town also needs a local host organization, or two stewards with no shared affiliation, plus approval from two state-level admins.
 4. Once approved, the region is live: existing shops inside its boundary appear in it right away, and it gets its own link, featured slots and digest.
@@ -116,7 +117,7 @@ Browsing should feel like window shopping: quick to follow an interest, full of 
 
 **Ways to wander**
 
-- **Walk a street:** swipe storefront to storefront along a corridor, then step inside a shop page
+- **Walk a neighborhood:** swipe storefront to storefront, grouped by street and in house-number order, with a sign showing which street you're on; then step inside a shop page. It's an introduction to the shops, not an exact map. Owners or admins can also highlight a featured street
 - **Interest chips:** books, plants, tools, vintage, kids, kitchen, crafts; picked on first visit and stored only in the browser
 - **Surprise me:** a shuffle button that jumps to a random shop or block
 - **Next door and shops like this:** every page leads to two or three more, so browsing never dead-ends
@@ -125,16 +126,16 @@ Browsing should feel like window shopping: quick to follow an interest, full of 
 
 **Shop pages**
 
-Photo first: storefront, interior, owner and story, then what they carry, how to visit, hours, phone and "open now." The main actions are **call**, **get directions** and **follow**. A "call to ask" prompt suggests a short script, such as "Do you carry anything like X?"
+Photo first: storefront, interior, owner and story, then what they carry, how to visit, hours, phone and "open now." The main actions are **call**, **get directions** and **visit the website**. A "Stay in touch" box links to the shop's own channels. A "call to ask" prompt suggests a short script, such as "Do you carry anything like X?"
 
-**Hometown Shelf (product showcase)**
+**Featured items (product showcase)**
 
-The Hometown Shelf is the heart of window shopping: a curated set of owner-uploaded product photos, the digital version of a shop window display. It shows the range of what a shop carries and calls out what's new or noteworthy.
+Featured items are the heart of window shopping (earlier drafts called them the "Hometown Shelf"; the plain name works better for shoppers): a curated set of owner-uploaded product photos, the digital version of a shop window display. It shows the range of what a shop carries and calls out what's new or noteworthy.
 
 - **Range shelf:** 6 to 12 photos chosen to represent the breadth of the shop, so a browser understands it at a glance
-- **Highlight tags:** each photo can be marked **New**, **Staff pick**, **Local maker**, **Seasonal** or **Just back in**, with a one-line caption and an optional price range
+- **Highlight tags:** each photo can be marked **New**, **Staff pick**, **Local maker**, **Seasonal** or **Just back in**, with a one-line caption (no prices: they go stale fast)
 - **Freshness:** "New" tags expire after 21 days and "Just back in" after 14, "Seasonal" ends on the owner's date or after 90 days, and every photo shows when it was added, so the display reads as a snapshot, not a stock promise
-- **Across the site:** highlighted products feed the "Fresh from owners" slot, neighborhood digests, follower updates and theme pages, and they make the shop searchable by what it carries
+- **Across the site:** highlighted products feed the "Fresh from owners" slot, region digests and theme pages, and they make the shop searchable by what it carries
 - **Browsing products directly:** shoppers can scroll a neighborhood's newest highlights as a product feed, with every item leading back to its shop page, call and directions
 
 **Search over what shops carry, not live stock**
@@ -175,12 +176,19 @@ Owners build their page by answering a short guided interview, mostly from a pho
 
 Interview steps (each skippable; the page looks good half-finished):
 
-1. **The basics:** name, how to find us, hours, phone, links; pre-filled from public data where possible
+1. **The basics:** name, how to find us, hours, phone, website, and "where else to find you" (newsletter, events, Instagram, Facebook, TikTok, Pinterest, YouTube, Threads, Bluesky, online store, Etsy, eBay, Nextdoor, or a custom link); prefilled from public data and the shop's website where possible. Review sites and wholesale platforms aren't offered
 2. **The front door:** a storefront photo, with tips on framing
 3. **Inside:** 3 to 6 interior photos ("your favorite corner," "a shelf you're proud of")
 4. **Who we are:** owner photo and short prompts ("How did this start?", "What do people come back for?")
-5. **What we carry:** category tags, "known for," "you might not expect us to have," and the Hometown Shelf product showcase: a range shelf of 6 to 12 product photos plus highlight tags for new and noteworthy items; never stock counts
-6. **How to visit:** parking, transit, accessibility, whether calls about stock are welcome
+5. **What we carry:** category tags, "known for," "you might not expect us to have," and featured items, the product showcase: a range shelf of 6 to 12 product photos plus highlight tags for new and noteworthy items; never stock counts. Optionally, a "more things we carry" list of up to 200 item names (no photos) that backs search and shows on the page as a collapsed list. It's a lighter alternative to stock uploads: no quantities, an updated date, and capped weight in search so long lists can't crowd out other shops
+6. **How to visit:** parking, transit, whether calls about stock are welcome
+7. **Accessibility:** specific, measurable facts rather than a yes/no:
+   - getting there: accessible parking spaces, distance and surface to the door, curb ramps
+   - getting in: steps at the entrance, ramp rise and length, door clear width, door type (automatic, push-button, heavy), threshold
+   - inside: steps inside, narrowest aisle, counter height, seating, and whether the restroom and fitting room are ADA accessible, partly accessible or not, with a checklist of the specific features
+   - help and sensory: help offered (reaching items, bringing items out, an outside call button), lighting, music, quiet hours, and fragrances (fragrance-free, some scented products, strong scents)
+
+   Each question says how to measure, and owners get plain guidance against the 2010 ADA Standards with low-cost fixes. Shoppers see the facts only, never a compliance verdict. The guidance helps owners describe their shop; it is not a legal compliance check.
 
 Design choices:
 
@@ -202,10 +210,10 @@ The service helps shops reach customers, keep their loyalty and say what they of
 
 **Loyalty without becoming a social network**
 
-- **Follow this shop** by email or RSS, no shopper account required; owners post short updates from the builder
+- **Stay in touch through the shop's own channels.** Instead of a per-shop follow list, which would rarely have anything to send, each page links to the shop's newsletter, Instagram, Facebook, Etsy and website. A plain RSS feed per shop is still generated as an open format, but not promoted. Owners post short updates from the builder, and those feed region digests.
 - **Region digests:** a weekly or monthly email of new shops, events and updates for any region a shopper follows, from one street up to a city
 - **Point to the owner's own tools** (newsletter, punch card, Square loyalty) rather than replacing them
-- **Minimal shopper data:** follower emails are used only for the updates chosen, never sold, and not shared with owners unless the shopper also joins the shop's own list
+- **Minimal shopper data:** the only shopper emails held are for region digests, used only for those digests, never sold and never shared with shops
 
 ## Keeping information current
 
@@ -218,7 +226,8 @@ Three inputs keep pages fresh: owner check-ins, private shopper reports, and adm
 - Structured types: hours wrong, moved, permanently closed, no longer carries X, photos outdated, phone doesn't work; optional short note
 - Routed to the owner first ("2 visitors said your Sunday hours look wrong"); escalated to the region's stewards and moderators after 10 days, or right away when 3 or more independent reports of the same type arrive within 30 days
 - Unclaimed pages go straight to the admin queue
-- Three independent "permanently closed" reports within 30 days start an admin check, and marking a shop closed needs two admins
+- Owners can mark their own shop closed for a while, closing for good, or moved, which applies right away and can be undone at any time ([decision 0012](../decisions/0012-owners-set-shop-status.md))
+- Three independent "permanently closed" reports within 30 days start an admin check. Marking a shop closed waits 7 days: the shop shows as "Reported permanently closed," and the owner or any shopper can say it's wrong, which returns it to the queue and shows "Call ahead to confirm hours and availability" ([decision 0011](../decisions/0011-home-areas-and-countered-actions.md))
 - Reporters stay anonymous to owners; light rate limits and verification discourage abuse
 - A positive "this was right when I visited" tap refreshes freshness without owner effort
 
@@ -250,9 +259,9 @@ Every admin action is written to a permanent log that every admin can always rea
 **Conflict-of-interest rules**
 
 - **No action on your own shop.** Admins can't moderate, feature, curate or resolve reports about a shop they're affiliated with. They manage it through the normal owner tools, like any other owner.
-- **No action on competitors.** An admin affiliated with a shop can't take moderation or eligibility action on a shop that competes with it. A competitor is a shop with the same primary category (interest chip) in the same neighborhood or within 1.6 km (1 mile). Admins and owners can also flag a specific competing shop, and the flag stays until an unconflicted moderator removes it.
-- **Automatic routing.** When a conflict applies, the system blocks the action and sends it to another eligible admin in the same or a parent region. Admins can also recuse themselves from any item.
-- **Two people for drastic actions.** These need a second admin with no affiliation to the shop or its competitors, approving within 7 days:
+- **A heads-up near competitors.** Admins can act on nearby shops in the same category as one they're affiliated with, but they see a heads-up first and can recuse, and the log entry is flagged so patterns stand out ([decision 0007](../decisions/0007-competitor-heads-up-not-block.md)).
+- **Home areas and routing.** Each admin has a home area (Portland, a section or a neighborhood). Items land first in the queue of the admin whose home area covers them; any admin can act anywhere, and acting outside your home area is flagged in the log. When the own-shop rule applies, the item goes to another admin. Admins can also recuse themselves from any item.
+- **Drastic actions wait for a counter.** These are scheduled 7 days ahead, and the owner is told right away and can counter; for a closure, any shopper can too. A counter sends the item back to the queue ([decision 0011](../decisions/0011-home-areas-and-countered-actions.md)):
   - marking a shop closed
   - removing or hiding a listing
   - rejecting eligibility
@@ -266,7 +275,7 @@ Every admin action is written to a permanent log that every admin can always rea
 
 ## Data foundation
 
-Public data can seed basic stub pages (name, type, address, hours) so a corridor is populated before owners join. Character content (photos, stories, what they carry) always comes from owners or from volunteers with owner consent.
+Public data can seed basic stub pages (name, type, address, hours) so a neighborhood is populated before owners join. Character content (photos, stories, what they carry) always comes from owners or from volunteers with owner consent.
 
 | Source | Use | Status |
 | --- | --- | --- |
@@ -279,8 +288,8 @@ Public data can seed basic stub pages (name, type, address, hours) so a corridor
 
 Seeding process:
 
-1. Pull OSM shop tags for the first corridor and cross-check against the state registry.
-2. A volunteer walks the corridor to confirm the list, catch closures and new shops, and take storefront photos.
+1. Pull OSM shop tags for the pilot neighborhood and cross-check against the state registry.
+2. A volunteer walks its shopping streets to confirm the list, catch closures and new shops, and take storefront photos.
 3. Publish unclaimed stub pages with a clear "Is this your shop? Claim it" invitation. Stubs are only for eligible storefronts confirmed open by a volunteer or two independent sources. They show facts only, with a placeholder instead of photos, stay out of featured slots, and come down within 7 days if the owner asks.
 4. Contribute corrections back to OSM.
 
@@ -294,17 +303,17 @@ The service is run at the city or neighborhood level as a community project, wit
 - **Regional growth:** new streets, neighborhoods and cities join as registered regions under the same service; the software stays open source under AGPL-3.0, so a region can run its own instance if it prefers ([decision 0006](../decisions/0006-stack-and-license.md))
 - **Low-cost architecture:** pages generated from structured data, photos on inexpensive object storage, a small admin app for the builder, moderation and feedback queues
 - **People:** region-scoped admins drawn from shop owners and business groups, region stewards and volunteers for storefront days and in-person checks, rotating guest curators (see Administration and accountability)
-- **Reach:** QR posters in shop windows, printed corridor maps, storefront days and events, partner newsletters; physical presence matters more than ads
+- **Reach:** QR posters in shop windows, printed neighborhood maps, storefront days and events, partner newsletters; physical presence matters more than ads
 - **Moderation:** review of bios and photos, eligibility decisions, and handling of escalated reports, all recorded in the admin action log and subject to the conflict-of-interest rules
 
 ## Phased roadmap
 
-Start with one corridor done well, then widen features and geography only once the first corridor is lively and maintained. The regional structure and admin accountability are built from the start, even while only one corridor is active.
+Start with one neighborhood done well, then widen features and geography only once it is lively and maintained. The regional structure and admin accountability are built from the start, even while only one neighborhood is active.
 
-1. **Phase 0, groundwork:** pick the first corridor, find a home organization, confirm eligibility rules and the first admins and their affiliations, talk to ShopSmallPDX, LocalFirst PDX and the local business association. *Gate:* a partner and 10 or more interested shops.
-2. **Phase 1, pilot corridor:** the nested region tree (Oregon, Portland, the pilot neighborhood and corridor), region links and filters, storefront builder, shop pages, links out, schema.org markup, walk-a-street, wildcard and curated slots, private feedback, the admin action log and conflict-of-interest checks, QR window posters, follow by email. Seed from OSM plus a storefront day. *Gate:* 25 or more claimed storefronts and steady visits.
+1. **Phase 0, groundwork:** pick the pilot neighborhood, find a home organization, confirm eligibility rules and the first admins and their affiliations, talk to ShopSmallPDX, LocalFirst PDX and the local business association. *Gate:* a partner and 10 or more interested shops.
+2. **Phase 1, pilot neighborhood:** the nested region tree (Oregon, Portland, the pilot neighborhood), optional featured streets, region links and filters, storefront builder, shop pages, links out, schema.org markup, walk-a-street, wildcard and curated slots, private feedback, the admin action log and conflict-of-interest checks, QR window posters, region digest sign-up. Seed from OSM plus a storefront day. *Gate:* 25 or more claimed storefronts and steady visits.
 3. **Phase 2, engagement:** community favorites with voting gates, owner updates and digests, interest chips, neighborhood passport, image tagging and "what we carry" search, exposure dashboard. *Gate:* owners updating pages without prompting.
-4. **Phase 3, reach and sync:** Google Business Profile sync, calendar and RSS feeds, OSM contribution pipeline, embeddable widgets, community region registration open to outside groups, more corridors and neighborhoods.
+4. **Phase 3, reach and sync:** Google Business Profile sync, calendar and RSS feeds, OSM contribution pipeline, embeddable widgets, community region registration open to outside groups, more neighborhoods and featured streets.
 5. **Phase 4, regional growth:** more Oregon cities as regions in the same service, plus a packaged playbook and software for places that want their own instance.
 
 ## Open questions

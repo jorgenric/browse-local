@@ -1,6 +1,6 @@
 # 0004: Default administration rules: competitors, drastic actions, terms and log visibility
 
-- Status: accepted as default; revisit after three months of pilot data
+- Status: accepted as default; revisit after three months of pilot data. The competitor section is superseded by [decision 0007](0007-competitor-heads-up-not-block.md); region rules are amended by [decision 0010](0010-admin-regions.md) and [decision 0011](0011-home-areas-and-countered-actions.md); the second-admin rule for drastic actions is superseded by decision 0011 (drastic actions wait 7 days for an owner or community counter)
 - Date: 2026-11-26
 - Decided by: Eric (defaults proposed by Claude)
 - Settles: C-08, C-09, C-11; part of C-10
@@ -11,14 +11,14 @@ The admin action log and the conflict-of-interest checks are in Phase 1 scope, s
 
 ## Decision
 
-**Competitors (C-08)**
+**Competitors (C-08)** *Superseded by [decision 0007](0007-competitor-heads-up-not-block.md): competitor blocking replaced by a heads-up and a flagged log entry.*
 
 - Two shops compete when they **share their primary interest chip** (tools, home, books and so on) **and** are in the same neighborhood or within **1.6 km (1 mile)** of each other.
 - Shops that sell many kinds of goods, such as grocers, variety stores and thrift shops, are compared by primary chip only.
 - Admins and owners can also **flag** a specific competing shop. A flag stays in place until an unconflicted moderator removes it.
 - Review after three months: if conflicts re-route more than about a fifth of all actions, narrow the rule.
 
-**Drastic actions needing a second unconflicted admin (C-09)**
+**Drastic actions needing a second unconflicted admin (C-09)** *Superseded by [decision 0011](0011-home-areas-and-countered-actions.md): drastic actions are scheduled 7 days ahead, the owner is notified, and the owner (or, for a closure, any shopper) can counter.*
 
 - Marking a shop closed
 - Removing or hiding a listing
@@ -45,5 +45,5 @@ A second approval must come within **7 days** or the request expires. Everyday a
 
 ## Consequences
 
-- The admin action service and competitor computation (T-04, T-11) can be built against these rules.
+- The admin action service (T-04) can be built against these rules. (Competitor computation, T-11, is no longer needed: see decision 0007.)
 - **Still open in C-10:** who appoints the first admins, and the balance between shop owners, business groups and residents. Both depend on the home organization (O-03).

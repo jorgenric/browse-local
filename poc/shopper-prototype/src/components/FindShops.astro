@@ -1,0 +1,200 @@
+---
+// "Find a shop": search, the category filter and the shop grid for a region, in one place.
+// Typing ranks and narrows the grid in place, with each card's "likely carries" reason;
+// the category filter narrows further. Clearing the search restores the full list.
+// Neighborhood and featured-street pages pass their street view in the "walk" slot: search and the
+// category filter then narrow the street view and the shop list together; sort applies to the list.
+import ShopCard from './ShopCard.astro';
+import ChipBar from './ChipBar.astro';
+import type { Shop } from '../lib/data';
+import { buildIndex } from '../lib/search-index';
+
+interface Props { shops: Shop[]; regionName: string; scope?: string; showHood?: boolean; heading?: string; chips?: boolean }
+const { shops, regionName, scope = '', showHood = false, heading, chips = true } = Astro.props;
+const index = buildIndex(shops);
+const hasWalk = Astro.slots.has('walk');
+const id = `find-${scope || 'all'}`.replace(/[^a-z0-9-]/gi, '-');
+---
+<section class="find" id="find" data-find data-index={JSON.stringify(index)} data-scope={scope} aria-labelledby={`${id}-h`}>
+  <h2 id={`${id}-h`}>{heading ?? `Find a shop in ${regionName}`}</h2>
+  <form class="find-form" role="search" onsubmit="return false">
+    <label class="sr" for={`${id}-q`}>Search what shops in {regionName} carry</label>
+    <input id={`${id}-q`} type="search" data-find-q placeholder={`Search ${shops.length} shops: "canning jars," "vintage lamp," "bike tube"…`} autocomplete="off" enterkeyhint="search" />
+  </form>
+  {chips && <ChipBar shops={shops} />}
+  <p class="find-summary muted" data-find-summary aria-live="polite"></p>
+  {hasWalk && <div class="find-walk"><slot name="walk" /></div>}
+  {/* With a street view, the street picker replaces the shop list. The list stays in the page, hidden,
+      as the source for featured-slot cards and the filter counts. */}
+  <div class="find-sort" hidden={hasWalk} role="radiogroup" aria-labelledby={`${id}-sort-l`}>
+    <span class="sort-label" id={`${id}-sort-l`}>Sort by</span>
+    {[['name', 'A to Z'], ['street', 'By street'], ['updated', 'Recently updated']].map(([v, l], i) => (
+      <button type="button" class="sort-pill" role="radio" aria-checked={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1} data-sort={v}>{l}</button>
+    ))}
+    {/* The pills drive this hidden select, which holds the current sort for the script below. */}
+    <select data-find-sort hidden aria-hidden="true" tabindex="-1">
+      <option value="name">A to Z</option>
+      <option value="street">By street</option>
+      <option value="updated">Recently updated</option>
+    </select>
+  </div>
+  <div data-filterable hidden={hasWalk}>
+    <div class="grid" data-find-grid>
+      {shops.map((s) => <ShopCard shop={s} showHood={showHood} />)}
+    </div>
+  </div>
+  <p class="find-empty card" data-find-empty hidden></p>
+  <p class="find-more muted"><a data-find-wider href="/search/">Search all of Portland →</a></p>
+</section>
+
+<script>
+  import { search, type IndexEntry } from '../lib/search';
+  import { mergeOwnerDrafts } from '../lib/search-owner';
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-find]')) {
+    const index: IndexEntry[] = mergeOwnerDrafts(JSON.parse(root.dataset.index!));
+    const grid = root.querySelector<HTMLElement>('[data-find-grid]')!;
+    const input = root.querySelector<HTMLInputElement>('[data-find-q]')!;
+    const summary = root.querySelector<HTMLElement>('[data-find-summary]')!;
+    const empty = root.querySelector<HTMLElement>('[data-find-empty]')!;
+    const wider = root.querySelector<HTMLAnchorElement>('[data-find-wider]')!;
+    const sortSel = root.querySelector<HTMLSelectElement>('[data-find-sort]')!;
+    const cards = [...grid.querySelectorAll<HTMLElement>('.shop-card')];
+    const fronts = [...root.querySelectorAll<HTMLElement>('[data-walk] .front')]; // street view, if the page has one
+    const details = [...root.querySelectorAll<HTMLElement>('[data-walk] [data-detail]')];
+    // Owner pages published in this browser count as updated when they were saved.
+    const ownerUpdated = new Map<string, string>();
+    for (const c of cards) {
+      try { const d = JSON.parse(localStorage.getItem(`ww:build:${c.dataset.slug}`) || 'null'); if (d?.updatedAt) ownerUpdated.set(c.dataset.slug!, new Date(d.updatedAt).toISOString().slice(0, 10)); } catch {}
+    }
+    const updatedOf = (c: HTMLElement) => ownerUpdated.get(c.dataset.slug!) ?? c.dataset.updated ?? '';
+    const sorters: Record<string, (a: HTMLElement, b: HTMLElement) => number> = {
+      name: (a, b) => a.dataset.name!.localeCompare(b.dataset.name!),
+      // Shops with an address grouped by street, in house-number order; the rest after, A to Z.
+      street: (a, b) => (!a.dataset.streetKey ? 1 : 0) - (!b.dataset.streetKey ? 1 : 0) || a.dataset.streetKey!.localeCompare(b.dataset.streetKey!, undefined, { numeric: true }) || a.dataset.name!.localeCompare(b.dataset.name!),
+      updated: (a, b) => updatedOf(b).localeCompare(updatedOf(a)) || a.dataset.name!.localeCompare(b.dataset.name!),
+    };
+    let original = cards.slice();
+    const resort = () => { original = cards.slice().sort(sorters[sortSel.value]); };
+    try { const saved = localStorage.getItem('ww:sort'); if (saved && sorters[saved]) sortSel.value = saved; } catch {}
+    resort();
+    const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+
+    // "By street": a street sign before each street's shops, counting the shops showing on it. Dividers for
+    // streets that filters have emptied are hidden; a search shows ranked results, so no dividers then.
+    const dividers = () => {
+      grid.querySelectorAll('.street-divider').forEach((d) => d.remove());
+      if (sortSel.value !== 'street' || input.value.trim()) return;
+      const showing = (c: HTMLElement) => !c.hasAttribute('data-chip-hidden') && !c.hasAttribute('data-search-hidden');
+      let last: string | null = null, sign: HTMLElement | null = null, n = 0;
+      const close = () => { if (sign) { sign.hidden = n === 0; sign.querySelector('.sd-n')!.textContent = `${n} ${n === 1 ? 'shop' : 'shops'}`; } };
+      for (const c of [...grid.querySelectorAll<HTMLElement>('.shop-card')]) {
+        const label = c.dataset.streetLabel || 'No street address';
+        if (label !== last) {
+          close();
+          sign = document.createElement('div');
+          sign.className = 'street-divider';
+          sign.setAttribute('role', 'heading');
+          sign.setAttribute('aria-level', '3');
+          sign.innerHTML = '<span class="sd-sign"></span><span class="sd-post" aria-hidden="true"></span><span class="sd-n"></span>';
+          sign.querySelector('.sd-sign')!.textContent = label;
+          c.before(sign);
+          last = label; n = 0;
+        }
+        if (showing(c)) n++;
+      }
+      close();
+    };
+    document.addEventListener('ww:chips', () => requestAnimationFrame(dividers));
+
+    const run = () => {
+      const q = input.value.trim();
+      for (const c of [...cards, ...details]) c.querySelector('.why')?.remove();
+      wider.href = q ? `/search/?q=${encodeURIComponent(q)}` : '/search/';
+      if (!q) {
+        for (const c of original) { c.removeAttribute('data-search-hidden'); grid.append(c); }
+        for (const f of fronts) f.removeAttribute('data-search-hidden');
+        summary.textContent = ''; empty.hidden = true;
+      } else {
+        const results = search(index, q);
+        const bySlug = new Map(results.map((r, i) => [r.entry.slug, { r, i }]));
+        // Matches first, in rank order, each with its reason; everything else hidden.
+        const ordered = cards.slice().sort((a, b) => (bySlug.get(a.dataset.slug!)?.i ?? 1e9) - (bySlug.get(b.dataset.slug!)?.i ?? 1e9));
+        for (const c of ordered) {
+          const hit = bySlug.get(c.dataset.slug!);
+          c.toggleAttribute('data-search-hidden', !hit);
+          if (hit) {
+            const why = document.createElement('p');
+            why.className = 'why';
+            why.innerHTML = `<span class="likely">Likely carries</span> ${hit.r.reasons.map(esc).join(' · ')}`;
+            c.querySelector('.body')!.append(why);
+          }
+          grid.append(c);
+        }
+        // The street view keeps its street order; it just hides shops that don't match.
+        for (const f of fronts) f.toggleAttribute('data-search-hidden', !bySlug.has(f.dataset.slug!));
+        for (const d of details) {
+          const hit = bySlug.get(d.dataset.slug!);
+          if (!hit) continue;
+          const why = document.createElement('p');
+          why.className = 'why';
+          why.innerHTML = `<span class="likely">Likely carries</span> ${hit.r.reasons.map(esc).join(' · ')}`;
+          d.firstElementChild!.append(why);
+        }
+        summary.textContent = results.length
+          ? `${results.length} ${results.length === 1 ? 'shop' : 'shops'} likely ${results.length === 1 ? 'carries' : 'carry'} "${q}". Call to check before you go.`
+          : '';
+        empty.hidden = results.length > 0;
+        empty.innerHTML = `No shop here mentions "${esc(q)}" yet. Try a broader word, or <a href="/search/?q=${encodeURIComponent(q)}">search all of Portland</a>.`;
+      }
+      dividers();
+      document.dispatchEvent(new CustomEvent('ww:search-filtered'));
+      document.dispatchEvent(new CustomEvent('ww:rendered')); // open-now badges, Street View for newly visible cards
+    };
+    const pills = [...root.querySelectorAll<HTMLButtonElement>('[data-sort]')];
+    const syncPills = () => pills.forEach((p) => { const on = p.dataset.sort === sortSel.value; p.setAttribute('aria-checked', String(on)); p.tabIndex = on ? 0 : -1; });
+    const choose = (v: string) => { if (sortSel.value === v) return; sortSel.value = v; sortSel.dispatchEvent(new Event('change')); };
+    pills.forEach((p, i) => {
+      p.addEventListener('click', () => choose(p.dataset.sort!));
+      p.addEventListener('keydown', (e) => {
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+        e.preventDefault();
+        const next = pills[(i + (e.key === 'ArrowRight' ? 1 : pills.length - 1)) % pills.length];
+        choose(next.dataset.sort!); next.focus();
+      });
+    });
+    syncPills();
+    sortSel.addEventListener('change', () => { try { localStorage.setItem('ww:sort', sortSel.value); } catch {} syncPills(); resort(); run(); });
+    // Search results keep their relevance order; the sort applies when there's no search.
+    if (sortSel.value !== 'name') run();
+    let t: number | undefined;
+    input.addEventListener('input', () => { clearTimeout(t); t = window.setTimeout(run, 150); });
+  }
+</script>
+
+<style>
+  .find { scroll-margin-top: 1rem; margin-top: 2.2rem; }
+  .find h2 { margin-top: 0; }
+  .find-form input { width: 100%; min-height: 50px; padding: .6rem 1.1rem; border-radius: 999px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 1.05rem; }
+  .find-form input:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+  .find-summary { font-weight: 600; min-height: 1.4em; margin: .5rem 0 0; }
+  .find-summary:empty { display: none; }
+  /* "By street": each street's sign is a card-sized tile in the grid, just before its shops. */
+  .find :global(.street-divider) { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; min-height: 160px; padding: 1rem .6rem 0; border-radius: var(--radius); background: linear-gradient(var(--sky-top), var(--sky-bottom) 80%); border-bottom: 12px solid #6b6b6b; overflow: hidden; }
+  .find :global(.sd-sign) { background: #2f6b3a; color: #fff; font-weight: 800; font-size: 1rem; line-height: 1.2; text-align: center; padding: .4rem .7rem; border-radius: 5px; border: 2px solid #fff; box-shadow: 0 1px 3px #0004; max-width: 100%; overflow-wrap: anywhere; }
+  .find :global(.sd-post) { width: 5px; flex: 1; min-height: 28px; background: #5b6770; }
+  .find :global(.sd-n) { font-size: .82rem; font-weight: 700; color: #fff; background: #0006; padding: .1rem .55rem; border-radius: 999px; margin-bottom: .45rem; }
+  .find-sort { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; margin: .9rem 0 .4rem; padding: .6rem .8rem; border-radius: 12px; background: var(--surface-2); }
+  .find-sort[hidden] { display: none; }
+  .find-walk { margin-top: 1rem; }
+  .sort-label { font-family: var(--serif); font-weight: 700; font-size: 1rem; margin-right: .2rem; }
+  .sort-pill { font: inherit; font-size: .9rem; font-weight: 600; min-height: 40px; padding: .3rem 1rem; border-radius: 999px; border: 1.5px solid var(--accent); background: var(--surface); color: var(--ink); cursor: pointer; }
+  .sort-pill:hover { background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
+  .sort-pill[aria-checked='true'] { background: var(--accent); color: #fff; }
+  .sort-pill:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .find-empty { padding: 1rem; margin-top: .8rem; }
+  .find-more { margin-top: 1rem; font-size: .9rem; }
+  .find :global(.why) { margin: .45rem 0 0; font-size: .8rem; color: var(--ink-2); line-height: 1.35; }
+  .find :global(.likely) { display: inline-block; font-weight: 700; color: var(--open); margin-right: .2rem; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+</style>

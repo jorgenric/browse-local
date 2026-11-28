@@ -1,5 +1,5 @@
 // SAMPLE CONTENT. Written for the prototype to show what a claimed page looks like.
-// Stories, quotes, shelf items and prices are invented; they are not the owners' words.
+// Stories, quotes and featured items are invented; they are not the owners' words.
 // Facts about each shop (name, address, category) come from the seed data.
 
 export type ShelfTag = 'New' | 'Staff pick' | 'Local maker' | 'Seasonal' | 'Just back in';
@@ -8,7 +8,6 @@ export interface ShelfItem {
   title: string;
   caption: string;
   tag?: ShelfTag;
-  price?: string;
   glyph: string;
   addedDaysAgo: number;
 }
@@ -22,6 +21,7 @@ export interface SampleContent {
   visit: { parking?: string; transit?: string; access?: string; calls?: string };
   shelf: ShelfItem[];
   update?: { daysAgo: number; text: string };
+  moreItems?: string[];      // "More things we carry" (sample)
 }
 
 export const SAMPLE_CONTENT: Record<string, SampleContent> = {
@@ -37,14 +37,15 @@ export const SAMPLE_CONTENT: Record<string, SampleContent> = {
     unexpected: ['Primitive farm tables', 'Vintage barware', 'Framed botanical prints'],
     visit: { parking: 'Street parking on Stark and side streets', transit: 'Bus 15 stops at SE 79th', access: 'Step-free entrance; narrow aisles at the back', calls: 'Yes, call to ask if we have something like what you need' },
     shelf: [
-      { title: 'Teak sideboard', caption: 'Danish, 1960s, six drawers, newly oiled', tag: 'New', price: '$$$', glyph: '🗄️', addedDaysAgo: 4 },
-      { title: 'Brass floor lamp', caption: 'Art Deco, rewired', tag: 'Staff pick', price: '$$', glyph: '🛋️', addedDaysAgo: 18 },
-      { title: 'Rattan lounge chair', caption: 'Pair available', tag: 'Just back in', price: '$$', glyph: '🪑', addedDaysAgo: 6 },
-      { title: 'Botanical prints', caption: 'Framed, set of four', price: '$', glyph: '🖼️', addedDaysAgo: 40 },
-      { title: 'Cocktail glasses', caption: 'Gold-rim set of eight', tag: 'Seasonal', price: '$', glyph: '🍸', addedDaysAgo: 9 },
-      { title: 'Oak farm table', caption: 'Seats eight, original finish', price: '$$$', glyph: '🪵', addedDaysAgo: 55 },
+      { title: 'Teak sideboard', caption: 'Danish, 1960s, six drawers, newly oiled', tag: 'New', glyph: '🗄️', addedDaysAgo: 4 },
+      { title: 'Brass floor lamp', caption: 'Art Deco, rewired', tag: 'Staff pick', glyph: '🛋️', addedDaysAgo: 18 },
+      { title: 'Rattan lounge chair', caption: 'Pair available', tag: 'Just back in', glyph: '🪑', addedDaysAgo: 6 },
+      { title: 'Botanical prints', caption: 'Framed, set of four', glyph: '🖼️', addedDaysAgo: 40 },
+      { title: 'Cocktail glasses', caption: 'Gold-rim set of eight', tag: 'Seasonal', glyph: '🍸', addedDaysAgo: 9 },
+      { title: 'Oak farm table', caption: 'Seats eight, original finish', glyph: '🪵', addedDaysAgo: 55 },
     ],
     update: { daysAgo: 3, text: 'A truckload from a Lake Oswego estate just arrived: two sideboards, a pair of rattan chairs and a lot of glassware.' },
+    moreItems: ["Teak dining tables", "Danish dining chairs", "Credenzas", "Nightstands", "Dressers", "Bar carts", "Accent chairs", "Rattan furniture", "Bentwood rockers", "Floor lamps", "Table lamps", "Pendant lights", "Brass candlesticks", "Wall mirrors", "Framed art prints", "Botanical prints", "Barware and decanters", "Cocktail glasses", "Pyrex and vintage kitchenware", "Ceramic planters", "Area rugs", "Throw pillows", "Wool blankets", "Bookends", "Record cabinets", "Furniture polish and teak oil"],
   },
   // Ed's House of Gems, NE Sandy (Roseway)
   "osm-way-675008631": {
@@ -58,14 +59,15 @@ export const SAMPLE_CONTENT: Record<string, SampleContent> = {
     unexpected: ['Jewelry findings', 'Lapidary saws', 'Meteorite fragments'],
     visit: { parking: 'Small lot behind the shop', transit: 'Bus 12 stops at NE 77th', access: 'One step at the door; ask and we will help', calls: 'Yes' },
     shelf: [
-      { title: 'Oregon thunder eggs', caption: 'Uncut; we will saw them while you wait', tag: 'Local maker', price: '$', glyph: '🥚', addedDaysAgo: 30 },
-      { title: 'Starter rock tumbler', caption: 'With grit kit and rough agate', tag: 'Seasonal', price: '$$', glyph: '🪨', addedDaysAgo: 10 },
-      { title: 'Amethyst cluster', caption: 'Brazil, about the size of a fist', tag: 'New', price: '$$', glyph: '💜', addedDaysAgo: 5 },
-      { title: 'Trilobite fossil', caption: 'Morocco, on matrix', tag: 'Staff pick', price: '$$', glyph: '🦴', addedDaysAgo: 22 },
-      { title: 'Polished agate slices', caption: 'Coasters, sold by the piece', price: '$', glyph: '🟠', addedDaysAgo: 48 },
-      { title: 'Silver bezel findings', caption: 'For setting your own cabochons', tag: 'Just back in', price: '$', glyph: '💍', addedDaysAgo: 7 },
+      { title: 'Oregon thunder eggs', caption: 'Uncut; we will saw them while you wait', tag: 'Local maker', glyph: '🥚', addedDaysAgo: 30 },
+      { title: 'Starter rock tumbler', caption: 'With grit kit and rough agate', tag: 'Seasonal', glyph: '🪨', addedDaysAgo: 10 },
+      { title: 'Amethyst cluster', caption: 'Brazil, about the size of a fist', tag: 'New', glyph: '💜', addedDaysAgo: 5 },
+      { title: 'Trilobite fossil', caption: 'Morocco, on matrix', tag: 'Staff pick', glyph: '🦴', addedDaysAgo: 22 },
+      { title: 'Polished agate slices', caption: 'Coasters, sold by the piece', glyph: '🟠', addedDaysAgo: 48 },
+      { title: 'Silver bezel findings', caption: 'For setting your own cabochons', tag: 'Just back in', glyph: '💍', addedDaysAgo: 7 },
     ],
     update: { daysAgo: 6, text: 'Holiday tumbler kits are back on the shelf, along with a fresh bin of Oregon thunder eggs.' },
+    moreItems: ["Geodes", "Thunder eggs", "Amethyst", "Quartz crystals", "Agate slabs", "Petrified wood", "Obsidian", "Jasper", "Fossils", "Trilobites", "Ammonites", "Shark teeth", "Meteorite fragments", "Rock tumblers", "Tumbling grit and polish", "Lapidary saws", "Cabochons", "Jewelry findings", "Silver wire", "Display stands", "Mineral identification books", "Rock hammers", "UV flashlights", "Gift boxes of polished stones"],
   },
   // Namaste Indian Bazaar, NE Halsey (Gateway)
   'osm-node-13347130901': {
@@ -79,13 +81,14 @@ export const SAMPLE_CONTENT: Record<string, SampleContent> = {
     unexpected: ['Saris and bangles', 'Pressure cookers', 'Ayurvedic soaps'],
     visit: { parking: 'Parking lot in front', transit: 'Bus 77 stops at NE 103rd', access: 'Step-free entrance', calls: 'Yes, call to check stock or place an order' },
     shelf: [
-      { title: 'Diwali sweets boxes', caption: 'Assorted mithai, pre-order recommended', tag: 'Seasonal', price: '$$', glyph: '🍬', addedDaysAgo: 12 },
-      { title: 'Whole spice set', caption: 'Cardamom, cloves, cumin, mustard seed', tag: 'Staff pick', price: '$', glyph: '🌶️', addedDaysAgo: 35 },
-      { title: 'Stainless pressure cooker', caption: '5 liter, gas and induction', tag: 'Just back in', price: '$$', glyph: '🍲', addedDaysAgo: 8 },
-      { title: 'Basmati rice', caption: '10 lb bags, aged', price: '$', glyph: '🍚', addedDaysAgo: 60 },
-      { title: 'Cotton saris', caption: 'New colors for the season', tag: 'New', price: '$$', glyph: '🥻', addedDaysAgo: 3 },
-      { title: 'Diya lamps', caption: 'Clay, hand-painted, set of 12', tag: 'Local maker', price: '$', glyph: '🪔', addedDaysAgo: 14 },
+      { title: 'Diwali sweets boxes', caption: 'Assorted mithai, pre-order recommended', tag: 'Seasonal', glyph: '🍬', addedDaysAgo: 12 },
+      { title: 'Whole spice set', caption: 'Cardamom, cloves, cumin, mustard seed', tag: 'Staff pick', glyph: '🌶️', addedDaysAgo: 35 },
+      { title: 'Stainless pressure cooker', caption: '5 liter, gas and induction', tag: 'Just back in', glyph: '🍲', addedDaysAgo: 8 },
+      { title: 'Basmati rice', caption: '10 lb bags, aged', glyph: '🍚', addedDaysAgo: 60 },
+      { title: 'Cotton saris', caption: 'New colors for the season', tag: 'New', glyph: '🥻', addedDaysAgo: 3 },
+      { title: 'Diya lamps', caption: 'Clay, hand-painted, set of 12', tag: 'Local maker', glyph: '🪔', addedDaysAgo: 14 },
     ],
     update: { daysAgo: 2, text: 'New cotton saris are in, and the festival sweets boxes are ready to pre-order.' },
+    moreItems: ["Basmati rice", "Toor dal", "Chana dal", "Urad dal", "Atta flour", "Besan (chickpea flour)", "Ghee", "Garam masala", "Turmeric", "Cumin seeds", "Cardamom", "Saffron", "Mango pickle", "Lime pickle", "Papadums", "Frozen parathas", "Frozen samosas", "Paneer", "Chai masala", "Assam tea", "Pressure cookers", "Tawa pans", "Steel thalis", "Spice boxes (masala dabba)", "Saris", "Bangles", "Diya lamps", "Incense", "Puja supplies", "Ayurvedic soaps", "Hair oil"],
   },
 };

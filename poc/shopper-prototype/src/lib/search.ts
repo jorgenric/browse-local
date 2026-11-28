@@ -14,13 +14,16 @@ export interface IndexEntry {
   kind: string;            // human phrase for the category, e.g. "hardware store"
   hood: string;
   hoodSlug: string;
+  areaSlug?: string;
   corridor: string | null; // corridor slug
   site: string[];          // labels from the shop's website menus
   known: string[];         // "known for" (sample or owner content)
   unexpected: string[];    // "you might not expect us to have"
-  shelf: string[];         // Hometown Shelf titles and captions
+  shelf: string[];         // Featured item titles and captions
+  more: string[];          // "More things we carry" list (owner-supplied, up to 200)
   tagline: string;
   hints: string[];         // hand-tagged keywords for the prototype (cuisines etc.)
+  extraOsm?: string[];     // map categories implied by the owner's chosen categories
 }
 
 // Human phrases for OSM categories, used in reasons ("Listed as a hardware store").
@@ -39,6 +42,14 @@ export const KIND: Record<string, string> = {
   craft: 'craft store', art: 'art store', fabric: 'fabric store', computer: 'computer store', electronics: 'electronics store',
   mobile_phone: 'phone store', car_parts: 'auto parts store', variety_store: 'variety store', general: 'general store',
   gift: 'gift shop', cosmetics: 'beauty supply', medical_supply: 'medical supply store', marketplace: 'market',
+};
+
+// Owner-chosen categories (interest chips) → a representative map category, so the related-words
+// vocabulary can match shops by what their owners say they are.
+export const CHIP_OSM: Record<string, string> = {
+  books: 'books', tools: 'hardware', vintage: 'second_hand', kids: 'toys', kitchen: 'kitchen', home: 'furniture',
+  plants: 'garden_centre', crafts: 'craft', style: 'clothes', outdoors: 'sports', food: 'supermarket',
+  music: 'music', tech: 'electronics', pets: 'pet', wellness: 'medical_supply',
 };
 
 // Product words → shop categories (OSM values) or interest chips ("chip:food") likely to carry them.
@@ -189,8 +200,10 @@ export function search(index: IndexEntry[], query: string): Result[] {
       const isHead = t === head.term;
       let hit = false;
       const k = mention(e.known, t); if (k) { add(8, `Known for: ${k}`); hit = true; }
-      const sh = mention(e.shelf, t); if (sh) { add(7, `On their Hometown Shelf: ${sh}`); hit = true; }
+      const sh = mention(e.shelf, t); if (sh) { add(7, `Featured item: ${sh}`); hit = true; }
       const u = mention(e.unexpected, t); if (u) { add(7, `Also has: ${u}`); hit = true; }
+      // Long lists count once per search word, at a bit less than "known for", so they can't swamp other shops.
+      const m = mention(e.more ?? [], t); if (m) { add(6, `In their list: ${m}`); hit = true; }
       const h = mention(e.hints, t); if (h) { add(6, `Known for ${h}`); hit = true; }
       if (mention([e.tagline], t)) { add(5, 'In their description'); hit = true; }
       const s = mention(e.site, t); if (s) { add(5, `Their website lists: ${s}`); hit = true; }
@@ -198,12 +211,16 @@ export function search(index: IndexEntry[], query: string): Result[] {
       if (mention([e.kind, e.chipLabel], t) || stem(e.osm) === t) { add(4, `Listed as a ${e.kind}`); hit = true; }
       // Vocabulary: the head term decides which kinds of shops are relevant; refining terms only add to that.
       const cats = VOCAB.get(t);
-      if (cats && (isHead || headHit) && (cats.includes(e.osm) || cats.includes(`chip:${e.chip}`))) {
-        const rank = cats.indexOf(e.osm) >= 0 ? cats.indexOf(e.osm) : cats.length;
+      // The shop's own map category plus any implied by categories the owner chose; the best-ranked one counts.
+      const kinds = [e.osm, ...(e.extraOsm ?? [])];
+      const best = cats ? kinds.filter((k) => cats.includes(k)).sort((a, b) => cats.indexOf(a) - cats.indexOf(b))[0] : undefined;
+      if (cats && (isHead || headHit) && (best || cats.includes(`chip:${e.chip}`))) {
+        const rank = best ? cats.indexOf(best) : cats.length;
+        const kindLabel = best && best !== e.osm ? (KIND[best] ?? e.kind) : e.kind;
         const pts = Math.max(1.5, 3.5 - rank * 0.25);
         if (!isHead) score += pts; // refining words add weight but not another reason line
-        else if (q.length > 1) add(pts, `${cap(plural(e.kind))} are a good bet for "${query.trim()}"`);
-        else add(pts, `${cap(plural(e.kind))} often carry ${text}`);
+        else if (q.length > 1) add(pts, `${cap(plural(kindLabel))} are a good bet for "${query.trim()}"`);
+        else add(pts, `${cap(plural(kindLabel))} often carry ${text}`);
         hit = true;
       }
       if (hit) { matched++; if (isHead) headHit = true; }

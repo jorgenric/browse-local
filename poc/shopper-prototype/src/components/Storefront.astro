@@ -12,7 +12,8 @@ const h = hash(shop.id);
 const pick = <T,>(arr: readonly T[], salt: number) => arr[(h >>> salt) % arr.length];
 
 const chip = CHIPS[shop.chip];
-const awning = chipColor(shop.chip);
+// --awning lets an owner's chosen primary category recolor the drawing (set by the page script).
+const awning = `var(--awning, ${chipColor(shop.chip)})`;
 const walls = ['#e8d8c4', '#d9c2a6', '#c9d3d8', '#e3cfc7', '#d4dcc8', '#e6dcc0', '#cbbfb0', '#d8cbe0'];
 const trims = ['#5b4636', '#3e4a52', '#6b3f3f', '#40513b', '#4b3f5c', '#2f3b3f'];
 const wall = pick(walls, 1);

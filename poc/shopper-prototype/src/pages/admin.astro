@@ -1,0 +1,1075 @@
+---
+// Admin and accountability prototype. People are fictional; shops are real; everything is stored in this browser.
+import Base from '../layouts/Base.astro';
+import { shops, url, corridors, hoods, areas } from '../lib/data';
+import { CHIPS, COLLECTIONS } from '../lib/chips';
+import corridorData from '../data/corridors.json';
+
+const shopsLite = shops.map((s) => ({ slug: s.slug, name: s.name, chip: s.chip, chipLabel: CHIPS[s.chip].label, hood: s.neighborhood, hoodSlug: s.hoodSlug, lat: s.lat, lon: s.lon, url: url.shop(s), claimed: s.claimed }));
+const places = { hoods: hoods.map((h) => ({ slug: h.slug, name: h.name, areaSlug: h.areaSlug, hasPage: h.hasPage })), areas: areas.map((a) => ({ slug: a.slug, name: a.name, hoods: a.hoods.map((h) => h.slug) })) };
+const chipList = Object.entries(CHIPS).map(([k, c]) => ({ key: k, label: c.label }));
+
+// ---- Content tab: shop fixes ----
+// Facts for every shop, and generated duplicate pairs: the same name (ignoring "LLC," "Inc." and
+// punctuation) within half a kilometer, or the same street address.
+const fixShops = shops.map((s) => ({ slug: s.slug, name: s.name, chip: s.chip, hoodSlug: s.hoodSlug, hood: s.neighborhood, address: s.address, number: s.number, street: s.street, lat: s.lat, lon: s.lon, website: s.website, websiteWarning: s.websiteWarning, fit: s.fit, fitReason: s.fitReason, claimed: s.claimed, url: url.shop(s) }));
+const norm = (n: string) => n.toLowerCase().replace(/&/g, 'and').replace(/\b(llc|inc|co|the|pdx|portland|company)\b/g, '').replace(/[^a-z0-9]/g, '');
+const kmBetween = (a: { lat: number; lon: number }, b: { lat: number; lon: number }) => Math.hypot((a.lon - b.lon) * Math.cos((a.lat * Math.PI) / 180), a.lat - b.lat) * 111;
+const dupPairs: { a: string; b: string; why: string }[] = [];
+for (let i = 0; i < shops.length; i++) for (let j = i + 1; j < shops.length; j++) {
+  const A = shops[i], B = shops[j];
+  if (norm(A.name) && norm(A.name) === norm(B.name) && kmBetween(A, B) < 0.5) dupPairs.push({ a: A.slug, b: B.slug, why: `Same name, ${Math.round(kmBetween(A, B) * 1000)} m apart` });
+  else if (A.address && A.address === B.address && norm(A.name).slice(0, 4) === norm(B.name).slice(0, 4)) dupPairs.push({ a: A.slug, b: B.slug, why: `Same address (${A.address}), similar name` });
+}
+
+// ---- Content tab: featured streets ----
+// Shops with a street address, for previews; the streets as built; and generated suggestions: runs of
+// four or more shops on one street with no gap over 600 house numbers.
+const streetShops = shops.filter((s) => s.street && s.number != null)
+  .map((s) => ({ slug: s.slug, name: s.name, street: s.street!, number: s.number!, hoodSlug: s.hoodSlug, hood: s.neighborhood, url: url.shop(s) }));
+const built = (corridorData as any).corridors as { slug: string; street: string; from: number; to: number; name: string; short: string; district: string | null; blurb: string }[];
+const builtUrls = Object.fromEntries(corridors.map((c) => [c.slug, url.corridor(c)]));
+const byStreet = new Map<string, typeof streetShops>();
+for (const x of streetShops) { if (!byStreet.has(x.street)) byStreet.set(x.street, []); byStreet.get(x.street)!.push(x); }
+const suggestions: { street: string; from: number; to: number; count: number; hoods: string[] }[] = [];
+for (const [street, list] of byStreet) {
+  const sorted = list.slice().sort((a, b) => a.number - b.number);
+  let run: typeof sorted = [];
+  const flush = () => { if (run.length >= 4) suggestions.push({ street, from: Math.floor(run[0].number / 100) * 100, to: Math.floor(run.at(-1)!.number / 100) * 100 + 99, count: run.length, hoods: [...new Set(run.map((r) => r.hood))] }); run = []; };
+  for (const x of sorted) { if (run.length && x.number - run.at(-1)!.number > 600) flush(); run.push(x); }
+  flush();
+}
+suggestions.sort((a, b) => b.count - a.count);
+const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).map(([st, l]) => ({ street: st, count: l.length }));
+---
+<Base title="Admin" description="Moderation queue, conflict checks and the append-only admin log (prototype).">
+  <div class="admin" data-admin data-shops={JSON.stringify(shopsLite)} data-street-shops={JSON.stringify(streetShops)} data-built={JSON.stringify(built)} data-built-urls={JSON.stringify(builtUrls)} data-suggestions={JSON.stringify(suggestions)} data-street-names={JSON.stringify(streetNamesList)} data-collections={JSON.stringify(COLLECTIONS)} data-places={JSON.stringify(places)} data-chip-list={JSON.stringify(chipList)} data-fix-shops={JSON.stringify(fixShops)} data-dups={JSON.stringify(dupPairs)}>
+    <p class="eyebrow">Admin tools · prototype</p>
+    <h1>Accountable administration</h1>
+    <p class="lede">Admins are local shop owners and business-group staff. Nobody acts on their own shop, drastic actions wait seven days so the owner (and, for closures, the community) can push back, and everything is written to a log nobody can edit. <span class="muted">People here are fictional; shops are real. Everything is saved in this browser only.</span></p>
+
+    <section class="actor card">
+      <label for="actor">Acting as</label>
+      <select id="actor" data-actor></select>
+      <div class="actor-info" data-actor-info></div>
+    </section>
+
+    <div class="tabs" role="tablist">
+      <button role="tab" data-tab="queue" aria-selected="true">Queue <span class="count" data-count="queue"></span></button>
+      <button role="tab" data-tab="pending">Scheduled <span class="count" data-count="pending"></span></button>
+      <button role="tab" data-tab="log">Action log <span class="count" data-count="log"></span></button>
+      <button role="tab" data-tab="content">Content</button>
+      <button role="tab" data-tab="admins">Admins &amp; affiliations</button>
+      <button role="tab" data-tab="summary">Public summary</button>
+    </div>
+
+    <section data-panel="queue"><div class="items" data-queue></div></section>
+    <section data-panel="pending" hidden><div class="items" data-pending></div></section>
+    <section data-panel="log" hidden>
+      <div class="chain card" data-chain></div>
+      <div class="log-wrap"><table class="log"><thead><tr><th>#</th><th>When</th><th>Who</th><th>Action</th><th>Shop</th><th>Before → after</th><th>Reason</th><th>Hash</th></tr></thead><tbody data-log></tbody></table></div>
+    </section>
+    <section data-panel="content" hidden>
+      <p class="muted small content-intro">Content that can't be generated from shop data. Every change needs a reason and goes in the action log; stewards propose and a moderator or region admin approves. Any admin can edit anywhere; edits outside your home area are flagged.</p>
+      <nav class="content-nav" aria-label="Content">
+        <button type="button" class="cn" aria-current="true" data-cn="streets">Featured streets</button>
+        <button type="button" class="cn" data-cn="collections">Collections</button>
+        <button type="button" class="cn" data-cn="fixes">Shop fixes</button>
+        <button type="button" class="cn" data-cn="intro" disabled title="Next">Intro text</button>
+        <button type="button" class="cn" data-cn="sections" disabled title="Next">Section names</button>
+      </nav>
+      <div data-cpanel="streets"><div data-streets></div></div>
+      <div data-cpanel="collections" hidden><div data-collections-host></div></div>
+      <div data-cpanel="fixes" hidden><div data-fixes-host></div></div>
+    </section>
+    <section data-panel="admins" hidden><div class="people" data-people></div><p class="muted small">Home areas (decision 0011): each admin's home area is Portland, a section or a neighborhood. New items land first in the queue of the admin whose home area covers them, smallest area first, but any admin can act anywhere; acting outside your home area flags the log entry. Admins can't act on their own shop; the item goes to another admin. Acting on a nearby shop in the same category is allowed but shows a heads-up, offers Recuse and flags the log entry (decision 0007).</p></section>
+    <section data-panel="summary" hidden><div data-summary></div></section>
+
+    <p class="reset muted small"><button type="button" class="linklike" data-reset>Reset the admin demo</button> (restores the starting queue and log)</p>
+  </div>
+</Base>
+
+<script>
+  import { ADMINS, ACTIONS, WAIT_DAYS, load, save, seed, act, counter, withdraw, takeEffect, homeAdmin, recuse, verifyChain, tamper, publicSummary, competes, headsUp, contentCheck, logContent, setSections, regionHoods, scheduleShopFix, unhideShop, outsideHome, type State, type ShopLite, type Item, type ActionId } from '../lib/admin';
+  import { loadContent, saveContent, resetContent, exportStreets, exportCollections, exportFixes, streetNames, slugOf, type StreetDef, type CollectionDef, type ShopFixDef } from '../lib/content';
+  import { loadOwnerStatus, saveOwnerStatus, statusOf } from '../lib/shop-status';
+  import { publishedSlugs, loadDraft, ownerCategories } from '../lib/builder-store';
+  import { CHIPS } from '../lib/chips';
+
+  const root = document.querySelector<HTMLElement>('[data-admin]')!;
+  setSections(JSON.parse(root.dataset.places!).areas); // regions can be Portland, a section or a neighborhood (decision 0010)
+  // Owners' chosen primary categories (pages published in this browser) decide who competes with whom.
+  const ownCats = ownerCategories();
+  const shops: ShopLite[] = (JSON.parse(root.dataset.shops!) as ShopLite[]).map((x) => {
+    const c = ownCats[x.slug]?.[0] as keyof typeof CHIPS | undefined;
+    return c && CHIPS[c] ? { ...x, chip: c, chipLabel: CHIPS[c].label } : x;
+  });
+  const shop = (slug: string) => shops.find((s) => s.slug === slug)!;
+  const $ = <T extends Element = HTMLElement>(s: string) => root.querySelector<T>(s)!;
+  const esc = (s: string) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+  const when = (iso: string) => new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const KIND_LABEL: Record<string, string> = { report: 'Shopper report', claim: 'Claim', dispute: 'Disputed claim', eligibility: 'Eligibility', content: 'Content review', fix: 'Shop fix', countered: 'Countered' };
+
+  let s: State = load() ?? await seed();
+
+  // Pages published in the storefront builder (this browser) show up for content review.
+  for (const slug of publishedSlugs()) {
+    const d = loadDraft(slug);
+    if (!d?.published || !shops.some((x) => x.slug === slug) || s.items.some((i) => i.id === `pub-${slug}`)) continue;
+    s.items.unshift({ id: `pub-${slug}`, kind: 'content', slug, title: 'New owner page published', detail: `Built in the storefront builder: ${d.interior.length} interior photos, ${d.shelf.length} shelf items${d.hasStorefront ? ', a storefront photo' : ''}.`, ageDays: 0, actions: ['approve-content', 'hide-photo', 'hide-all-photos'], status: 'open' });
+    save(s);
+  }
+
+  // ---- Acting as ----------------------------------------------------------------
+  const actorSel = $<HTMLSelectElement>('[data-actor]');
+  actorSel.innerHTML = ADMINS.map((a) => `<option value="${a.id}">${esc(a.name)} · ${a.role}, ${a.regionLabel}</option>`).join('');
+  actorSel.value = s.actor;
+  actorSel.addEventListener('change', () => { s.actor = actorSel.value; save(s); render(); });
+  const me = () => ADMINS.find((a) => a.id === s.actor)!;
+
+  function renderActor() {
+    const a = me();
+    $('[data-actor-info]').innerHTML = `<strong>${esc(a.role)}</strong> for ${esc(a.regionLabel)} · Declared affiliations: ${a.affiliations.map((f) => f.kind === 'shop' ? `<a href="${shop(f.slug!).url}">${esc(f.name)}</a> (${esc(f.relationship.toLowerCase())})` : `${esc(f.name)} (${esc(f.relationship.toLowerCase())})`).join(', ')}`;
+  }
+
+  // ---- Queue ----------------------------------------------------------------------
+  function itemCard(i: Item) {
+    const sh = shop(i.slug);
+    const routed = i.routedTo ? ADMINS.find((a) => a.id === i.routedTo) : null;
+    const home = i.actions[0] ? homeAdmin(sh, shops, i.actions[0]) : null;
+    const done = i.status === 'done';
+    return `
+      <article class="item card ${done ? 'done' : ''}" data-item="${i.id}">
+        <div class="item-head">
+          <span class="kind kind-${i.kind}">${KIND_LABEL[i.kind]}</span>
+          <h3><a href="${sh.url}">${esc(sh.name)}</a> <span class="muted">· ${esc(sh.hood)} · ${esc(sh.chipLabel)}</span></h3>
+          <span class="age muted">${i.ageDays === 0 ? 'today' : `${i.ageDays}d ago`}</span>
+        </div>
+        <p class="item-title"><strong>${esc(i.title)}</strong></p>
+        <p class="muted">${esc(i.detail)}</p>
+        ${routed && !done ? `<p class="routed">Routed to <strong>${esc(routed.name)}</strong> after a conflict or permission check.</p>` : !done && home ? `<p class="muted small">In ${esc(home.name)}'s queue (home area: ${esc(home.regionLabel)}). Any admin can act.</p>` : ''}
+        ${done ? `<p class="outcome">✓ ${esc(i.outcome ?? 'Done')}</p>` : i.status === 'scheduled' ? `<p class="outcome pending">Scheduled: takes effect in ${WAIT_DAYS} days unless countered. See the Scheduled tab.</p>` : `
+        <div class="act">
+          <div class="btn-row">${i.actions.map((a) => `<button type="button" class="btn ${ACTIONS[a].drastic ? 'drastic' : ''}" data-act="${a}">${ACTIONS[a].label}${ACTIONS[a].drastic ? ` <small>waits ${WAIT_DAYS} days</small>` : ''}</button>`).join('')}
+            <button type="button" class="btn linkish" data-recuse>Recuse</button></div>
+          <form class="reason" hidden><p class="heads-up" hidden></p><label>Reason (required, goes in the log)<input required maxlength="160" placeholder="Why are you taking this action?"></label><div class="btn-row"><button class="btn btn-primary">Confirm</button><button type="button" class="btn" data-cancel>Cancel</button></div></form>
+          <div class="result" aria-live="polite"></div>
+        </div>`}
+      </article>`;
+  }
+
+  function renderQueue() {
+    const open = s.items.filter((i) => i.status !== 'done');
+    const done = s.items.filter((i) => i.status === 'done');
+    $('[data-queue]').innerHTML = open.map(itemCard).join('') + (done.length ? `<h2 class="done-head">Done</h2>${done.map(itemCard).join('')}` : '');
+    for (const card of root.querySelectorAll<HTMLElement>('[data-queue] [data-item]')) wireItem(card);
+  }
+
+  function wireItem(card: HTMLElement) {
+    const id = card.dataset.item!;
+    const form = card.querySelector<HTMLFormElement>('.reason');
+    const result = card.querySelector<HTMLElement>('.result');
+    let chosen: ActionId | null = null;
+    card.querySelectorAll<HTMLButtonElement>('[data-act]').forEach((b) => b.addEventListener('click', () => {
+      chosen = b.dataset.act as ActionId;
+      const item = s.items.find((x) => x.id === id)!;
+      const hu = headsUp(me(), shop(item.slug), shops);
+      const huEl = form!.querySelector<HTMLElement>('.heads-up')!;
+      huEl.hidden = !hu;
+      huEl.innerHTML = hu ? `<strong>Heads-up:</strong> ${esc(hu)}` : '';
+      form!.hidden = false;
+      form!.querySelector<HTMLInputElement>('input')!.focus();
+      form!.querySelector('.btn-primary')!.textContent = `Confirm: ${ACTIONS[chosen].label}`;
+    }));
+    card.querySelector('[data-cancel]')?.addEventListener('click', () => { form!.hidden = true; chosen = null; });
+    form?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!chosen) return;
+      const reason = form.querySelector<HTMLInputElement>('input')!.value.trim();
+      const out = await act(s, id, chosen, reason, shops);
+      if (out.type === 'blocked') {
+        result!.className = 'result blocked';
+        const headline = out.rule === 'own-shop' ? 'Blocked: this is your own shop.' : 'Blocked: not your role.';
+        result!.innerHTML = `<strong>${headline}</strong> ${esc(out.message)} ${out.routedTo ? `It's been routed to <strong>${esc(out.routedTo.name)}</strong> (${out.routedTo.role}, ${out.routedTo.regionLabel}).` : 'No other admin is available.'} The block is in the log.`;
+        form.hidden = true;
+        renderCounts(); renderLog();
+        setTimeout(renderQueue, 3500);
+      } else {
+        toast(out.message);
+        render();
+      }
+    });
+    card.querySelector('[data-recuse]')?.addEventListener('click', async () => {
+      const to = await recuse(s, id, shops);
+      toast(to ? `You recused. Routed to ${to.name}. Logged.` : 'You recused. Logged.');
+      render();
+    });
+  }
+
+  // ---- Scheduled (drastic actions waiting for a counter) ----------------------------------
+  function renderPending() {
+    const day = (iso: string) => new Date(iso).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+    $('[data-pending]').innerHTML = s.scheduled.length ? s.scheduled.map((p) => {
+      const sh = shop(p.slug);
+      const closure = p.action === 'mark-closed';
+      return `<article class="item card" data-p="${p.id}">
+        <div class="item-head"><span class="kind kind-drastic">Scheduled</span><h3><a href="${sh.url}">${esc(sh.name)}</a> <span class="muted">· ${esc(sh.hood)}</span></h3><span class="age muted">takes effect ${day(p.effectiveAt)}</span></div>
+        <p><strong>${esc(ACTIONS[p.action].label)}</strong>, requested by ${esc(p.byName)}: "${esc(p.reason)}"</p>
+        <p class="muted small">The owner has been notified and can counter until then.${closure ? ` Meanwhile the shop shows as <strong>Reported permanently closed</strong>, and any shopper can say it's wrong from <a href="${sh.url}">its page</a>.` : ''} A counter puts it back in the queue.</p>
+        <div class="btn-row">
+          <button type="button" class="btn" data-sim="owner">Simulate: owner counters</button>
+          <button type="button" class="btn" data-sim="wait">Simulate: ${WAIT_DAYS} days pass with no counter</button>
+          <button type="button" class="btn linkish" data-sim="withdraw">Withdraw</button>
+        </div>
+        <form class="reason" hidden><label><span data-p-label></span><input required maxlength="200"></label><div class="btn-row"><button class="btn btn-primary">Confirm</button><button type="button" class="btn" data-cancel>Cancel</button></div></form>
+      </article>`;
+    }).join('') : `<p class="muted">Nothing scheduled. Drastic actions (marking a shop closed, rejecting a claim or eligibility, transferring a disputed claim, hiding all photos) wait ${WAIT_DAYS} days here so the owner can respond; closures can also be countered by shoppers.</p>`;
+    for (const card of root.querySelectorAll<HTMLElement>('[data-p]')) {
+      const id = card.dataset.p!;
+      const form = card.querySelector<HTMLFormElement>('form')!;
+      let mode = '';
+      card.querySelectorAll<HTMLButtonElement>('[data-sim]').forEach((b) => b.addEventListener('click', async () => {
+        mode = b.dataset.sim!;
+        if (mode === 'wait') { await takeEffect(s, id, shops); toast(`${WAIT_DAYS} days passed with no counter: it took effect. Logged.`); render(); return; }
+        form.querySelector<HTMLElement>('[data-p-label]')!.textContent = mode === 'owner' ? "The owner's reply (goes in the log and the queue)" : 'Why withdraw it? (required, goes in the log)';
+        form.querySelector<HTMLInputElement>('input')!.placeholder = mode === 'owner' ? "e.g. We're open, just closed for a week of renovations." : '';
+        form.hidden = false; form.querySelector('input')!.focus();
+      }));
+      form.querySelector('[data-cancel]')!.addEventListener('click', () => (form.hidden = true));
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const note = form.querySelector('input')!.value.trim();
+        if (mode === 'owner') { await counter(s, id, 'owner', note, shops); toast('The owner countered. Back in the queue. Logged.'); }
+        else { await withdraw(s, id, note, shops); toast('Withdrawn. Back in the queue. Logged.'); }
+        render();
+      });
+    }
+  }
+
+  // ---- Log -------------------------------------------------------------------------
+  async function renderLog() {
+    const v = await verifyChain(s.log);
+    $('[data-chain]').innerHTML = v.ok
+      ? `<strong class="ok">✓ Chain verified.</strong> All ${s.log.length} entries link to the one before by SHA-256 hash, so a missing or edited entry would be detected. Nothing in the app can edit or delete an entry. <button type="button" class="btn small-btn" data-tamper>Simulate tampering</button>`
+      : `<strong class="bad">✗ Chain broken at entry ${v.brokenAt}.</strong> That entry was changed after it was written. In the real service, the outside copy kept by the home organization would show what it originally said. <button type="button" class="btn small-btn" data-reset-inline>Reset demo</button>`;
+    root.querySelector('[data-tamper]')?.addEventListener('click', () => { tamper(s); renderLog(); toast('Edited entry 2 directly in storage, the way someone with database access might.'); });
+    root.querySelector('[data-reset-inline]')?.addEventListener('click', reset);
+    $('[data-log]').innerHTML = [...s.log].reverse().map((e) => `
+      <tr class="k-${e.kind}">
+        <td>${e.seq}</td><td class="nowrap">${when(e.at)}</td>
+        <td>${esc(e.actorName)}${e.role !== 'System' ? `<br><span class="muted small">${esc([e.role, e.region].filter(Boolean).join(', '))}</span>` : ''}</td>
+        <td>${esc(e.action)}${e.flag ? `<br><span class="flag" title="Admin is affiliated with a nearby shop in the same category">⚑ ${esc(e.flag)}</span>` : ''}</td>
+        <td>${shops.some((x) => x.slug === e.target) ? `<a href="${shop(e.target).url}">${esc(e.targetName)}</a>` : esc(e.targetName)}</td>
+        <td>${esc(e.before)} → <strong>${esc(e.after)}</strong></td>
+        <td>${esc(e.reason)}</td>
+        <td class="hash" title="${e.hash}">${e.hash.slice(0, 8)}…</td>
+      </tr>`).join('');
+  }
+
+  // ---- People and summary --------------------------------------------------------------
+  function renderPeople() {
+    $('[data-people]').innerHTML = ADMINS.map((a) => {
+      const own = a.affiliations.filter((f) => f.kind === 'shop').map((f) => shop(f.slug!));
+      const rivals = own.flatMap((o) => shops.filter((x) => competes(o, x)));
+      return `<article class="person card"><h3>${esc(a.name)}</h3><p class="muted">${a.role} · ${esc(a.regionLabel)} · term ends in 11 months</p>
+        <p><strong>Home area:</strong> ${regionHoods(a) ? esc(regionHoods(a)!.map(hoodName).join(', ')) : 'all of Portland'}</p>
+        <p><strong>Affiliations:</strong> ${a.affiliations.map((f) => `${esc(f.name)} (${esc(f.relationship.toLowerCase())})`).join(', ')}</p>
+        ${own.length ? `<p><strong>Can't act on:</strong> ${own.map((x) => `<a href="${x.url}">${esc(x.name)}</a>`).join(', ')} (own shop)</p>
+        ${rivals.length ? `<p><strong>Gets a heads-up for ${rivals.length} nearby same-category shop${rivals.length > 1 ? 's' : ''}:</strong> ${rivals.map((x) => `<a href="${x.url}">${esc(x.name)}</a>`).join(', ')}</p>` : ''}` : '<p class="muted">No shop affiliations.</p>'}
+      </article>`;
+    }).join('');
+  }
+  function renderSummary() {
+    const p = publicSummary(s.log);
+    const monthName = new Date(`${p.month}-15`).toLocaleString('en-US', { month: 'long', year: 'numeric' });
+    $('[data-summary]').innerHTML = `<div class="card summary"><h2>Admin activity, Portland · ${monthName}</h2>
+      <p class="muted">This is what the public sees each month (decision 0004): counts only, no admin names, no shops.</p>
+      <table class="sum">${p.counts.map(([k, n]) => `<tr><th>${esc(k)}</th><td>${n}</td></tr>`).join('')}
+        <tr><th>Actions blocked (role or own shop)</th><td>${p.blocked}</td></tr>
+        <tr><th>Actions flagged (nearby same-category shop, or outside the admin's home area)</th><td>${p.flagged}</td></tr>
+        <tr><th>Items routed to another admin</th><td>${p.routed}</td></tr>
+        <tr><th>Drastic actions scheduled</th><td>${p.scheduled}</td></tr>
+        <tr><th>Countered by an owner or shopper</th><td>${p.countered}</td></tr>
+        <tr><th>Took effect after ${WAIT_DAYS} days with no counter</th><td>${p.tookEffect}</td></tr></table></div>`;
+  }
+
+  // ---- Content: featured streets ---------------------------------------------------------
+  type StreetShop = { slug: string; name: string; street: string; number: number; hoodSlug: string; hood: string; url: string };
+  const streetShops: StreetShop[] = JSON.parse(root.dataset.streetShops!);
+  const built: StreetDef[] = JSON.parse(root.dataset.built!);
+  const builtUrls: Record<string, string> = JSON.parse(root.dataset.builtUrls!);
+  const suggestions: { street: string; from: number; to: number; count: number; hoods: string[] }[] = JSON.parse(root.dataset.suggestions!);
+  const streetNameList: { street: string; count: number }[] = JSON.parse(root.dataset.streetNames!);
+  let content = loadContent();
+  const streets = (): StreetDef[] => (content.streets ??= built.map((b) => ({ ...b, status: 'live' as const })));
+  const shopsOn = (d: Pick<StreetDef, 'street' | 'from' | 'to'>) => streetShops.filter((x) => x.street === d.street && x.number >= d.from && x.number <= d.to).sort((a, b) => a.number - b.number);
+  const hoodsOf = (list: StreetShop[]) => [...new Set(list.map((x) => x.hoodSlug))];
+  const hoodNames = (list: StreetShop[]) => [...new Set(list.map((x) => x.hood))].join(', ');
+  const range = (d: Pick<StreetDef, 'street' | 'from' | 'to'>) => `${d.street}, ${d.from}–${d.to}`;
+  const isBuilt = (slug: string) => built.find((b) => b.slug === slug);
+  // Range and street changes, new streets and removals change which pages exist: they need a rebuild.
+  const structural = (d: StreetDef) => { const b = isBuilt(d.slug); return !b ? d.status !== 'proposed' : d.status === 'removed' || b.street !== d.street || b.from !== d.from || b.to !== d.to; };
+  const overlaps = (d: Pick<StreetDef, 'slug' | 'street' | 'from' | 'to'>) => streets().filter((o) => o.slug !== d.slug && o.status !== 'removed' && o.street === d.street && o.from <= d.to && d.from <= o.to);
+  let editing: { slug: string | null; draft: StreetDef } | null = null;
+  const persist = () => saveContent(content);
+
+  function streetCard(d: StreetDef) {
+    const list = shopsOn(d);
+    const badge = d.status === 'removed' ? '<span class="badge-c removed">Removed</span>' : d.status === 'proposed' ? '<span class="badge-c proposed">Proposed</span>' : d.pending ? '<span class="badge-c proposed">Change proposed</span>' : '<span class="badge-c live">Live</span>';
+    const proposer = (id?: string) => ADMINS.find((a) => a.id === id)?.name ?? 'a steward';
+    const p = d.pending;
+    return `<article class="item card street-item" data-street="${esc(d.slug)}">
+      <div class="item-head">${badge}<h3>${esc(d.name)}</h3>${builtUrls[d.slug] ? `<a class="small" href="${builtUrls[d.slug]}">View page</a>` : ''}</div>
+      <p class="muted small">${esc(range(d))} · ${list.length} shops${list.length ? ` · ${esc(hoodNames(list))}` : ''}${d.district ? ` · ${esc(d.district)}` : ''}</p>
+      <p>${esc(d.blurb)}</p>
+      ${structural(d) ? `<p class="rebuild-note">${d.status === 'removed' ? 'Hidden from cards and links now; its page goes away when the site is rebuilt.' : isBuilt(d.slug) ? 'Range changed: the street page updates when the site is rebuilt from the exported file.' : 'New: its page is created when the site is rebuilt from the exported file.'}</p>` : ''}
+      ${d.status === 'proposed' ? `<p class="routed">Proposed by ${esc(proposer(d.proposedBy))}. A moderator or region admin can approve it.</p>` : ''}
+      ${p ? `<p class="routed">Proposed by ${esc(proposer(p.proposedBy))}: ${p.status === 'removed' ? '<strong>remove this street</strong>' : esc(diff(d, p as StreetDef) || 'no changes')}.</p>` : ''}
+      <div class="btn-row">
+        ${d.status === 'proposed' || p ? `<button type="button" class="btn btn-primary" data-s-approve>Approve</button><button type="button" class="btn" data-s-reject>Reject</button>` : ''}
+        ${d.status !== 'removed' && d.status !== 'proposed' && !p ? `<button type="button" class="btn" data-s-edit>Edit</button><button type="button" class="btn" data-s-remove>Remove</button>` : ''}
+        ${d.status === 'removed' ? `<button type="button" class="btn" data-s-restore>Restore</button>` : ''}
+      </div>
+      <form class="reason" data-s-reason hidden><label><span data-s-reason-label>Reason (required, goes in the log)</span><input required maxlength="160"></label><p class="heads-up" hidden></p><div class="btn-row"><button class="btn btn-primary">Confirm</button><button type="button" class="btn" data-cancel>Cancel</button></div></form>
+      <div class="result" aria-live="polite"></div>
+    </article>`;
+  }
+
+  function diff(a: StreetDef, b: StreetDef) {
+    const out: string[] = [];
+    if (a.street !== b.street || a.from !== b.from || a.to !== b.to) out.push(`range ${range(a)} → ${range(b)}`);
+    if (a.name !== b.name) out.push(`name "${a.name}" → "${b.name}"`);
+    if (a.short !== b.short) out.push(`short name "${a.short}" → "${b.short}"`);
+    if ((a.district ?? '') !== (b.district ?? '')) out.push(`district "${a.district ?? 'none'}" → "${b.district ?? 'none'}"`);
+    if (a.blurb !== b.blurb) out.push('blurb rewritten');
+    return out.join('; ');
+  }
+
+  function editorHtml(d: StreetDef, isNew: boolean) {
+    return `<article class="card street-editor" data-editor>
+      <h3>${isNew ? 'New featured street' : `Edit ${esc(d.name)}`}</h3>
+      <div class="ed-grid">
+        <div class="ed-fields">
+          <label>Street<select data-f="street">${streetNameList.map((x) => `<option value="${esc(x.street)}" ${x.street === d.street ? 'selected' : ''}>${esc(x.street)} (${x.count} shops)</option>`).join('')}</select></label>
+          <div class="ed-row"><label>From house number<input type="number" min="0" step="100" data-f="from" value="${d.from}"></label><label>To house number<input type="number" min="0" step="1" data-f="to" value="${d.to}"></label></div>
+          <div class="ed-row"><label>Name<input data-f="name" maxlength="60" value="${esc(d.name)}"></label><label>Short name<input data-f="short" maxlength="30" value="${esc(d.short)}"></label></div>
+          <label>Business district <span class="muted">(optional)</span><input data-f="district" maxlength="40" value="${esc(d.district ?? '')}" placeholder="e.g. Gateway"></label>
+          <label>Blurb <span class="muted" data-blurb-count></span><textarea data-f="blurb" rows="3" maxlength="200" placeholder="What's on this stretch, in a sentence.">${esc(d.blurb)}</textarea></label>
+          <label>Reason (required, goes in the log)<input data-f="reason" maxlength="160" placeholder="Why add or change this street?"></label>
+        </div>
+        <div class="ed-preview" data-preview aria-live="polite"></div>
+      </div>
+      <p class="heads-up" data-ed-headsup hidden></p>
+      <div class="result" data-ed-result aria-live="polite"></div>
+      <div class="btn-row"><button type="button" class="btn btn-primary" data-ed-save>Save</button><button type="button" class="btn" data-ed-cancel>Cancel</button></div>
+    </article>`;
+  }
+
+  function readDraft(ed: HTMLElement, base: StreetDef): StreetDef {
+    const v = (k: string) => ed.querySelector<HTMLInputElement>(`[data-f="${k}"]`)!.value;
+    return { ...base, street: v('street'), from: Number(v('from')) || 0, to: Number(v('to')) || 0, name: v('name').trim(), short: v('short').trim(), district: v('district').trim() || null, blurb: v('blurb').trim() };
+  }
+  function problems(d: StreetDef, isNew: boolean) {
+    const errs: string[] = [], warns: string[] = [];
+    const list = shopsOn(d);
+    if (d.to <= d.from) errs.push('"To" must be higher than "From."');
+    if (!d.name || !d.short) errs.push('Give it a name and a short name.');
+    if (!d.blurb) errs.push('Write a one-sentence blurb.');
+    if (list.length < 3) errs.push(`Only ${list.length} shop${list.length === 1 ? '' : 's'} in this range; a featured street needs at least 3.`);
+    const ov = overlaps(d);
+    if (ov.length) errs.push(`Overlaps ${ov.map((o) => o.name).join(', ')} on the same street.`);
+    if (isNew && streets().some((o) => o.slug === d.slug)) errs.push('A featured street with this short name already exists.');
+    if (hoodsOf(list).length > 1) warns.push(`Runs through ${hoodsOf(list).length} neighborhoods; it will be listed on each.`);
+    return { errs, warns, list };
+  }
+
+  function renderStreets() {
+    const host = $('[data-streets]');
+    const list = streets();
+    const taken = (sg: (typeof suggestions)[number]) => list.some((o) => o.status !== 'removed' && o.street === sg.street && o.from <= sg.to && sg.from <= o.to);
+    const open = suggestions.filter((sg) => !taken(sg)).slice(0, 6);
+    const changed = list.some(structural);
+    host.innerHTML = `
+      <div class="streets-head">
+        <h2>Featured streets <span class="count">${list.filter((d) => d.status !== 'removed').length}</span></h2>
+        <button type="button" class="btn btn-primary" data-s-new>New featured street</button>
+      </div>
+      <div data-editor-host></div>
+      ${changed ? `<div class="card rebuild"><p><strong>Some changes need a rebuild.</strong> Names, blurbs, districts and removals already show on shopper pages in this browser. New streets and changed ranges change which pages exist: export <code>corridors.json</code>, replace <code>src/data/corridors.json</code> with it and rebuild.</p><div class="btn-row"><button type="button" class="btn" data-s-export="download">Download corridors.json</button><button type="button" class="btn" data-s-export="copy">Copy JSON</button></div></div>` : ''}
+      <div class="items">${list.map(streetCard).join('')}</div>
+      ${open.length ? `<h3 class="sugg-h">Suggested stretches</h3><p class="muted small">Generated from shop addresses: four or more shops close together on one street, not already featured. A suggestion only fills in the form; the name and blurb are yours.</p>
+      <ul class="sugg">${open.map((sg, i) => `<li><span><strong>${esc(streetNames(sg.street).name)}</strong> ${sg.from}–${sg.to} · ${sg.count} shops · ${esc(sg.hoods.join(', '))}</span><button type="button" class="btn small-btn" data-s-suggest="${suggestions.indexOf(sg)}">Use this</button></li>`).join('')}</ul>` : ''}
+      ${!changed ? `<p class="muted small export-line">Export the live list any time: <button type="button" class="linklike" data-s-export="download">download corridors.json</button></p>` : ''}`;
+    host.querySelector('[data-s-new]')!.addEventListener('click', () => openEditor(null));
+    host.querySelectorAll<HTMLButtonElement>('[data-s-suggest]').forEach((b) => b.addEventListener('click', () => {
+      const sg = suggestions[Number(b.dataset.sSuggest)];
+      const n = streetNames(sg.street);
+      openEditor(null, { slug: '', street: sg.street, from: sg.from, to: sg.to, name: n.name, short: n.short, district: null, blurb: '' });
+    }));
+    host.querySelectorAll<HTMLButtonElement>('[data-s-export]').forEach((b) => b.addEventListener('click', () => exportFile(b.dataset.sExport as 'download' | 'copy')));
+    for (const card of host.querySelectorAll<HTMLElement>('[data-street]')) wireStreet(card);
+    if (editing) mountEditor();
+  }
+
+  function exportFile(how: 'download' | 'copy') {
+    const json = JSON.stringify(exportStreets(streets()), null, 2) + '\n';
+    if (how === 'copy') { navigator.clipboard?.writeText(json).then(() => toast('corridors.json copied.'), () => toast('Copy failed; use Download instead.')); return; }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+    a.download = 'corridors.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+
+  function openEditor(slug: string | null, preset?: StreetDef) {
+    const d = slug ? streets().find((x) => x.slug === slug)! : preset ?? { slug: '', street: streetNameList[0].street, from: 0, to: 0, name: '', short: '', district: null, blurb: '' };
+    editing = { slug, draft: structuredClone(d) };
+    mountEditor();
+    $('[data-editor]').scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }
+
+  function mountEditor() {
+    if (!editing) return;
+    const host = $('[data-editor-host]');
+    const isNew = !editing.slug;
+    host.innerHTML = editorHtml(editing.draft, isNew);
+    const ed = host.querySelector<HTMLElement>('[data-editor]')!;
+    const short = ed.querySelector<HTMLInputElement>('[data-f="short"]')!, name = ed.querySelector<HTMLInputElement>('[data-f="name"]')!;
+    // A new street fills its names from the street chosen, until they're edited by hand.
+    let namesTouched = !isNew || !!editing.draft.name;
+    ed.querySelector('[data-f="street"]')!.addEventListener('change', (e) => { if (!namesTouched) { const n = streetNames((e.target as HTMLSelectElement).value); name.value = n.name; short.value = n.short; } });
+    [name, short].forEach((el) => el.addEventListener('input', () => (namesTouched = true)));
+    const update = () => {
+      const base = editing!.slug ? streets().find((x) => x.slug === editing!.slug)! : editing!.draft;
+      const d = readDraft(ed, base);
+      if (isNew) d.slug = slugOf(d.short);
+      editing!.draft = d;
+      const { errs, warns, list } = problems(d, isNew);
+      const c = contentCheck(me(), hoodsOf(list), list.map((x) => x.slug));
+      ed.querySelector<HTMLElement>('[data-blurb-count]')!.textContent = `${d.blurb.length}/200`;
+      ed.querySelector<HTMLElement>('[data-preview]')!.innerHTML = `
+        <p class="pv-head"><strong>${list.length} shops</strong>${list.length ? ` · ${esc(hoodNames(list))}` : ''}</p>
+        <ol class="pv-list">${list.map((x) => `<li><span class="pv-n">${x.number}</span> <a href="${x.url}">${esc(x.name)}</a></li>`).join('') || '<li class="muted">No shops in this range.</li>'}</ol>
+        ${errs.map((e) => `<p class="pv-err">✗ ${esc(e)}</p>`).join('')}${warns.map((w) => `<p class="pv-warn">${esc(w)}</p>`).join('')}
+        ${!isNew && editing!.slug && isBuilt(editing!.slug) && (d.street !== base.street || d.from !== base.from || d.to !== base.to) ? '<p class="pv-warn">Changing the range takes effect when the site is rebuilt.</p>' : ''}`;
+      const hu = ed.querySelector<HTMLElement>('[data-ed-headsup]')!;
+      hu.hidden = !c.flag && c.ok; hu.innerHTML = !c.ok ? `<strong>Outside your region.</strong> ${esc(c.reason!)}` : c.flag ? `<strong>Heads-up:</strong> ${esc(c.flag)}. You can still save; the log entry will be flagged.` : '';
+      const save = ed.querySelector<HTMLButtonElement>('[data-ed-save]')!;
+      save.textContent = c.propose ? 'Propose' : isNew ? 'Add featured street' : 'Save changes';
+      save.disabled = errs.length > 0;
+    };
+    ed.addEventListener('input', update);
+    ed.addEventListener('change', update);
+    update();
+    ed.querySelector('[data-ed-cancel]')!.addEventListener('click', () => { editing = null; host.innerHTML = ''; });
+    ed.querySelector('[data-ed-save]')!.addEventListener('click', async () => {
+      const d = editing!.draft;
+      const reason = ed.querySelector<HTMLInputElement>('[data-f="reason"]')!.value.trim();
+      const result = ed.querySelector<HTMLElement>('[data-ed-result]')!;
+      if (!reason) { result.className = 'result blocked'; result.textContent = 'Add a reason; it goes in the log.'; return; }
+      const list = shopsOn(d);
+      const c = contentCheck(me(), hoodsOf(list), list.map((x) => x.slug));
+      const before = isNew ? 'None' : range(streets().find((x) => x.slug === editing!.slug)!);
+      if (!c.ok) {
+        await logContent(s, { action: isNew ? 'Add featured street' : 'Edit featured street', target: d.slug, targetName: d.name, before, after: 'Blocked', reason: c.reason!, kind: 'blocked' });
+        result.className = 'result blocked'; result.innerHTML = `<strong>Blocked: outside your region.</strong> ${esc(c.reason!)} The block is in the log.`;
+        renderCounts(); renderLog(); return;
+      }
+      if (isNew) {
+        streets().push({ ...d, status: c.propose ? 'proposed' : 'live', proposedBy: c.propose ? me().id : undefined });
+        await logContent(s, { action: c.propose ? 'Propose featured street' : 'Add featured street', target: d.slug, targetName: d.name, before: 'None', after: `${range(d)} · ${list.length} shops${c.propose ? ' (awaiting approval)' : ''}`, reason, flag: c.flag });
+      } else {
+        const cur = streets().find((x) => x.slug === editing!.slug)!;
+        const change = diff(cur, d);
+        if (!change) { result.className = 'result blocked'; result.textContent = 'Nothing has changed.'; return; }
+        if (c.propose) cur.pending = { ...d, pending: undefined, proposedBy: me().id } as StreetDef;
+        else Object.assign(cur, d);
+        await logContent(s, { action: c.propose ? 'Propose featured street change' : 'Edit featured street', target: cur.slug, targetName: cur.name, before, after: change, reason, flag: c.flag });
+      }
+      persist(); editing = null;
+      toast(c.propose ? 'Proposed. A moderator or region admin can approve it. Logged.' : 'Saved and logged.');
+      render();
+    });
+  }
+
+  function wireStreet(card: HTMLElement) {
+    const slug = card.dataset.street!;
+    const d = streets().find((x) => x.slug === slug)!;
+    const form = card.querySelector<HTMLFormElement>('[data-s-reason]')!;
+    const result = card.querySelector<HTMLElement>('.result')!;
+    let mode: 'remove' | 'restore' | 'approve' | 'reject' | null = null;
+    const ask = (m: typeof mode, label: string) => {
+      mode = m;
+      const list = shopsOn(d);
+      const c = contentCheck(me(), hoodsOf(list), list.map((x) => x.slug));
+      const hu = form.querySelector<HTMLElement>('.heads-up')!;
+      hu.hidden = !c.flag; hu.innerHTML = c.flag ? `<strong>Heads-up:</strong> ${esc(c.flag)}.` : '';
+      form.querySelector<HTMLElement>('[data-s-reason-label]')!.textContent = label;
+      form.querySelector<HTMLButtonElement>('.btn-primary')!.textContent = `Confirm: ${m![0].toUpperCase()}${m!.slice(1)}`;
+      form.hidden = false; form.querySelector('input')!.focus();
+    };
+    card.querySelector('[data-s-edit]')?.addEventListener('click', () => openEditor(slug));
+    card.querySelector('[data-s-remove]')?.addEventListener('click', () => ask('remove', 'Why remove it? (required, goes in the log)'));
+    card.querySelector('[data-s-restore]')?.addEventListener('click', () => ask('restore', 'Why restore it? (required, goes in the log)'));
+    card.querySelector('[data-s-approve]')?.addEventListener('click', () => ask('approve', 'What did you check? (required, goes in the log)'));
+    card.querySelector('[data-s-reject]')?.addEventListener('click', () => ask('reject', 'Why reject it? (required, goes in the log)'));
+    form.querySelector('[data-cancel]')!.addEventListener('click', () => { form.hidden = true; mode = null; });
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const reason = form.querySelector('input')!.value.trim();
+      const before = d.status === 'proposed' ? 'Proposed' : d.pending ? 'Change proposed' : d.status === 'removed' ? 'Removed' : 'Live';
+      const target = mode === 'approve' && d.pending ? (d.pending as StreetDef) : d;
+      const list = shopsOn(target);
+      const c = contentCheck(me(), hoodsOf(list), list.map((x) => x.slug));
+      const block = async (msg: string) => {
+        await logContent(s, { action: `${mode![0].toUpperCase()}${mode!.slice(1)} featured street`, target: d.slug, targetName: d.name, before, after: 'Blocked', reason: msg, kind: 'blocked' });
+        result.className = 'result blocked'; result.innerHTML = `<strong>Blocked.</strong> ${esc(msg)} The block is in the log.`;
+        form.hidden = true; renderCounts(); renderLog();
+      };
+      if (!c.ok) return block(c.reason!);
+      if (mode === 'approve' || mode === 'reject') {
+        if (me().role === 'Steward') return block('Stewards can propose but not approve; a moderator or region admin approves.');
+        const by = d.pending?.proposedBy ?? d.proposedBy;
+        if (by === me().id) return block('A proposal needs approval from a different admin.');
+      }
+      let action = '', after = '';
+      if (mode === 'remove' || mode === 'restore') {
+        if (c.propose) { d.pending = { ...d, pending: undefined, status: mode === 'remove' ? 'removed' : 'live', proposedBy: me().id } as StreetDef; action = `Propose ${mode} featured street`; after = 'Awaiting approval'; }
+        else { d.status = mode === 'remove' ? 'removed' : 'live'; action = `${mode === 'remove' ? 'Remove' : 'Restore'} featured street`; after = d.status === 'removed' ? 'Removed' : 'Live'; }
+      } else if (mode === 'approve') {
+        if (d.pending) { const change = d.pending.status === 'removed' ? 'Removed' : diff(d, d.pending as StreetDef); Object.assign(d, d.pending, { pending: undefined, proposedBy: undefined }); after = change; }
+        else { d.status = 'live'; d.proposedBy = undefined; after = `Live · ${range(d)}`; }
+        action = 'Approve featured street';
+      } else if (mode === 'reject') {
+        if (d.pending) { d.pending = undefined; after = 'Proposal rejected'; }
+        else { content.streets = streets().filter((x) => x.slug !== d.slug); after = 'Proposal rejected'; }
+        action = 'Reject featured street';
+      }
+      await logContent(s, { action, target: d.slug, targetName: d.name, before, after, reason, flag: c.flag });
+      persist();
+      toast(`${action}. Logged.`);
+      render();
+    });
+  }
+
+  // ---- Content: shared proposal and decision controls --------------------------------------
+  // Used by collections and the content types after it: a status badge, Remove/Restore, and for a
+  // steward's proposal Approve/Reject, each with a reason that goes in the log.
+  type Managed = { slug: string; status?: 'live' | 'proposed' | 'removed'; proposedBy?: string; pending?: any };
+  interface Kind<T extends Managed> { noun: string; list: () => T[]; setList: (l: T[]) => void; hoods: (x: T) => string[]; own: (x: T) => string[]; name: (x: T) => string; diff: (a: T, b: T) => string }
+  const proposerName = (id?: string) => ADMINS.find((a) => a.id === id)?.name ?? 'a steward';
+  function decisionHtml<T extends Managed>(d: T, k: Kind<T>) {
+    const p = d.pending as T | undefined;
+    const badge = d.status === 'removed' ? '<span class="badge-c removed">Removed</span>' : d.status === 'proposed' ? '<span class="badge-c proposed">Proposed</span>' : p ? '<span class="badge-c proposed">Change proposed</span>' : '<span class="badge-c live">Live</span>';
+    return {
+      badge,
+      notes: `${d.status === 'proposed' ? `<p class="routed">Proposed by ${esc(proposerName(d.proposedBy))}. A moderator or region admin can approve it.</p>` : ''}${p ? `<p class="routed">Proposed by ${esc(proposerName(p.proposedBy))}: ${p.status === 'removed' ? '<strong>remove it</strong>' : esc(k.diff(d, p) || 'no changes')}.</p>` : ''}`,
+      buttons: `${d.status === 'proposed' || p ? '<button type="button" class="btn btn-primary" data-d="approve">Approve</button><button type="button" class="btn" data-d="reject">Reject</button>' : ''}${d.status === 'removed' ? '<button type="button" class="btn" data-d="restore">Restore</button>' : !p && d.status !== 'proposed' ? '<button type="button" class="btn" data-d="remove">Remove</button>' : ''}`,
+      form: `<form class="reason" data-d-form hidden><label><span data-d-label>Reason (required, goes in the log)</span><input required maxlength="160"></label><p class="heads-up" hidden></p><div class="btn-row"><button class="btn btn-primary">Confirm</button><button type="button" class="btn" data-cancel>Cancel</button></div></form><div class="result" aria-live="polite"></div>`,
+    };
+  }
+  function wireDecisions<T extends Managed>(card: HTMLElement, d: T, k: Kind<T>, after: () => void) {
+    const form = card.querySelector<HTMLFormElement>('[data-d-form]')!;
+    const result = card.querySelector<HTMLElement>('.result')!;
+    let mode = '';
+    const LABEL: Record<string, string> = { remove: 'Why remove it?', restore: 'Why restore it?', approve: 'What did you check?', reject: 'Why reject it?' };
+    card.querySelectorAll<HTMLButtonElement>('[data-d]').forEach((b) => b.addEventListener('click', () => {
+      mode = b.dataset.d!;
+      const c = contentCheck(me(), k.hoods(d), k.own(d));
+      const hu = form.querySelector<HTMLElement>('.heads-up')!;
+      hu.hidden = !c.flag; hu.innerHTML = c.flag ? `<strong>Heads-up:</strong> ${esc(c.flag)}.` : '';
+      form.querySelector<HTMLElement>('[data-d-label]')!.textContent = `${LABEL[mode]} (required, goes in the log)`;
+      form.querySelector<HTMLButtonElement>('.btn-primary')!.textContent = `Confirm: ${mode[0].toUpperCase()}${mode.slice(1)}`;
+      form.hidden = false; form.querySelector('input')!.focus();
+    }));
+    form.querySelector('[data-cancel]')!.addEventListener('click', () => { form.hidden = true; });
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const reason = form.querySelector('input')!.value.trim();
+      const before = d.status === 'proposed' ? 'Proposed' : d.pending ? 'Change proposed' : d.status === 'removed' ? 'Removed' : 'Live';
+      const verb = `${mode[0].toUpperCase()}${mode.slice(1)}`;
+      const c = contentCheck(me(), k.hoods(d.pending ?? d), k.own(d.pending ?? d));
+      const block = async (msg: string) => {
+        await logContent(s, { action: `${verb} ${k.noun}`, target: d.slug, targetName: k.name(d), before, after: 'Blocked', reason: msg, kind: 'blocked' });
+        result.className = 'result blocked'; result.innerHTML = `<strong>Blocked.</strong> ${esc(msg)} The block is in the log.`;
+        form.hidden = true; renderCounts(); renderLog();
+      };
+      if (!c.ok) return block(c.reason!);
+      if ((mode === 'approve' || mode === 'reject') && me().role === 'Steward') return block('Stewards can propose but not approve; a moderator or region admin approves.');
+      if ((mode === 'approve' || mode === 'reject') && (d.pending?.proposedBy ?? d.proposedBy) === me().id) return block('A proposal needs approval from a different admin.');
+      let action = `${verb} ${k.noun}`, outcome = '';
+      if (mode === 'remove' || mode === 'restore') {
+        const next = mode === 'remove' ? 'removed' : 'live';
+        if (c.propose) { d.pending = { ...d, pending: undefined, status: next, proposedBy: me().id }; action = `Propose ${mode} ${k.noun}`; outcome = 'Awaiting approval'; }
+        else { d.status = next; outcome = next === 'removed' ? 'Removed' : 'Live'; }
+      } else if (mode === 'approve') {
+        if (d.pending) { outcome = d.pending.status === 'removed' ? 'Removed' : k.diff(d, d.pending) || 'Approved'; Object.assign(d, d.pending, { pending: undefined, proposedBy: undefined }); }
+        else { d.status = 'live'; d.proposedBy = undefined; outcome = 'Live'; }
+      } else {
+        if (d.pending) d.pending = undefined; else k.setList(k.list().filter((x) => x !== d));
+        outcome = 'Proposal rejected';
+      }
+      await logContent(s, { action, target: d.slug, targetName: k.name(d), before, after: outcome, reason, flag: c.flag });
+      persist(); toast(`${action}. Logged.`); after();
+    });
+  }
+  // Save a new item or an edit, with checks; stewards' saves become proposals.
+  async function saveManaged<T extends Managed>(k: Kind<T>, isNew: boolean, cur: T | null, d: T, reason: string, result: HTMLElement): Promise<boolean> {
+    if (!reason) { result.className = 'result blocked'; result.textContent = 'Add a reason; it goes in the log.'; return false; }
+    const c = contentCheck(me(), k.hoods(d), k.own(d));
+    if (!c.ok) {
+      await logContent(s, { action: `${isNew ? 'Add' : 'Edit'} ${k.noun}`, target: d.slug, targetName: k.name(d), before: isNew ? 'None' : 'Live', after: 'Blocked', reason: c.reason!, kind: 'blocked' });
+      result.className = 'result blocked'; result.innerHTML = `<strong>Blocked: outside your region.</strong> ${esc(c.reason!)} The block is in the log.`;
+      renderCounts(); renderLog(); return false;
+    }
+    if (isNew) {
+      k.setList([...k.list(), { ...d, status: c.propose ? 'proposed' : 'live', proposedBy: c.propose ? me().id : undefined }]);
+      await logContent(s, { action: `${c.propose ? 'Propose' : 'Add'} ${k.noun}`, target: d.slug, targetName: k.name(d), before: 'None', after: c.propose ? 'Awaiting approval' : 'Live', reason, flag: c.flag });
+    } else {
+      const change = k.diff(cur!, d);
+      if (!change) { result.className = 'result blocked'; result.textContent = 'Nothing has changed.'; return false; }
+      if (c.propose) cur!.pending = { ...d, pending: undefined, proposedBy: me().id }; else Object.assign(cur!, d);
+      await logContent(s, { action: `${c.propose ? 'Propose' : 'Edit'} ${k.noun}${c.propose ? ' change' : ''}`, target: cur!.slug, targetName: k.name(cur!), before: 'Live', after: change, reason, flag: c.flag });
+    }
+    persist();
+    toast(c.propose ? 'Proposed. A moderator or region admin can approve it. Logged.' : 'Saved and logged.');
+    return true;
+  }
+
+  // ---- Content: collections ---------------------------------------------------------------
+  const builtCollections: CollectionDef[] = JSON.parse(root.dataset.collections!);
+  const places: { hoods: { slug: string; name: string; areaSlug: string; hasPage: boolean }[]; areas: { slug: string; name: string; hoods: string[] }[] } = JSON.parse(root.dataset.places!);
+  const chipList: { key: string; label: string }[] = JSON.parse(root.dataset.chipList!);
+  const chipLabel = (k: string) => chipList.find((c) => c.key === k)?.label ?? k;
+  const hoodName = (slug: string) => places.hoods.find((h) => h.slug === slug)?.name ?? slug;
+  const allShops = JSON.parse(root.dataset.shops!) as (ShopLite & { claimed: boolean })[];
+  const chipsOfShop = (x: { slug: string; chip: string }) => ownCats[x.slug] ?? [x.chip];
+  const ownPublished = new Set(publishedSlugs());
+  const collections = (): CollectionDef[] => (content.collections ??= structuredClone(builtCollections).map((c) => ({ ...c, status: 'live' as const })));
+  const members = (c: Pick<CollectionDef, 'chips'>, inHoods?: string[]) => allShops.filter((x) => (!inHoods || inHoods.includes(x.hoodSlug)) && chipsOfShop(x).some((ch) => c.chips.includes(ch)));
+  const isClaimed = (x: { slug: string; claimed: boolean }) => x.claimed || ownPublished.has(x.slug);
+  const colKind: Kind<CollectionDef> = {
+    noun: 'collection', list: collections, setList: (l) => (content.collections = l),
+    hoods: (c) => (c.scope === 'portland' ? places.hoods.map((h) => h.slug) : [c.scope]),
+    own: (c) => members(c, c.scope === 'portland' ? undefined : [c.scope]).map((x) => x.slug),
+    name: (c) => `Collection: ${c.title}`,
+    diff: (a, b) => [a.title !== b.title && `title "${a.title}" → "${b.title}"`, a.note !== b.note && 'note rewritten', a.chips.join() !== b.chips.join() && `categories ${a.chips.map(chipLabel).join(', ')} → ${b.chips.map(chipLabel).join(', ')}`, a.scope !== b.scope && `scope ${a.scope === 'portland' ? 'Portland' : hoodName(a.scope)} → ${b.scope === 'portland' ? 'Portland' : hoodName(b.scope)}`].filter(Boolean).join('; '),
+  };
+  // Where a collection can appear: places it covers, with matching and claimed shops (it needs 3 claimed).
+  function reach(c: Pick<CollectionDef, 'chips' | 'scope'>) {
+    const rows: { place: string; all: number; claimed: number }[] = [];
+    const add = (place: string, hs?: string[]) => { const m = members(c, hs); rows.push({ place, all: m.length, claimed: m.filter(isClaimed).length }); };
+    if (c.scope === 'portland') {
+      add('Portland (city page)');
+      for (const a of places.areas) add(a.name, a.hoods);
+      for (const h of places.hoods.filter((x) => x.hasPage)) add(h.name, [h.slug]);
+    } else {
+      const h = places.hoods.find((x) => x.slug === c.scope)!;
+      add(h.name, [h.slug]);
+      const a = places.areas.find((x) => x.slug === h.areaSlug); if (a) add(a.name, a.hoods);
+    }
+    return rows;
+  }
+  let editingCol: { slug: string | null; draft: CollectionDef } | null = null;
+
+  function renderCollections() {
+    const host = $('[data-collections-host]');
+    const list = collections();
+    const covered = new Set(list.filter((c) => c.status !== 'removed').flatMap((c) => c.chips));
+    // Generated suggestions: categories with three or more shops that no collection covers yet.
+    const sugg = chipList.map((ch) => ({ ...ch, n: allShops.filter((x) => chipsOfShop(x).includes(ch.key)).length })).filter((ch) => ch.n >= 3 && !covered.has(ch.key)).sort((a, b) => b.n - a.n);
+    host.innerHTML = `
+      <div class="streets-head"><h2>Collections <span class="count">${list.filter((c) => c.status !== 'removed').length}</span></h2><button type="button" class="btn btn-primary" data-col-new>New collection</button></div>
+      <p class="muted small">Themes for the Highlights section. Each region page picks one at random that has at least three eligible shops there (decision 0002: claimed shops only, unless the prototype setting allows unclaimed ones). Edits show on shopper pages in this browser right away.</p>
+      <div data-col-editor-host></div>
+      <div class="items">${list.map((c) => {
+        const dh = decisionHtml(c, colKind);
+        const r = reach(c); const live = r.filter((x) => x.claimed >= 3).map((x) => x.place);
+        return `<article class="item card" data-col="${esc(c.slug)}">
+          <div class="item-head">${dh.badge}<h3>${esc(c.title)}</h3><span class="muted small">${c.scope === 'portland' ? 'All of Portland' : esc(hoodName(c.scope)) + ' only'}</span></div>
+          <p>${esc(c.note)}</p>
+          <p class="muted small">Categories: ${c.chips.map(chipLabel).join(', ')} · ${members(c, c.scope === 'portland' ? undefined : [c.scope]).length} matching shops · ${live.length ? `appears on ${esc(live.join(', '))}` : 'not enough claimed shops to appear anywhere yet'}</p>
+          ${dh.notes}<div class="btn-row">${!c.pending && c.status !== 'proposed' && c.status !== 'removed' ? '<button type="button" class="btn" data-col-edit>Edit</button>' : ''}${dh.buttons}</div>${dh.form}
+        </article>`;
+      }).join('')}</div>
+      ${sugg.length ? `<h3 class="sugg-h">Suggested themes</h3><p class="muted small">Generated: categories with three or more shops that no collection covers yet. The title and note are yours.</p><ul class="sugg">${sugg.slice(0, 6).map((ch) => `<li><span><strong>${esc(ch.label)}</strong> · ${ch.n} shops</span><button type="button" class="btn small-btn" data-col-suggest="${ch.key}">Use this</button></li>`).join('')}</ul>` : ''}
+      <p class="muted small export-line">To make edits permanent for everyone, <button type="button" class="linklike" data-col-export>download collections.json</button> and replace <code>src/data/collections.json</code>.</p>`;
+    host.querySelector('[data-col-new]')!.addEventListener('click', () => openColEditor(null));
+    host.querySelectorAll<HTMLButtonElement>('[data-col-suggest]').forEach((b) => b.addEventListener('click', () => openColEditor(null, { slug: '', title: '', note: '', chips: [b.dataset.colSuggest!], scope: 'portland' })));
+    host.querySelector('[data-col-export]')!.addEventListener('click', () => download('collections.json', exportCollections(collections())));
+    for (const card of host.querySelectorAll<HTMLElement>('[data-col]')) {
+      const c = collections().find((x) => x.slug === card.dataset.col)!;
+      card.querySelector('[data-col-edit]')?.addEventListener('click', () => openColEditor(c.slug));
+      wireDecisions(card, c, colKind, render);
+    }
+    if (editingCol) mountColEditor();
+  }
+
+  function download(name: string, data: unknown) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2) + '\n'], { type: 'application/json' }));
+    a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+
+  function openColEditor(slug: string | null, preset?: CollectionDef) {
+    const c = slug ? collections().find((x) => x.slug === slug)! : preset ?? { slug: '', title: '', note: '', chips: [], scope: 'portland' };
+    editingCol = { slug, draft: structuredClone(c) };
+    mountColEditor();
+    $('[data-col-editor]').scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }
+
+  function mountColEditor() {
+    if (!editingCol) return;
+    const isNew = !editingCol.slug;
+    const d = editingCol.draft;
+    const host = $('[data-col-editor-host]');
+    host.innerHTML = `<article class="card street-editor" data-col-editor>
+      <h3>${isNew ? 'New collection' : `Edit ${esc(d.title)}`}</h3>
+      <div class="ed-grid"><div class="ed-fields">
+        <label>Title<input data-cf="title" maxlength="40" value="${esc(d.title)}" placeholder="e.g. Good dogs"></label>
+        <label>Note <span class="muted" data-cf-count></span><input data-cf="note" maxlength="100" value="${esc(d.note)}" placeholder="One line shown under the title."></label>
+        <fieldset class="chip-pick"><legend>Categories</legend>${chipList.map((ch) => `<label><input type="checkbox" value="${ch.key}" ${d.chips.includes(ch.key) ? 'checked' : ''}> ${esc(ch.label)}</label>`).join('')}</fieldset>
+        <label>Where it can appear<select data-cf="scope"><option value="portland">All of Portland</option>${places.hoods.filter((h) => h.hasPage).map((h) => `<option value="${h.slug}" ${d.scope === h.slug ? 'selected' : ''}>${esc(h.name)} only</option>`).join('')}</select></label>
+        <label>Reason (required, goes in the log)<input data-cf="reason" maxlength="160" placeholder="Why add or change this collection?"></label>
+      </div><div class="ed-preview" data-col-preview aria-live="polite"></div></div>
+      <p class="heads-up" data-col-headsup hidden></p><div class="result" data-col-result aria-live="polite"></div>
+      <div class="btn-row"><button type="button" class="btn btn-primary" data-col-save>Save</button><button type="button" class="btn" data-col-cancel>Cancel</button></div>
+    </article>`;
+    const ed = host.querySelector<HTMLElement>('[data-col-editor]')!;
+    const v = (k: string) => ed.querySelector<HTMLInputElement>(`[data-cf="${k}"]`)!.value.trim();
+    const read = (): CollectionDef => ({ ...(isNew ? {} : collections().find((x) => x.slug === editingCol!.slug)!), slug: isNew ? slugOf(v('title')) : editingCol!.slug!, title: v('title'), note: v('note'), chips: [...ed.querySelectorAll<HTMLInputElement>('.chip-pick input:checked')].map((i) => i.value), scope: v('scope'), pending: undefined } as CollectionDef);
+    const update = () => {
+      const c = read(); editingCol!.draft = c;
+      const errs: string[] = [];
+      if (!c.title) errs.push('Give it a title.');
+      if (!c.note) errs.push('Write a one-line note.');
+      if (!c.chips.length) errs.push('Pick at least one category.');
+      if (isNew && c.title && collections().some((x) => x.slug === c.slug)) errs.push('A collection with this title already exists.');
+      const r = reach(c);
+      ed.querySelector<HTMLElement>('[data-cf-count]')!.textContent = `${c.note.length}/100`;
+      ed.querySelector<HTMLElement>('[data-col-preview]')!.innerHTML = `<p class="pv-head"><strong>Where it can appear</strong></p>
+        <table class="reach"><thead><tr><th>Page</th><th>Matching</th><th>Claimed</th></tr></thead><tbody>${r.map((x) => `<tr class="${x.claimed >= 3 ? 'ok-row' : ''}"><td>${esc(x.place)}</td><td>${x.all}</td><td>${x.claimed}${x.claimed >= 3 ? ' ✓' : ''}</td></tr>`).join('')}</tbody></table>
+        <p class="pv-warn">It appears on a page once three claimed shops there fit its categories (✓).</p>
+        ${errs.map((e) => `<p class="pv-err">✗ ${esc(e)}</p>`).join('')}`;
+      const cc = contentCheck(me(), colKind.hoods(c), colKind.own(c));
+      const hu = ed.querySelector<HTMLElement>('[data-col-headsup]')!;
+      hu.hidden = cc.ok && !cc.flag; hu.innerHTML = !cc.ok ? `<strong>Outside your region.</strong> ${esc(cc.reason!)}` : cc.flag ? `<strong>Heads-up:</strong> ${esc(cc.flag)}. You can still save; the log entry will be flagged.` : '';
+      const btn = ed.querySelector<HTMLButtonElement>('[data-col-save]')!;
+      btn.textContent = cc.propose ? 'Propose' : isNew ? 'Add collection' : 'Save changes';
+      btn.disabled = errs.length > 0;
+    };
+    ed.addEventListener('input', update); ed.addEventListener('change', update); update();
+    ed.querySelector('[data-col-cancel]')!.addEventListener('click', () => { editingCol = null; host.innerHTML = ''; });
+    ed.querySelector('[data-col-save]')!.addEventListener('click', async () => {
+      const ok = await saveManaged(colKind, isNew, isNew ? null : collections().find((x) => x.slug === editingCol!.slug)!, read(), v('reason'), ed.querySelector<HTMLElement>('[data-col-result]')!);
+      if (ok) { editingCol = null; render(); }
+    });
+  }
+
+  // ---- Content: shop fixes ------------------------------------------------------------------
+  type FixShop = { slug: string; name: string; chip: string; hoodSlug: string; hood: string; address: string | null; number: number | null; street: string | null; lat: number; lon: number; website: string | null; websiteWarning: string | null; fit: string; fitReason: string | null; claimed: boolean; url: string };
+  const fixShops: FixShop[] = JSON.parse(root.dataset.fixShops!);
+  const dups: { a: string; b: string; why: string }[] = JSON.parse(root.dataset.dups!);
+  const fs = (slug: string) => fixShops.find((x) => x.slug === slug)!;
+  const fixes = (): Record<string, ShopFixDef> => (content.fixes ??= {});
+  let fixing: string | null = null;
+  const EVERYDAY = ['Steward', 'Moderator', 'Region admin'], REMOVAL = ['Moderator', 'Region admin'];
+
+  // Checks for a shop fix: role, then the own-shop rule (a block, as in the queue); outside the home area is a flag.
+  async function fixCheck(slug: string, action: string, roles: string[], result: HTMLElement) {
+    const a = me(), x = fs(slug);
+    const block = async (msg: string) => {
+      await logContent(s, { action, target: slug, targetName: x.name, before: '', after: 'Blocked', reason: msg, kind: 'blocked' });
+      result.className = 'result blocked'; result.innerHTML = `<strong>Blocked.</strong> ${esc(msg)} The block is in the log.`;
+      renderCounts(); renderLog(); return null;
+    };
+    if (!roles.includes(a.role)) return block(`${a.role}s can't do this; it needs a moderator or region admin.`);
+    const own = a.affiliations.find((f) => f.kind === 'shop' && f.slug === slug);
+    if (own) return block(`${a.name} is affiliated with ${x.name} (${own.relationship.toLowerCase()}). Another admin needs to make this fix.`);
+    return { flag: outsideHome(a, [x.hoodSlug]) };
+  }
+
+  function issues() {
+    const removed = (slug: string) => !!statusOf(slug)?.hideEverywhere;
+    const open = fixShops.filter((x) => !removed(x.slug));
+    const moved = open.filter((x) => loadOwnerStatus(x.slug)?.kind === 'moved' && !(fixes()[x.slug]?.number != null));
+    return [
+      { key: 'dup', title: 'Possible duplicates', note: 'Same name close together, or the same address.', rows: dups.filter((d) => !removed(d.a) && !removed(d.b)).map((d) => ({ slug: d.b, text: `${fs(d.a).name} (${fs(d.a).address ?? fs(d.a).hood}) and ${fs(d.b).name} (${fs(d.b).address ?? fs(d.b).hood}): ${d.why}` })) },
+      { key: 'moved', title: 'Moved, map not updated', note: 'Marked "moved"; the address and map position need updating.', rows: moved.map((x) => ({ slug: x.slug, text: `${x.name}: moved to ${loadOwnerStatus(x.slug)!.movedTo}` })) },
+      { key: 'web', title: 'Website not answering', note: 'Often a sign a shop has closed. Check, then mark it or leave it.', rows: open.filter((x) => x.websiteWarning).map((x) => ({ slug: x.slug, text: `${x.name} · ${x.hood}: ${x.websiteWarning}` })) },
+      { key: 'addr', title: 'No street address', note: 'They can\'t be placed in a street view by house number.', rows: open.filter((x) => x.number == null && fixes()[x.slug]?.number == null).map((x) => ({ slug: x.slug, text: `${x.name} · ${x.hood}` })) },
+      { key: 'fit', title: 'Eligibility to review', note: 'Flagged by the seed data\'s rules (decision 0001). Keep, or mark not a fit.', rows: open.filter((x) => x.fit === 'review' && !x.claimed).map((x) => ({ slug: x.slug, text: `${x.name} · ${x.hood}: ${x.fitReason ?? 'review'}` })) },
+    ].filter((g) => g.rows.length);
+  }
+
+  function renderFixes() {
+    const host = $('[data-fixes-host]');
+    const groups = issues();
+    const fixed = Object.entries(fixes()).filter(([, f]) => Object.keys(f).length);
+    const hidden = Object.entries(s.hidden);
+    host.innerHTML = `
+      <div class="streets-head"><h2>Shop fixes</h2></div>
+      <p class="muted small">Fix unclaimed shops' facts. Owners manage their own pages, so claimed shops only take removals here. Category and status changes show on shopper pages in this browser right away; address, map position and merges apply when the site is rebuilt from the exported file. Hiding a listing or marking it not a fit waits ${WAIT_DAYS} days, with the owner notified.</p>
+      <label class="fix-pick">Find a shop<input list="fix-shop-list" data-fix-find placeholder="Type a shop name"><datalist id="fix-shop-list">${fixShops.map((x) => `<option value="${esc(x.name)} · ${esc(x.hood)}"></option>`).join('')}</datalist></label>
+      <div data-fix-editor-host></div>
+      <h3 class="sugg-h">Needs a look</h3>
+      <p class="muted small">Generated from the shop data. Pick one to fix it.</p>
+      <div class="issue-grid">${groups.map((g) => `<section class="card issue"><h4>${esc(g.title)} <span class="count">${g.rows.length}</span></h4><p class="muted small">${esc(g.note)}</p>
+        <ul class="issue-list">${g.rows.map((r) => `<li><button type="button" class="linklike" data-fix-open="${esc(r.slug)}">${esc(r.text)}</button></li>`).join('')}</ul></section>`).join('') || '<p class="muted">Nothing to look at right now.</p>'}</div>
+      ${fixed.length || hidden.length ? `<h3 class="sugg-h">Current fixes</h3><ul class="fix-list">
+        ${fixed.map(([slug, f]) => `<li><span><strong>${esc(fs(slug)?.name ?? slug)}</strong>: ${esc(describeFix(f))}</span><button type="button" class="btn small-btn" data-fix-undo="${esc(slug)}">Undo</button></li>`).join('')}
+        ${hidden.map(([slug, why]) => `<li><span><strong>${esc(fs(slug)?.name ?? slug)}</strong>: ${why === 'not-fit' ? 'not a fit' : 'hidden'} (took effect)</span><button type="button" class="btn small-btn" data-fix-unhide="${esc(slug)}">Restore</button></li>`).join('')}
+      </ul>` : ''}
+      <p class="muted small export-line">To make fixes permanent for everyone, <button type="button" class="linklike" data-fix-export>download shop-fixes.json</button>, replace <code>src/data/shop-fixes.json</code> and rebuild.</p>`;
+    const find = host.querySelector<HTMLInputElement>('[data-fix-find]')!;
+    find.addEventListener('change', () => { const x = fixShops.find((y) => `${y.name} · ${y.hood}` === find.value); if (x) openFix(x.slug); });
+    host.querySelectorAll<HTMLButtonElement>('[data-fix-open]').forEach((b) => b.addEventListener('click', () => openFix(b.dataset.fixOpen!)));
+    host.querySelector('[data-fix-export]')!.addEventListener('click', () => download('shop-fixes.json', exportFixes(fixes(), s.hidden)));
+    host.querySelectorAll<HTMLButtonElement>('[data-fix-undo]').forEach((b) => b.addEventListener('click', async () => {
+      const slug = b.dataset.fixUndo!; const before = describeFix(fixes()[slug]);
+      delete fixes()[slug]; persist();
+      await logContent(s, { action: 'Undo shop fix', target: slug, targetName: fs(slug).name, before, after: 'Original data', reason: 'Undone from Current fixes' });
+      toast('Undone and logged.'); render();
+    }));
+    host.querySelectorAll<HTMLButtonElement>('[data-fix-unhide]').forEach((b) => b.addEventListener('click', async () => { await unhideShop(s, b.dataset.fixUnhide!, fs(b.dataset.fixUnhide!).name, 'Restored from Current fixes'); toast('Restored and logged.'); render(); }));
+    if (fixing) mountFix();
+  }
+  const describeFix = (f: ShopFixDef) => [f.category && `category → ${chipLabel(f.category)}`, f.number != null && `address → ${f.number} ${f.street}`, f.lat != null && `map position → ${f.lat.toFixed(5)}, ${f.lon!.toFixed(5)}`, f.mergeInto && `merged into ${fs(f.mergeInto)?.name ?? f.mergeInto}`].filter(Boolean).join('; ');
+
+  function openFix(slug: string) { fixing = slug; mountFix(); $('[data-fix-editor]').scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+
+  function mountFix() {
+    const x = fs(fixing!);
+    const f = fixes()[x.slug] ?? {};
+    const st = statusOf(x.slug);
+    const os = loadOwnerStatus(x.slug);
+    const dupOf = dups.filter((d) => d.a === x.slug || d.b === x.slug).map((d) => (d.a === x.slug ? d.b : d.a));
+    const others = fixShops.filter((y) => y.slug !== x.slug && (dupOf.includes(y.slug) || y.hoodSlug === x.hoodSlug)).sort((a, b) => Number(dupOf.includes(b.slug)) - Number(dupOf.includes(a.slug)) || a.name.localeCompare(b.name));
+    const owned = x.claimed ? '<p class="muted small">The owner manages this page; they make this change.</p>' : '';
+    const host = $('[data-fix-editor-host]');
+    host.innerHTML = `<article class="card street-editor fix-editor" data-fix-editor>
+      <div class="item-head"><h3><a href="${x.url}">${esc(x.name)}</a> <span class="muted">· ${esc(x.hood)}${x.claimed ? ' · claimed' : ' · unclaimed'}</span></h3>${st ? `<span class="status-flag sf-${st.status}">${esc(st.label)}</span>` : ''}</div>
+      <p class="muted small">${esc(x.address ?? 'No street address')} · ${esc(chipLabel(f.category ?? x.chip))}${x.website ? ` · ${esc(x.website)}` : ''}${x.websiteWarning ? ` · <strong>${esc(x.websiteWarning)}</strong>` : ''}${x.fitReason ? ` · Eligibility: ${esc(x.fitReason)}` : ''}</p>
+      <label class="fix-reason">Reason (required for any change; goes in the log)<input data-fix-reason maxlength="160" placeholder="What did you check?"></label>
+      <div class="fix-grid">
+        <section><h4>Category</h4>${owned || `<div class="fix-row"><select data-fix-cat>${chipList.map((c) => `<option value="${c.key}" ${(f.category ?? x.chip) === c.key ? 'selected' : ''}>${esc(c.label)}</option>`).join('')}</select><button type="button" class="btn" data-fix-do="category">Save category</button></div><p class="muted small">Shows right away: awnings, filters, collections.</p>`}</section>
+        <section><h4>Address and map position</h4>${owned || `<div class="fix-row"><input data-fix-num type="number" min="1" placeholder="Number" value="${f.number ?? x.number ?? ''}"><input data-fix-street placeholder="Street, e.g. Southeast Stark Street" value="${esc(f.street ?? x.street ?? '')}"></div>
+          <div class="fix-row"><input data-fix-lat type="number" step="0.00001" value="${f.lat ?? x.lat}"><input data-fix-lon type="number" step="0.00001" value="${f.lon ?? x.lon}"><button type="button" class="btn" data-fix-do="address">Save</button></div><p class="muted small">Applies when the site is rebuilt. ${os?.kind === 'moved' ? `Marked moved to ${esc(os.movedTo ?? '')}.` : ''}</p>`}</section>
+        <section><h4>Status</h4>${owned || `<div class="fix-row"><select data-fix-status><option value="">Open (clear status)</option><option value="temporary" ${os?.kind === 'temporary' ? 'selected' : ''}>Closed for a while</option><option value="moved" ${os?.kind === 'moved' ? 'selected' : ''}>Moved</option></select><input data-fix-status-extra placeholder="Back on (YYYY-MM-DD) or new address" value="${esc(os?.kind === 'moved' ? os.movedTo ?? '' : os?.until ?? '')}"><button type="button" class="btn" data-fix-do="status">Save status</button></div><p class="muted small">For shops with no owner here to set it. Shows right away.</p>`}</section>
+        <section><h4>Merge a duplicate</h4><div class="fix-row"><select data-fix-into>${others.map((y) => `<option value="${y.slug}">${dupOf.includes(y.slug) ? '★ ' : ''}${esc(y.name)} · ${esc(y.address ?? y.hood)}</option>`).join('')}</select><button type="button" class="btn" data-fix-do="merge">Merge into</button></div><p class="muted small">This entry folds into the one chosen and disappears from listings. Moderators and region admins.</p></section>
+        <section><h4>Remove</h4><div class="btn-row"><button type="button" class="btn drastic" data-fix-do="hide-listing">Hide from listings <small>waits ${WAIT_DAYS} days</small></button><button type="button" class="btn drastic" data-fix-do="reject-eligibility">Not a fit <small>waits ${WAIT_DAYS} days</small></button></div><p class="muted small">The owner is notified and can counter. Moderators and region admins.</p></section>
+      </div>
+      <div class="result" data-fix-result aria-live="polite"></div>
+      <div class="btn-row"><button type="button" class="btn" data-fix-close>Close</button></div>
+    </article>`;
+    const ed = host.querySelector<HTMLElement>('[data-fix-editor]')!;
+    const result = ed.querySelector<HTMLElement>('[data-fix-result]')!;
+    const q = <T extends HTMLElement = HTMLInputElement>(sel: string) => ed.querySelector<T>(sel)!;
+    ed.querySelector('[data-fix-close]')!.addEventListener('click', () => { fixing = null; host.innerHTML = ''; });
+    ed.querySelectorAll<HTMLButtonElement>('[data-fix-do]').forEach((b) => b.addEventListener('click', async () => {
+      const what = b.dataset.fixDo!;
+      const reason = q('[data-fix-reason]').value.trim();
+      if (!reason) { result.className = 'result blocked'; result.textContent = 'Add a reason first; it goes in the log.'; q('[data-fix-reason]').focus(); return; }
+      const cur = { ...(fixes()[x.slug] ?? {}) };
+      const save = async (next: ShopFixDef, action: string, after: string, flag?: string) => {
+        fixes()[x.slug] = next; persist();
+        await logContent(s, { action, target: x.slug, targetName: x.name, before: describeFix(cur) || 'Original data', after, reason, flag });
+        toast(`${action}. Logged.`); render();
+      };
+      if (what === 'category') {
+        const c = await fixCheck(x.slug, 'Change category', EVERYDAY, result); if (!c) return;
+        const cat = q<HTMLSelectElement>('[data-fix-cat]').value;
+        return save({ ...cur, category: cat === x.chip ? undefined : cat }, 'Change category', chipLabel(cat), c.flag);
+      }
+      if (what === 'address') {
+        const c = await fixCheck(x.slug, 'Correct address', EVERYDAY, result); if (!c) return;
+        const num = Number(q('[data-fix-num]').value), street = q('[data-fix-street]').value.trim(), lat = Number(q('[data-fix-lat]').value), lon = Number(q('[data-fix-lon]').value);
+        if (!num || !street) { result.className = 'result blocked'; result.textContent = 'Give a house number and street.'; return; }
+        const next: ShopFixDef = { ...cur, number: num, street };
+        if (lat !== x.lat || lon !== x.lon) { next.lat = lat; next.lon = lon; }
+        return save(next, 'Correct address', `${num} ${street}${next.lat != null ? ' · map position moved' : ''} (applies at rebuild)`, c.flag);
+      }
+      if (what === 'status') {
+        const c = await fixCheck(x.slug, 'Set shop status', EVERYDAY, result); if (!c) return;
+        const kind = q<HTMLSelectElement>('[data-fix-status]').value, extra = q('[data-fix-status-extra]').value.trim();
+        const before = os ? (os.kind === 'moved' ? `Moved to ${os.movedTo}` : 'Closed for a while') : 'Open';
+        if (!kind) saveOwnerStatus(x.slug, null);
+        else if (kind === 'moved') { if (!extra) { result.className = 'result blocked'; result.textContent = 'Add the new address.'; return; } saveOwnerStatus(x.slug, { kind: 'moved', movedTo: extra, note: '', setAt: Date.now(), setBy: 'admin' }); }
+        else saveOwnerStatus(x.slug, { kind: 'temporary', until: /^\d{4}-\d{2}-\d{2}$/.test(extra) ? extra : null, note: '', setAt: Date.now(), setBy: 'admin' });
+        const after = !kind ? 'Open' : kind === 'moved' ? `Moved to ${extra}` : `Closed for a while${/^\d{4}-/.test(extra) ? ` (back ${extra})` : ''}`;
+        await logContent(s, { action: 'Set shop status', target: x.slug, targetName: x.name, before, after, reason, flag: c.flag });
+        toast('Status saved and logged.'); render(); return;
+      }
+      if (what === 'merge') {
+        const c = await fixCheck(x.slug, 'Merge duplicate', REMOVAL, result); if (!c) return;
+        const into = q<HTMLSelectElement>('[data-fix-into]').value;
+        fixing = null;
+        return save({ ...cur, mergeInto: into }, 'Merge duplicate', `Merged into ${fs(into).name} (${fs(into).address ?? fs(into).hood})`, c.flag);
+      }
+      if (what === 'hide-listing' || what === 'reject-eligibility') {
+        const c = await fixCheck(x.slug, what === 'hide-listing' ? 'Hide from listings' : 'Not a fit', REMOVAL, result); if (!c) return;
+        const out = await scheduleShopFix(s, x.slug, what, reason, shops);
+        toast(out.message); fixing = null; render();
+      }
+    }));
+  }
+
+  // Content sub-navigation
+  root.querySelectorAll<HTMLButtonElement>('[data-cn]').forEach((b) => b.addEventListener('click', () => {
+    root.querySelectorAll('[data-cn]').forEach((x) => x.setAttribute('aria-current', String(x === b)));
+    root.querySelectorAll<HTMLElement>('[data-cpanel]').forEach((p) => (p.hidden = p.dataset.cpanel !== b.dataset.cn));
+  }));
+
+  function renderCounts() {
+    $('[data-count="queue"]').textContent = String(s.items.filter((i) => i.status === 'open').length);
+    $('[data-count="pending"]').textContent = String(s.scheduled.length);
+    $('[data-count="log"]').textContent = String(s.log.length);
+  }
+
+  function render() { renderActor(); renderQueue(); renderPending(); renderLog(); renderPeople(); renderSummary(); renderStreets(); renderCollections(); renderFixes(); renderCounts(); }
+
+  // ---- Tabs, toast, reset ---------------------------------------------------------------
+  for (const t of root.querySelectorAll<HTMLButtonElement>('[data-tab]')) t.addEventListener('click', () => {
+    root.querySelectorAll('[data-tab]').forEach((x) => x.setAttribute('aria-selected', String(x === t)));
+    root.querySelectorAll<HTMLElement>('[data-panel]').forEach((p) => (p.hidden = p.dataset.panel !== t.dataset.tab));
+  });
+  function toast(msg: string) {
+    const el = document.querySelector<HTMLElement>('.toast'); if (!el) return;
+    el.textContent = msg; el.hidden = false; setTimeout(() => (el.hidden = true), 4200);
+  }
+  let armed = false;
+  async function reset() { s = await seed(); resetContent(); content = loadContent(); editing = null; editingCol = null; fixing = null; actorSel.value = s.actor; render(); toast('Admin demo reset, including content edits.'); }
+  $('[data-reset]').addEventListener('click', (e) => {
+    const b = e.currentTarget as HTMLButtonElement;
+    if (!armed) { armed = true; b.textContent = 'Click again to reset'; setTimeout(() => { armed = false; b.textContent = 'Reset the admin demo'; }, 4000); return; }
+    reset();
+  });
+
+  render();
+</script>
+
+<style is:global>
+  /* Global because the queue, log and panels are rendered by the script above; only this page loads these rules. */
+  .small { font-size: .85rem; }
+  .actor { display: grid; grid-template-columns: auto 1fr; gap: .4rem 1rem; align-items: center; padding: .9rem 1rem; margin: 1.2rem 0; }
+  .actor label { font-weight: 700; }
+  .actor select { font: inherit; min-height: 44px; padding: .4rem .8rem; border-radius: 10px; border: 1.5px solid var(--accent); background: var(--surface); color: var(--ink); max-width: 100%; }
+  .actor-info { grid-column: 1 / -1; font-size: .9rem; color: var(--ink-2); }
+  @media (max-width: 600px) { .actor { grid-template-columns: 1fr; } }
+  .tabs { display: flex; gap: .3rem; overflow-x: auto; border-bottom: 1px solid var(--line); margin-bottom: 1rem; }
+  .tabs button { font: inherit; font-weight: 600; white-space: nowrap; padding: .6rem .9rem; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--ink-2); cursor: pointer; min-height: 44px; }
+  .tabs button[aria-selected='true'] { color: var(--ink); border-bottom-color: var(--accent); }
+  .count { display: inline-block; min-width: 1.4rem; padding: 0 .35rem; border-radius: 999px; background: var(--surface-2); font-size: .75rem; }
+  .items { display: grid; gap: .8rem; }
+  .item { padding: 1rem; display: grid; gap: .4rem; }
+  .item p { margin: 0; }
+  .item.done { opacity: .7; }
+  .item-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem .7rem; }
+  .item-head h3 { margin: 0; font-size: 1.05rem; flex: 1 1 auto; }
+  .kind { font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; padding: .15rem .5rem; border-radius: 999px; background: var(--surface-2); color: var(--ink-2); }
+  .kind-report { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--ink); }
+  .kind-dispute, .kind-drastic { background: color-mix(in srgb, var(--closed) 22%, transparent); color: var(--ink); }
+  .age { font-size: .8rem; }
+  .act { display: grid; gap: .6rem; margin-top: .4rem; }
+  .btn.drastic { border-color: var(--closed); }
+  .btn small { font-weight: 400; color: var(--ink-2); font-size: .72rem; margin-left: .25rem; }
+  .linkish { border-style: dashed; }
+  .reason { display: grid; gap: .5rem; }
+  .reason label { display: grid; gap: .3rem; font-weight: 600; font-size: .9rem; }
+  .reason input { font: inherit; font-weight: 400; min-height: 44px; padding: .5rem .75rem; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+  .result:empty { display: none; }
+  .result.blocked { padding: .7rem .85rem; border-radius: 10px; background: color-mix(in srgb, var(--closed) 14%, transparent); border-left: 4px solid var(--closed); font-size: .92rem; }
+  .heads-up { margin: 0; padding: .55rem .75rem; border-radius: 10px; background: color-mix(in srgb, var(--lit) 30%, transparent); font-size: .9rem; }
+  .flag { display: inline-block; margin-top: .2rem; font-size: .72rem; font-weight: 700; color: var(--closed); }
+  .routed { font-size: .88rem; padding: .4rem .65rem; border-radius: 8px; background: var(--surface-2); }
+  .outcome { font-weight: 700; color: var(--open); }
+  .outcome.pending { color: var(--closed); }
+  .done-head { font-size: 1.1rem; }
+  .chain { padding: .8rem 1rem; margin-bottom: .8rem; display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; font-size: .92rem; }
+  .ok { color: var(--open); } .bad { color: var(--closed); }
+  .small-btn { min-height: 36px !important; padding: .25rem .8rem !important; font-size: .85rem !important; }
+  .log-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+  .log { border-collapse: collapse; width: 100%; font-size: .85rem; min-width: 900px; }
+  .log th, .log td { text-align: left; padding: .5rem .6rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .log th { font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-2); background: var(--surface-2); }
+  .log tr.k-blocked td { background: color-mix(in srgb, var(--closed) 9%, transparent); }
+  .log tr.k-routed td, .log tr.k-recused td { color: var(--ink-2); }
+  .log tr.k-requested td { background: color-mix(in srgb, var(--lit) 14%, transparent); }
+  .nowrap { white-space: nowrap; }
+  .hash { font-family: ui-monospace, Menlo, monospace; font-size: .75rem; color: var(--ink-2); }
+  .people { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); margin-bottom: .8rem; }
+  .person { padding: 1rem; }
+  .person h3 { margin: 0 0 .2rem; }
+  .person p { margin: .3rem 0; font-size: .9rem; }
+  .summary { padding: 1.2rem; max-width: 640px; }
+  .summary h2 { margin-top: 0; }
+  .sum { border-collapse: collapse; width: 100%; }
+  .sum th, .sum td { text-align: left; padding: .4rem 0; border-bottom: 1px solid var(--line); }
+  .sum td { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
+  .reset { margin-top: 2rem; }
+  /* Content tab */
+  .content-intro { margin-top: 0; }
+  .content-nav { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: 1rem; }
+  .cn { font: inherit; font-weight: 600; font-size: .9rem; min-height: 40px; padding: .3rem 1rem; border-radius: 999px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+  .cn[aria-current='true'] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .cn:disabled { opacity: .45; cursor: default; }
+  .streets-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .8rem; }
+  .streets-head h2 { margin: 0; }
+  .badge-c { font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; padding: .15rem .5rem; border-radius: 999px; }
+  .badge-c.live { background: color-mix(in srgb, var(--open) 22%, transparent); }
+  .badge-c.proposed { background: color-mix(in srgb, var(--lit) 40%, transparent); }
+  .badge-c.removed { background: color-mix(in srgb, var(--closed) 22%, transparent); }
+  .street-item .item-head h3 { flex: 1 1 auto; }
+  .rebuild-note { font-size: .85rem; padding: .35rem .6rem; border-radius: 8px; background: color-mix(in srgb, var(--lit) 22%, transparent); }
+  .rebuild { padding: .8rem 1rem; margin-bottom: .8rem; display: grid; gap: .5rem; border-left: 4px solid var(--lit); font-size: .92rem; }
+  .rebuild p { margin: 0; }
+  .street-editor { padding: 1rem; margin-bottom: 1rem; border: 2px solid var(--accent); }
+  .street-editor h3 { margin-top: 0; }
+  .ed-grid { display: grid; gap: 1rem; grid-template-columns: 1fr; }
+  @media (min-width: 820px) { .ed-grid { grid-template-columns: 1.2fr 1fr; } }
+  .ed-fields { display: grid; gap: .6rem; }
+  .ed-fields label { display: grid; gap: .25rem; font-weight: 600; font-size: .88rem; }
+  .ed-row { display: grid; gap: .6rem; grid-template-columns: 1fr 1fr; }
+  .ed-fields input, .ed-fields select, .ed-fields textarea { font: inherit; font-weight: 400; min-height: 42px; padding: .45rem .7rem; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); width: 100%; box-sizing: border-box; }
+  .ed-preview { background: var(--surface-2); border-radius: 10px; padding: .8rem; font-size: .88rem; align-self: start; }
+  .pv-head { margin: 0 0 .4rem; }
+  .pv-list { margin: 0 0 .5rem; padding-left: 0; list-style: none; max-height: 14rem; overflow-y: auto; }
+  .pv-list li { padding: .1rem 0; }
+  .pv-n { display: inline-block; min-width: 3.2rem; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+  .pv-err { margin: .3rem 0 0; color: var(--closed); font-weight: 600; }
+  .pv-warn { margin: .3rem 0 0; color: var(--ink-2); }
+  .sugg-h { margin: 1.4rem 0 .2rem; }
+  .sugg { list-style: none; padding: 0; margin: .5rem 0 0; display: grid; gap: .4rem; }
+  .sugg li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem .8rem; padding: .5rem .8rem; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); font-size: .9rem; }
+  .export-line { margin-top: 1rem; }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .chip-pick { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .3rem .9rem; font-weight: 400; }
+  .chip-pick legend { font-weight: 600; font-size: .88rem; margin-bottom: .3rem; padding: 0; }
+  .chip-pick label { display: inline-flex !important; align-items: center; gap: .3rem; font-weight: 400 !important; }
+  .chip-pick input { width: auto !important; min-height: 0 !important; }
+  .reach { border-collapse: collapse; width: 100%; font-size: .85rem; }
+  .reach th, .reach td { text-align: left; padding: .2rem .3rem; border-bottom: 1px solid var(--line); }
+  .reach td:nth-child(n+2), .reach th:nth-child(n+2) { text-align: right; font-variant-numeric: tabular-nums; }
+  .reach .ok-row td { font-weight: 700; color: var(--open); }
+  .fix-pick { display: grid; gap: .3rem; font-weight: 600; font-size: .9rem; max-width: 30rem; margin-bottom: 1rem; }
+  .fix-pick input, .fix-editor input, .fix-editor select { font: inherit; font-weight: 400; min-height: 42px; padding: .4rem .7rem; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); min-width: 0; }
+  .issue-grid { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
+  .issue { padding: .8rem 1rem; }
+  .issue h4 { margin: 0 0 .2rem; }
+  .issue p { margin: 0 0 .4rem; }
+  .issue-list { list-style: none; margin: 0; padding: 0; max-height: 12rem; overflow-y: auto; font-size: .88rem; }
+  .issue-list li { padding: .2rem 0; border-bottom: 1px solid var(--line); }
+  .issue-list .linklike { text-align: left; }
+  .fix-editor h3 { margin: 0; flex: 1 1 auto; }
+  .fix-reason { display: grid; gap: .3rem; font-weight: 600; font-size: .9rem; margin: .4rem 0 .8rem; }
+  .fix-grid { display: grid; gap: .8rem 1.2rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); }
+  .fix-grid section { padding-top: .5rem; border-top: 1px solid var(--line); }
+  .fix-grid h4 { margin: 0 0 .4rem; }
+  .fix-grid p { margin: .3rem 0 0; }
+  .fix-row { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .4rem; }
+  .fix-row input, .fix-row select { flex: 1 1 8rem; }
+  .fix-list { list-style: none; padding: 0; margin: .4rem 0 0; display: grid; gap: .4rem; }
+  .fix-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem .8rem; padding: .5rem .8rem; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); font-size: .9rem; }
+  .linklike { background: none; border: 0; padding: 0; color: inherit; text-decoration: underline; font: inherit; cursor: pointer; }
+</style>

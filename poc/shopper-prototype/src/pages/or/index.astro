@@ -14,7 +14,7 @@ const withPages = hoods.filter((h) => h.hasPage).length;
   <div class="cities">
     <a class="city card" href={url.city()}>
       <strong>Portland</strong>
-      <span class="muted">{shops.length} shops · {withPages} neighborhoods · {corridors.length} corridors</span>
+      <span class="muted">{shops.length} shops · {withPages} neighborhoods · {corridors.length} featured streets</span>
     </a>
     {['Gresham', 'Milwaukie', 'Salem', 'Eugene'].map((c) => (
       <div class="city card pending">
@@ -27,7 +27,7 @@ const withPages = hoods.filter((h) => h.hasPage).length;
   <h2>Statewide collections</h2>
   <p class="muted">Themes run at every level. Open one inside a city or neighborhood to see the shops there.</p>
   <ul class="themes">
-    {COLLECTIONS.map((c) => <li class="card"><strong>{c.title}</strong><span class="muted">{c.note}</span></li>)}
+    {COLLECTIONS.filter((c) => c.scope === 'portland').map((c) => <li class="card"><strong>{c.title}</strong><span class="muted">{c.note}</span></li>)}
   </ul>
 </Base>
 

@@ -1,3 +1,4 @@
+import collectionData from '../data/collections.json';
 // Interest chips from the concept: label, awning color for the storefront illustration,
 // a few window-display glyphs, and a "likely carries" line for unclaimed pages.
 export const CHIPS = {
@@ -26,11 +27,6 @@ export const CHIP_KEYS = Object.keys(CHIPS) as ChipKey[];
 export const chipColor = (key: ChipKey) => `var(--chip-${key}, ${CHIPS[key].color})`;
 
 // Curated collections: themes that pull shops by chip within whatever region is being viewed.
-export const COLLECTIONS = [
-  { slug: 'fix-it', title: 'Fix it yourself', note: 'Lumber, hardware and parts, before you click "buy now."', chips: ['tools'] },
-  { slug: 'second-life', title: 'Second life', note: 'Resale, vintage and thrift: everything has a story.', chips: ['vintage'] },
-  { slug: 'world-pantry', title: 'A pantry around the world', note: 'Spices, tins and staples from independent grocers.', chips: ['food'] },
-  { slug: 'feather-the-nest', title: 'Feather the nest', note: 'Furniture and home goods made or picked nearby.', chips: ['home', 'kitchen'] },
-  { slug: 'ride-on', title: 'Ride on', note: 'Bike shops, golf and gear for getting outside.', chips: ['outdoors'] },
-  { slug: 'rainy-day', title: 'Rainy-day finds', note: 'Comics, games, records and hobbies for indoor days.', chips: ['books', 'kids', 'music', 'crafts'] },
-] as const;
+// Curated collections (Highlights): src/data/collections.json, edited on the admin page's Content tab.
+export interface Collection { slug: string; title: string; note: string; chips: string[]; scope: string }
+export const COLLECTIONS: Collection[] = (collectionData as any).collections;

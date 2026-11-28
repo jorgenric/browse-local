@@ -1,0 +1,149 @@
+---
+// Shop status, for owners: temporarily closed, closing for good, or moved, and "we're open again" to undo
+// any of them at any time. The owner is the most reliable source, so changes apply right away (no admin
+// wait); each one goes in the admin log. A permanent closure is confirmed with a code sent to the shop's
+// phone or email on file, so a mistaken or hijacked account can't close a shop by itself.
+// Prototype: anyone can act as the owner, the code is shown on screen, and everything is saved in this browser.
+import Base from '../../../layouts/Base.astro';
+import { shops, crumbsFor, url } from '../../../lib/data';
+
+export function getStaticPaths() {
+  return shops.map((s) => ({ params: { slug: s.slug }, props: { shop: s } }));
+}
+const { shop } = Astro.props as { shop: (typeof shops)[number] };
+const contact = shop.phone ? `the shop's phone, ${shop.phone.replace(/\d(?=[\d\s-]{4})/g, '•')}` : "the shop's email on file";
+const crumbs = [...crumbsFor('shop', { shop }).slice(0, -1), { label: shop.name, href: url.shop(shop), level: 'Shop' }, { label: 'Shop status', level: 'Owner' }];
+---
+<Base title={`Shop status · ${shop.name}`} crumbs={crumbs} description={`Let shoppers know if ${shop.name} is closed for a while, closing or moving.`}>
+  <div class="status-page" data-status-page data-slug={shop.slug} data-name={shop.name} data-contact={contact}>
+    <p class="eyebrow">For the owner</p>
+    <h1>Shop status</h1>
+    <p class="lede">Closed for a while, closing for good, or moving? Tell shoppers here. It shows on {shop.name}'s page, its cards and the street view right away, and you can change it back at any time.</p>
+    <p class="muted small">Prototype: anyone can act as the owner, and it's saved in this browser only.</p>
+
+    <section class="current card" data-current></section>
+
+    <form class="status-form card" data-form>
+      <fieldset class="kinds">
+        <legend>What's changing?</legend>
+        <label><input type="radio" name="kind" value="temporary" checked> <span><strong>Closed for a while</strong><br><span class="muted">Vacation, renovation, illness, a family matter</span></span></label>
+        <label><input type="radio" name="kind" value="permanent"> <span><strong>Closing for good</strong><br><span class="muted">Set your last day and say where people can find you next</span></span></label>
+        <label><input type="radio" name="kind" value="moved"> <span><strong>We've moved</strong><br><span class="muted">Same shop, new address</span></span></label>
+      </fieldset>
+
+      <div class="fields" data-for="temporary">
+        <label>Back on <span class="muted">(leave empty for "until further notice")</span><input type="date" name="until"></label>
+      </div>
+      <div class="fields" data-for="permanent" hidden>
+        <label>Last day open<input type="date" name="lastDay"></label>
+        <label>Where to find you next <span class="muted">(optional)</span><input name="next" maxlength="140" placeholder="e.g. Our online store at example.com, or the Saturday market"></label>
+      </div>
+      <div class="fields" data-for="moved" hidden>
+        <label>New address<input name="movedTo" maxlength="120" placeholder="e.g. 8215 SE Stark St"></label>
+      </div>
+      <label>A note for shoppers <span class="muted">(optional)</span><textarea name="note" rows="2" maxlength="240" placeholder="e.g. Closed for renovations. Thanks for your patience!"></textarea></label>
+
+      <div class="confirm" data-confirm hidden>
+        <p><strong>Confirm it's you.</strong> We sent a code to <span data-contact-text></span>. <span class="muted">(Prototype: the code is <code data-code></code>.)</span></p>
+        <label>Code<input name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label>
+      </div>
+      <p class="result" data-result aria-live="polite"></p>
+      <div class="btn-row"><button class="btn btn-primary" data-save>Update status</button><a class="btn" href={url.shop(shop)}>Back to the shop page</a></div>
+    </form>
+  </div>
+</Base>
+
+<script>
+  import { loadOwnerStatus, saveOwnerStatus, statusOf, localToday, type OwnerStatus, type OwnerStatusKind } from '../../../lib/shop-status';
+  import { logOwnerStatus } from '../../../lib/admin';
+
+  const root = document.querySelector<HTMLElement>('[data-status-page]')!;
+  const slug = root.dataset.slug!, name = root.dataset.name!;
+  const form = root.querySelector<HTMLFormElement>('[data-form]')!;
+  const current = root.querySelector<HTMLElement>('[data-current]')!;
+  const result = root.querySelector<HTMLElement>('[data-result]')!;
+  const confirmBox = root.querySelector<HTMLElement>('[data-confirm]')!;
+  const esc = (x: string) => x.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+  const code = String(Math.floor(100000 + Math.random() * 900000));
+  root.querySelector('[data-code]')!.textContent = code;
+  root.querySelector('[data-contact-text]')!.textContent = root.dataset.contact!;
+  const val = (n: string) => (form.elements.namedItem(n) as HTMLInputElement).value.trim();
+  const kind = () => (form.querySelector<HTMLInputElement>('input[name="kind"]:checked')!.value as OwnerStatusKind);
+  const md = (d?: string | null) => (d ? new Date(`${d}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '');
+  const describe = (o: OwnerStatus | null) => (!o ? 'Open' : o.kind === 'temporary' ? `Closed for a while${o.until ? ` (back ${md(o.until)})` : ''}` : o.kind === 'permanent' ? `Closing for good (last day ${md(o.lastDay)})` : `Moved to ${o.movedTo}`);
+
+  function renderCurrent() {
+    const o = loadOwnerStatus(slug);
+    const st = statusOf(slug);
+    current.innerHTML = o && st
+      ? `<p class="now">Showing now: <span class="status-flag sf-${st.status}">${esc(st.label)}</span></p>
+         <p class="muted small">${esc(describe(o))}${o.note ? ` · “${esc(o.note)}”` : ''}</p>
+         <div class="btn-row"><button type="button" class="btn btn-primary" data-reopen>We're open again</button></div>`
+      : `<p class="now">Showing now: <strong>open</strong>, with your usual hours.</p>`;
+    current.querySelector('[data-reopen]')?.addEventListener('click', async () => {
+      const before = describe(loadOwnerStatus(slug));
+      saveOwnerStatus(slug, null);
+      await logOwnerStatus(slug, name, before, 'Open', 'Undone by the owner');
+      result.textContent = 'Done: the shop shows as open again everywhere. Logged.';
+      renderCurrent();
+    });
+  }
+
+  const sync = () => {
+    const k = kind();
+    root.querySelectorAll<HTMLElement>('[data-for]').forEach((f) => (f.hidden = f.dataset.for !== k));
+    confirmBox.hidden = k !== 'permanent';
+  };
+  form.addEventListener('change', sync);
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const k = kind();
+    const today = localToday();
+    const fail = (m: string) => { result.className = 'result bad'; result.textContent = m; };
+    const st: OwnerStatus = { kind: k, note: val('note'), setAt: Date.now() };
+    if (k === 'temporary') {
+      st.until = val('until') || null;
+      if (st.until && st.until < today) return fail('Pick a date from today on, or leave it empty.');
+    } else if (k === 'permanent') {
+      st.lastDay = val('lastDay'); st.next = val('next') || undefined;
+      if (!st.lastDay) return fail('Pick your last day open.');
+      if (val('code') !== code) return fail("That code doesn't match. Check the code we sent.");
+    } else {
+      st.movedTo = val('movedTo');
+      if (!st.movedTo) return fail('Add the new address.');
+    }
+    const before = describe(loadOwnerStatus(slug));
+    saveOwnerStatus(slug, st);
+    await logOwnerStatus(slug, name, before, describe(st), st.note);
+    result.className = 'result ok';
+    result.textContent = k === 'permanent' && st.lastDay! < today ? 'Done. The shop shows as closed. You can undo this at any time.' : 'Done. Shoppers see this on your page, your cards and the street view. You can change it back at any time.';
+    renderCurrent();
+  });
+
+  sync();
+  renderCurrent();
+</script>
+
+<style>
+  .status-page { max-width: 720px; }
+  .small { font-size: .88rem; }
+  .current { padding: 1rem; margin: 1.2rem 0; }
+  .current p { margin: 0 0 .4rem; }
+  .status-form { padding: 1rem 1.1rem; display: grid; gap: .9rem; }
+  .kinds { border: 0; padding: 0; margin: 0; display: grid; gap: .5rem; }
+  .kinds legend { font-weight: 700; margin-bottom: .4rem; padding: 0; }
+  .kinds label { display: flex; gap: .6rem; align-items: flex-start; padding: .6rem .7rem; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+  .kinds label:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
+  .kinds input { margin-top: .3rem; }
+  .fields { display: grid; gap: .7rem; }
+  .fields[hidden] { display: none; }
+  .status-form label:not(.kinds label) { display: grid; gap: .3rem; font-weight: 600; font-size: .92rem; }
+  .status-form input:not([type=radio]), .status-form textarea { font: inherit; font-weight: 400; min-height: 44px; padding: .5rem .75rem; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+  .confirm { padding: .7rem .8rem; border-radius: 10px; background: var(--surface-2); display: grid; gap: .5rem; }
+  .confirm p { margin: 0; }
+  .result { margin: 0; font-weight: 600; }
+  .result:empty { display: none; }
+  .result.bad { color: var(--closed); }
+  .result.ok { color: var(--open); }
+</style>

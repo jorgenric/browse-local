@@ -1,7 +1,9 @@
 // Renders the owner-built parts of a shop page from a builder draft. Used both for the live
 // preview in the builder and for the published page (in the browser that built it).
 // Every owner-entered value is escaped.
-import { hoursToOsm, type Draft } from './builder-store';
+import { hoursToOsm, parseMoreItems, type Draft } from './builder-store';
+import { publicFacts } from './accessibility';
+import { channels } from './channels';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 const list = (s: string) => s.split(/[,;\n]/).map((x) => x.trim()).filter(Boolean);
@@ -20,7 +22,7 @@ export function renderOwnerPage(d: Draft, p: Photos, chips: Record<string, Chip>
   const hasHours = d.hours.some((h) => !h.closed && h.open && h.close);
   const visit: Array<[string, string]> = [
     ['Address', d.presence === 'studio' ? 'By appointment (neighborhood only)' : d.address],
-    ['Phone', d.phone], ['Parking', d.parking], ['Transit', d.transit], ['Access', d.access],
+    ['Phone', d.phone], ['Parking', d.parking], ['Transit', d.transit],
     ['Calls about stock', d.callsWelcome === 'yes' ? 'Yes, call to ask' : d.callsWelcome === 'no' ? 'Please visit instead' : ''],
   ].filter(([, v]) => v && v.trim()) as Array<[string, string]>;
 
@@ -36,6 +38,53 @@ export function renderOwnerPage(d: Draft, p: Photos, chips: Record<string, Chip>
           ${hasHours ? `<span class="open-status" data-hours="${esc(hoursToOsm(d.hours))}" hidden></span>` : ''}</p>
       </div>
     </div>
+
+    ${shelf.length ? `
+    <section>
+      <h2>Featured items</h2>
+      <p class="op-note">A sample of what's on the shelves lately. Not live stock: call to check.</p>
+      <div class="op-shelf">${shelf.map((s) => `
+        <figure>
+          <div class="op-shelf-img">${p.shelf[s.id] ? `<img src="${p.shelf[s.id]}" alt="${esc(s.title)}" loading="lazy">` : ''}${s.tag ? `<b>${esc(s.tag)}</b>` : ''}</div>
+          <figcaption><strong>${esc(s.title || 'Untitled item')}</strong>${s.caption ? `<span>${esc(s.caption)}</span>` : ''}<small>Added ${ago(s.addedAt)}</small></figcaption>
+        </figure>`).join('')}</div>
+    </section>` : ''}
+
+    ${known.length || unexpected.length ? `
+    <section class="op-carries">
+      ${known.length ? `<div><h3>Known for</h3><ul>${known.map((k) => `<li>${esc(k)}</li>`).join('')}</ul></div>` : ''}
+      ${unexpected.length ? `<div><h3>You might not expect us to have</h3><ul class="alt">${unexpected.map((k) => `<li>${esc(k)}</li>`).join('')}</ul></div>` : ''}
+    </section>` : ''}
+
+    ${(() => {
+      const more = parseMoreItems(d.moreItems ?? '').items;
+      if (!more.length) return '';
+      const when = d.moreItemsUpdatedAt ? new Date(d.moreItemsUpdatedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+      return `
+    <details class="op-more">
+      <summary>See ${more.length} more things they carry</summary>
+      <ul>${more.map((m) => `<li>${esc(m)}</li>`).join('')}</ul>
+      <p class="op-note">From the owner${when ? `, updated ${when}` : ''}. Not a stock list: call to check before you go.</p>
+    </details>`;
+    })()}
+
+    ${visit.length || hasHours ? `
+    <section class="op-visit">
+      ${visit.length ? `<div><h2>How to visit</h2><dl>${visit.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl></div>` : ''}
+      ${hasHours ? `<div><h2>Hours</h2><table>${d.hours.map((h, i) => `<tr><th>${DAY_NAMES[i]}</th><td>${h.closed || !h.open || !h.close ? 'Closed' : `${fmt(h.open)}–${fmt(h.close)}`}</td></tr>`).join('')}</table></div>` : ''}
+    </section>` : ''}
+
+    ${(() => {
+      const facts = d.a11y ? publicFacts(d.a11y) : [];
+      if (!facts.length && !d.a11y?.notes) return '';
+      return `
+    <section class="op-a11y">
+      <h2>Accessibility</h2>
+      <p class="op-note">Described by the owner. Measurements are approximate; call ahead if something specific matters to you.</p>
+      <div class="op-a11y-grid">${facts.map((f) => `<div><h3>${esc(f.group)}</h3><ul>${f.items.map((i) => `<li>${esc(i)}</li>`).join('')}</ul></div>`).join('')}</div>
+      ${d.a11y?.notes ? `<p>${esc(d.a11y.notes)}</p>` : ''}
+    </section>`;
+    })()}
 
     ${d.howStarted || d.comeBackFor || d.ownerLine || p.owner || interior.length ? `
     <section class="op-story">
@@ -54,28 +103,16 @@ export function renderOwnerPage(d: Draft, p: Photos, chips: Record<string, Chip>
       <div class="op-interior">${interior.map((i) => `<figure><img src="${p.interior[i.id]}" alt="${esc(i.caption || 'Inside the shop')}" loading="lazy">${i.caption ? `<figcaption>${esc(i.caption)}</figcaption>` : ''}</figure>`).join('')}</div>
     </section>` : ''}
 
-    ${shelf.length ? `
-    <section>
-      <h2>Hometown Shelf</h2>
-      <p class="op-note">What's on the shelves lately. A snapshot, not live stock: call to check.</p>
-      <div class="op-shelf">${shelf.map((s) => `
-        <figure>
-          <div class="op-shelf-img">${p.shelf[s.id] ? `<img src="${p.shelf[s.id]}" alt="${esc(s.title)}" loading="lazy">` : ''}${s.tag ? `<b>${esc(s.tag)}</b>` : ''}</div>
-          <figcaption><strong>${esc(s.title || 'Untitled item')}</strong>${s.caption ? `<span>${esc(s.caption)}</span>` : ''}<small>${s.price ? `${s.price} · ` : ''}Added ${ago(s.addedAt)}</small></figcaption>
-        </figure>`).join('')}</div>
-    </section>` : ''}
-
-    ${known.length || unexpected.length ? `
-    <section class="op-carries">
-      ${known.length ? `<div><h3>Known for</h3><ul>${known.map((k) => `<li>${esc(k)}</li>`).join('')}</ul></div>` : ''}
-      ${unexpected.length ? `<div><h3>You might not expect us to have</h3><ul class="alt">${unexpected.map((k) => `<li>${esc(k)}</li>`).join('')}</ul></div>` : ''}
-    </section>` : ''}
-
-    ${visit.length || hasHours ? `
-    <section class="op-visit">
-      ${visit.length ? `<div><h2>How to visit</h2><dl>${visit.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl></div>` : ''}
-      ${hasHours ? `<div><h2>Hours</h2><table>${d.hours.map((h, i) => `<tr><th>${DAY_NAMES[i]}</th><td>${h.closed || !h.open || !h.close ? 'Closed' : `${fmt(h.open)}–${fmt(h.close)}`}</td></tr>`).join('')}</table></div>` : ''}
-    </section>` : ''}
+    ${(() => {
+      const links = channels({ website: d.website, links: d.links ?? [] });
+      if (!links.length) return '';
+      return `
+    <section class="op-touch">
+      <h2>Stay in touch with ${esc(d.name)}</h2>
+      <p class="op-note">Hear about new arrivals and events where the shop posts them.</p>
+      <ul>${links.map((c) => `<li><a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.label)}${c.handle ? ` <span class="op-muted">${esc(c.handle)}</span>` : ''} ↗</a></li>`).join('')}</ul>
+    </section>`;
+    })()}
   </div>`;
 }
 
@@ -117,4 +154,16 @@ export const OWNER_PAGE_CSS = `
 .op-visit dl { display: grid; grid-template-columns: max-content 1fr; gap: .3rem 1rem; margin: 0; }
 .op-visit dt { font-weight: 700; } .op-visit dd { margin: 0; }
 .op-visit th { text-align: left; font-weight: 600; padding: .15rem 1rem .15rem 0; }
+.op-a11y { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.1rem; }
+.op-a11y-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
+.op-a11y ul { margin: 0; padding-left: 1.1rem; display: grid; gap: .25rem; }
+.op-a11y h3 { font-size: 1rem; }
+.op-touch { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.1rem; }
+.op-touch ul { list-style: none; padding: 0; margin: .4rem 0 0; display: flex; flex-wrap: wrap; gap: .5rem; }
+.op-touch a { display: inline-flex; align-items: center; min-height: 44px; padding: .4rem 1rem; border-radius: 999px; border: 1px solid var(--line); text-decoration: none; font-weight: 600; }
+.op-muted { color: var(--ink-2); font-weight: 400; }
+.op-more { border: 1px solid var(--line); border-radius: var(--radius); padding: .7rem 1rem; background: var(--surface); }
+.op-more summary { cursor: pointer; font-weight: 600; }
+.op-more ul { columns: 14rem auto; column-gap: 1.5rem; margin: .7rem 0 .4rem; padding-left: 1.1rem; }
+.op-more li { break-inside: avoid; margin-bottom: .2rem; }
 `;

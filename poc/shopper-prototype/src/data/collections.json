@@ -1,0 +1,63 @@
+{
+  "_note": "Curated collections for the Highlights section, set by admins. scope is \"portland\" (every region page) or a neighborhood slug (that neighborhood and its section). A collection appears where at least three eligible shops fit its categories.",
+  "collections": [
+    {
+      "slug": "fix-it",
+      "title": "Fix it yourself",
+      "note": "Lumber, hardware and parts, before you click \"buy now.\"",
+      "chips": [
+        "tools"
+      ],
+      "scope": "portland"
+    },
+    {
+      "slug": "second-life",
+      "title": "Second life",
+      "note": "Resale, vintage and thrift: everything has a story.",
+      "chips": [
+        "vintage"
+      ],
+      "scope": "portland"
+    },
+    {
+      "slug": "world-pantry",
+      "title": "A pantry around the world",
+      "note": "Spices, tins and staples from independent grocers.",
+      "chips": [
+        "food"
+      ],
+      "scope": "portland"
+    },
+    {
+      "slug": "feather-the-nest",
+      "title": "Feather the nest",
+      "note": "Furniture and home goods made or picked nearby.",
+      "chips": [
+        "home",
+        "kitchen"
+      ],
+      "scope": "portland"
+    },
+    {
+      "slug": "ride-on",
+      "title": "Ride on",
+      "note": "Bike shops, golf and gear for getting outside.",
+      "chips": [
+        "outdoors"
+      ],
+      "scope": "portland"
+    },
+    {
+      "slug": "rainy-day",
+      "title": "Rainy-day finds",
+      "note": "Comics, games, records and hobbies for indoor days.",
+      "chips": [
+        "books",
+        "kids",
+        "music",
+        "crafts"
+      ],
+      "scope": "portland"
+    }
+  ]
+}

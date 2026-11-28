@@ -2,10 +2,11 @@
 import Base from '../../layouts/Base.astro';
 import ShopVisual from '../../components/ShopVisual.astro';
 import ShopCard from '../../components/ShopCard.astro';
-import { shops, hoods, crumbsFor, corridorFor, url, shortAddress, photoSrc, STREETVIEW_KEY, type Shop } from '../../lib/data';
+import { shops, hoods, crumbsFor, corridorFor, walkNeighbors, url, shortAddress, photoSrc, STREETVIEW_KEY, type Shop } from '../../lib/data';
 import { CHIPS, CHIP_KEYS, chipColor } from '../../lib/chips';
 import { parseHours, formatDay, DAY_NAMES } from '../../lib/hours';
 import { OWNER_PAGE_CSS } from '../../lib/render-owner-page';
+import { channels } from '../../lib/channels';
 
 export function getStaticPaths() {
   return shops.map((s) => ({ params: { slug: s.slug }, props: { shop: s } }));
@@ -15,30 +16,42 @@ const { shop } = Astro.props;
 const chip = CHIPS[shop.chip];
 const corridor = corridorFor(shop);
 const hood = hoods.find((h) => h.slug === shop.hoodSlug);
-// Going back to the street view starts the walk at this shop, not at the start of the corridor.
-const backToWalk = corridor ? `${url.corridor(corridor)}?at=${shop.slug}` : null;
-const crumbs = crumbsFor('shop', { shop, corridor }).map((c) => (c.level === 'Corridor' && backToWalk ? { ...c, href: backToWalk } : c));
+// The walk is the neighborhood street view. Going back starts it at this shop, not at the beginning.
+// Small neighborhoods without their own page have no walk, so "back" goes to Portland.
+const walk = hood?.hasPage ? walkNeighbors(shop) : null;
+const backToWalk = walk ? `${url.hood(shop.hoodSlug)}?at=${shop.slug}#walk` : null;
+const crumbs = crumbsFor('shop', { shop }).map((c) => (c.level === 'Neighborhood' && backToWalk ? { ...c, href: backToWalk } : c));
 const back = backToWalk
-  ? { href: backToWalk, label: `Back to walking ${corridor!.short}` }
-  : { href: url.hood(shop.hoodSlug), label: `Back to ${hood?.hasPage ? hood.name : 'Portland'}` };
+  ? { href: backToWalk, label: `Back to walking ${hood!.name}` }
+  : { href: url.city(), label: 'Back to Portland' };
 const week = parseHours(shop.openingHours);
 const s = shop.sample;
 
 const km = (a: Shop, b: Shop) => Math.hypot((a.lon - b.lon) * Math.cos((a.lat * Math.PI) / 180), a.lat - b.lat) * 111;
 const others = shops.filter((o) => o !== shop);
 const alike = others.filter((o) => o.chip === shop.chip).sort((a, b) => km(shop, a) - km(shop, b)).slice(0, 3);
-let prev: Shop | undefined, next: Shop | undefined;
-if (corridor) { const i = corridor.shops.indexOf(shop); prev = corridor.shops[i - 1]; next = corridor.shops[i + 1]; }
-const nearby = corridor ? [prev, next].filter(Boolean) as Shop[] : others.filter((o) => !alike.includes(o)).sort((a, b) => km(shop, a) - km(shop, b)).slice(0, 2);
+const prev = walk?.prev, next = walk?.next;
+// "Next door": the shops either side in the walk when they're on the same street, else the closest shops.
+const sameStreet = [prev, next].filter((o): o is Shop => !!o && !!shop.street && o.street === shop.street);
+const nearby = sameStreet.length ? sameStreet : others.filter((o) => !alike.includes(o)).sort((a, b) => km(shop, a) - km(shop, b)).slice(0, 2);
+const streetShort = shortAddress(shop)?.replace(/^\d+\s+/, '') ?? null;
 
+const touchLinks = channels({ website: shop.website, social: shop.social });
 const chipsForClient = Object.fromEntries(CHIP_KEYS.map((k) => [k, { label: CHIPS[k].label, color: chipColor(k) }]));
 const tel = shop.phone ? `tel:${shop.phone.replace(/[^\d+]/g, '')}` : null;
 const directions = `https://www.openstreetmap.org/directions?to=${shop.lat}%2C${shop.lon}`;
 const daysAgo = (d: number) => (d <= 1 ? 'today' : d < 7 ? `${d} days ago` : d < 30 ? `${Math.round(d / 7)} week${Math.round(d / 7) > 1 ? 's' : ''} ago` : `${Math.round(d / 30)} month${Math.round(d / 30) > 1 ? 's' : ''} ago`);
 ---
-<Base title={shop.name} crumbs={crumbs} description={s?.tagline ?? `${shop.name}, ${shop.neighborhood}, Portland.`}>
+<Base title={shop.name} crumbs={crumbs} description={s?.tagline ?? `${shop.name}, ${shop.neighborhood}, Portland.`} ownerEditUrl={`${url.shop(shop)}build/`}>
   <article class="shop" data-claimed={shop.claimed ? '1' : '0'}>
-    <a class="back-link" href={back.href}>← {back.label}</a>
+    <div class="top-row">
+      <a class="back-link" href={back.href}>← {back.label}</a>
+      {/* Prototype: anyone can act as the owner. In the real service this shows only to signed-in owners and editors. */}
+      <span class="owner-links">
+        <a class="status-link" href={`${url.shop(shop)}status/`}>Closing or moving?</a>
+        <a class="edit-btn" href={`${url.shop(shop)}build/`} data-edit-btn data-slug={shop.slug}>{shop.claimed ? 'Edit this page' : 'Claim & edit this page'}</a>
+      </span>
+    </div>
 
     {/* Filled in the browser when this shop's page was built and published in the storefront builder. */}
     <div class="owner-published" data-owner-page data-slug={shop.slug} data-chips={JSON.stringify(chipsForClient)} hidden>
@@ -46,7 +59,22 @@ const daysAgo = (d: number) => (d <= 1 ? 'today' : d < 7 ? `${d} days ago` : d <
       <div data-owner-content></div>
     </div>
 
+    {/* Closure status from admin activity (decision 0011): reported, closed or "call ahead", with a way for
+        any shopper to say a closure is wrong. Filled in the browser from the admin demo's saved state. */}
+    <div class="closure" data-closure data-slug={shop.slug} data-shop={JSON.stringify({ slug: shop.slug, name: shop.name, chip: shop.chip, chipLabel: chip.label, hood: shop.neighborhood, hoodSlug: shop.hoodSlug, lat: shop.lat, lon: shop.lon, url: url.shop(shop) })} hidden>
+      <p class="closure-msg" data-closure-msg></p>
+      <div data-closure-counter hidden>
+        <button type="button" class="btn" data-closure-open>Is this wrong?</button>
+        <form class="closure-form" data-closure-form hidden>
+          <label for="closure-note">What did you see? An admin will check.</label>
+          <textarea id="closure-note" rows="2" maxlength="300" required placeholder="e.g. I bought something here last week."></textarea>
+          <div class="btn-row"><button class="btn btn-primary">Send</button><button type="button" class="btn" data-closure-cancel>Cancel</button></div>
+        </form>
+      </div>
+    </div>
+
     <div data-static>
+    {/* 1. The shop: photo, name, status and actions. */}
     <div class="hero">
       <div class:list={['facade', { 'with-photo': shop.photos.length > 0 || Boolean(STREETVIEW_KEY) }]}><ShopVisual shop={shop} credit eager size="hero" /></div>
       <div class="hero-text">
@@ -63,42 +91,18 @@ const daysAgo = (d: number) => (d <= 1 ? 'today' : d < 7 ? `${d} days ago` : d <
           {tel && <a class="btn btn-primary" href={tel}>Call</a>}
           <a class="btn" href={directions} target="_blank" rel="noopener">Directions</a>
           {shop.website && <a class="btn" href={shop.website} target="_blank" rel="noopener">Website</a>}
-          <a class="btn" href="#follow">Follow</a>
         </div>
         {tel && <p class="call-tip muted">Calling to ask? Try: <em>"Hi, do you carry anything like…?"</em></p>}
       </div>
     </div>
 
-    {shop.photos.length > 1 && (
-      <div class="gallery" aria-label="More photos">
-        {shop.photos.slice(1).map((p) => (
-          <figure>
-            <img src={photoSrc(p)} alt={`${shop.name}`} loading="lazy" width={p.width} height={p.height} />
-            <figcaption><a href={p.sourceUrl} target="_blank" rel="noopener">{p.author}</a>, {p.license}, via Wikimedia Commons</figcaption>
-          </figure>
-        ))}
-      </div>
-    )}
-
+    {/* 2. What they carry: featured items and lists, or what an unclaimed shop likely carries. */}
     {s ? (
       <>
-        <section class="story">
-          <div>
-            <h2>Who we are</h2>
-            {s.story.map((p) => <p>{p}</p>)}
-            <blockquote>“{s.ownerLine}”<span class="muted"> · the owner</span></blockquote>
-          </div>
-          <div class="interior card" aria-label="Interior photos would go here">
-            <div class="ph" style={`--c:${chipColor(shop.chip)}`}><span>Interior photos</span></div>
-            <div class="ph" style={`--c:${chipColor(shop.chip)}`}><span>Owner photo</span></div>
-            <p class="muted small">Owners add 3 to 6 interior photos and an owner photo in the storefront builder.</p>
-          </div>
-        </section>
-
         <section>
           <div class="section-head">
-            <h2>Hometown Shelf</h2>
-            <p class="muted small">What's on the shelves lately. A snapshot, not live stock: call to check.</p>
+            <h2>Featured items</h2>
+            <p class="muted small">A sample of what's on the shelves lately. Not live stock: call to check.</p>
           </div>
           <div class="shelf">
             {s.shelf.map((item) => (
@@ -107,7 +111,7 @@ const daysAgo = (d: number) => (d <= 1 ? 'today' : d < 7 ? `${d} days ago` : d <
                 <figcaption>
                   <strong>{item.title}</strong>
                   <span class="muted">{item.caption}</span>
-                  <span class="small muted">{item.price && <>{item.price} · </>}Added {daysAgo(item.addedDaysAgo)}</span>
+                  <span class="small muted">Added {daysAgo(item.addedDaysAgo)}</span>
                 </figcaption>
               </figure>
             ))}
@@ -118,6 +122,13 @@ const daysAgo = (d: number) => (d <= 1 ? 'today' : d < 7 ? `${d} days ago` : d <
           <div><h3>Known for</h3><ul class="pills">{s.knownFor.map((k) => <li>{k}</li>)}</ul></div>
           <div><h3>You might not expect us to have</h3><ul class="pills alt">{s.unexpected.map((k) => <li>{k}</li>)}</ul></div>
         </section>
+        {s.moreItems && s.moreItems.length > 0 && (
+          <details class="more-carry">
+            <summary>See {s.moreItems.length} more things they carry</summary>
+            <ul>{s.moreItems.map((m) => <li>{m}</li>)}</ul>
+            <p class="muted small">From the owner (sample content). Not a stock list: call to check before you go.</p>
+          </details>
+        )}
       </>
     ) : (
       <section class="stub">
@@ -128,13 +139,14 @@ const daysAgo = (d: number) => (d <= 1 ? 'today' : d < 7 ? `${d} days ago` : d <
         </div>
         <aside class="claim card">
           <h3>Is this your shop?</h3>
-          <p>Claim this page to add photos, your story and a Hometown Shelf. It's free, and it works as your website or link-in-bio.</p>
+          <p>Claim this page to add photos, your story and featured items. It's free, and it works as your website or link-in-bio.</p>
           <p class="muted small">Verify with any one of: a postcard code mailed to the shop, a call or text to the shop's number, an email at your website's domain, a vouch from your business association, or a visit from a neighborhood steward.</p>
           <a class="btn btn-primary" href={`${url.shop(shop)}build/`}>Claim this shop</a>
         </aside>
       </section>
     )}
 
+    {/* 3. How to visit and hours. */}
     <section class="visit">
       <div>
         <h2>How to visit</h2>
@@ -146,7 +158,8 @@ const daysAgo = (d: number) => (d <= 1 ? 'today' : d < 7 ? `${d} days ago` : d <
           {s?.visit.access && <><dt>Access</dt><dd>{s.visit.access}</dd></>}
           {s?.visit.calls && <><dt>Calls about stock</dt><dd>{s.visit.calls}</dd></>}
         </dl>
-        {backToWalk && <p><a href={backToWalk}>See it on the {corridor!.short} street view →</a></p>}
+        {backToWalk && <p><a href={backToWalk}>See it on the {hood!.name} street view →</a></p>}
+        {corridor && <p data-c-hide={`street.${corridor.slug}`}><a href={`${url.corridor(corridor)}?at=${shop.slug}`}>Part of the featured street <span data-c={`street.${corridor.slug}.name`}>{corridor.name}</span> →</a></p>}
       </div>
       <div>
         <h2>Hours</h2>
@@ -159,30 +172,47 @@ const daysAgo = (d: number) => (d <= 1 ? 'today' : d < 7 ? `${d} days ago` : d <
         ) : <p class="muted">Hours not listed yet. Call ahead.</p>}
       </div>
     </section>
+
+    {/* 4. More about the shop: extra photos and its story. */}
+    {shop.photos.length > 1 && (
+      <div class="gallery" aria-label="More photos">
+        {shop.photos.slice(1).map((p) => (
+          <figure>
+            <img src={photoSrc(p)} alt={`${shop.name}`} loading="lazy" width={p.width} height={p.height} />
+            <figcaption><a href={p.sourceUrl} target="_blank" rel="noopener">{p.author}</a>, {p.license}, via Wikimedia Commons</figcaption>
+          </figure>
+        ))}
+      </div>
+    )}
+
+    {s && (
+        <section class="story">
+          <div>
+            <h2>Who we are</h2>
+            {s.story.map((p) => <p>{p}</p>)}
+            <blockquote>“{s.ownerLine}”<span class="muted"> · the owner</span></blockquote>
+          </div>
+          <div class="interior card" aria-label="Interior photos would go here">
+            <div class="ph" style={`--c:${chipColor(shop.chip)}`}><span>Interior photos</span></div>
+            <div class="ph" style={`--c:${chipColor(shop.chip)}`}><span>Owner photo</span></div>
+            <p class="muted small">Owners add 3 to 6 interior photos and an owner photo in the storefront builder.</p>
+          </div>
+        </section>
+    )}
+
     </div>
 
-    {nearby.length > 0 && (
-      <section>
-        <h2>{corridor ? `Next door on ${corridor.short}` : 'Nearby'}</h2>
-        <div class="grid">{nearby.map((o) => <ShopCard shop={o} showHood />)}</div>
+    {/* 5. Staying in touch, corrections and the record of admin actions. */}
+    {/* Stay in touch: the shop's own channels. Window Walk doesn't run per-shop follow lists. */}
+    {touchLinks.length > 0 && (
+      <section class="touch card" data-static-touch>
+        <h2>Stay in touch with {shop.name}</h2>
+        <p class="muted small">Hear about new arrivals and events where the shop posts them.</p>
+        <ul class="touch-links">
+          {touchLinks.map((c) => <li><a class={`touch-${c.kind}`} href={c.url} target="_blank" rel="noopener">{c.label}{c.handle && <span class="muted"> {c.handle}</span>} ↗</a></li>)}
+        </ul>
       </section>
     )}
-    {alike.length > 0 && (
-      <section>
-        <h2>More {chip.label.toLowerCase()} shops nearby</h2>
-        <div class="grid">{alike.map((o) => <ShopCard shop={o} showHood />)}</div>
-      </section>
-    )}
-
-    <section id="follow" class="follow card">
-      <h2>Follow {shop.name}</h2>
-      <p class="muted">Get the owner's updates and new Hometown Shelf items by email. No account, and the shop never sees your address unless you join their own list.</p>
-      <form class="follow-form" data-fake="In the real service, you'd get a confirmation email. Nothing is sent from this prototype.">
-        <label class="sr" for="f-email">Email</label>
-        <input id="f-email" type="email" placeholder="you@example.com" required />
-        <button class="btn btn-primary">Follow</button>
-      </form>
-    </section>
 
     <details class="report">
       <summary>Something wrong on this page?</summary>
@@ -197,20 +227,13 @@ const daysAgo = (d: number) => (d <= 1 ? 'today' : d < 7 ? `${d} days ago` : d <
       </form>
     </details>
 
-    {/* Walk bar: stays at the bottom of the screen while reading, so the way back to the street is always in reach. */}
-    <nav class="walkbar" aria-label={corridor ? `Walking ${corridor.short}` : 'Back'}>
-      <a class="wb-back" href={back.href}>
-        <span aria-hidden="true">←</span>
-        <span>{backToWalk ? <>Back to <strong>{corridor!.short}</strong></> : back.label}</span>
-      </a>
-      {corridor && (
-        <span class="wb-steps">
-          {prev ? <a class="wb-step" href={url.shop(prev)} aria-label={`Previous shop: ${prev.name}`} title={prev.name}>‹<span class="wb-name">{prev.name}</span></a> : <span class="wb-step disabled" aria-hidden="true">‹</span>}
-          <span class="wb-pos">{corridor.shops.indexOf(shop) + 1}/{corridor.shops.length}</span>
-          {next ? <a class="wb-step" href={url.shop(next)} aria-label={`Next shop: ${next.name}`} title={next.name}><span class="wb-name">{next.name}</span>›</a> : <span class="wb-step disabled" aria-hidden="true">›</span>}
-        </span>
-      )}
-    </nav>
+    {/* Owner's view of admin actions on this shop (concept: owners see their own history). Filled from the admin prototype's log. */}
+    <section class="admin-history card" data-admin-history data-slug={shop.slug} hidden>
+      <h2>Admin actions on this shop</h2>
+      <p class="muted small">Visible to the shop's owner. Every action, with who took it and why; shoppers who reported problems stay anonymous.</p>
+      <ol data-admin-history-list></ol>
+    </section>
+
 
     {shop.claimed && <p class="muted small owner-edit">Is this your shop? <a href={`${url.shop(shop)}build/`}>Edit it in the storefront builder</a>.</p>}
 
@@ -219,6 +242,36 @@ const daysAgo = (d: number) => (d <= 1 ? 'today' : d < 7 ? `${d} days ago` : d <
       Shop facts from <a href={shop.osmUrl} target="_blank" rel="noopener">OpenStreetMap</a>{shop.website && ' and the shop\'s website'}.
       {shop.photos.length > 0 && <> Photos from Wikimedia Commons under open licenses; see <a href="/credits/">photo credits</a>.</>}
     </p>
+
+    {/* 6. Other shops: next door on the street, and more like this nearby. */}
+    {nearby.length > 0 && (
+      <section>
+        <h2>{sameStreet.length && streetShort ? `Next door on ${streetShort}` : 'Nearby'}</h2>
+        <div class="grid">{nearby.map((o) => <ShopCard shop={o} showHood />)}</div>
+      </section>
+    )}
+    {alike.length > 0 && (
+      <section>
+        <h2>More {chip.label.toLowerCase()} shops nearby</h2>
+        <div class="grid">{alike.map((o) => <ShopCard shop={o} showHood />)}</div>
+      </section>
+    )}
+
+    {/* Walk bar: stays at the bottom of the screen while reading, so the way back to the street is always in reach. */}
+    <nav class="walkbar" aria-label={walk ? `Walking ${hood!.name}` : 'Back'}>
+      <a class="wb-back" href={back.href}>
+        <span aria-hidden="true">←</span>
+        <span>{backToWalk ? <>Back to <strong>{hood!.name}</strong></> : back.label}</span>
+      </a>
+      {walk && walk.index >= 0 && (
+        <span class="wb-steps">
+          {prev ? <a class="wb-step" href={url.shop(prev)} aria-label={`Previous shop: ${prev.name}`} title={prev.name}>‹<span class="wb-name">{prev.name}</span></a> : <span class="wb-step disabled" aria-hidden="true">‹</span>}
+          <span class="wb-pos">{walk.index + 1}/{walk.order.length}</span>
+          {next ? <a class="wb-step" href={url.shop(next)} aria-label={`Next shop: ${next.name}`} title={next.name}><span class="wb-name">{next.name}</span>›</a> : <span class="wb-step disabled" aria-hidden="true">›</span>}
+        </span>
+      )}
+    </nav>
+
   </article>
 </Base>
 
@@ -227,6 +280,29 @@ const daysAgo = (d: number) => (d <= 1 ? 'today' : d < 7 ? `${d} days ago` : d <
 <script>
   import { loadDraft, photoUrl } from '../../lib/builder-store';
   import { renderOwnerPage, type Photos } from '../../lib/render-owner-page';
+
+  // Admin history and closed status, from the admin prototype (this browser).
+  {
+    const box = document.querySelector<HTMLElement>('[data-admin-history]');
+    let st: any = null;
+    try { st = JSON.parse(localStorage.getItem('ww:admin') || 'null'); } catch {}
+    if (box && st?.log) {
+      const slug = box.dataset.slug!;
+      const esc = (x: string) => String(x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+      const mine = st.log.filter((e: any) => e.target === slug && ['action', 'requested', 'approved'].includes(e.kind)).reverse();
+      if (mine.length) {
+        box.querySelector('[data-admin-history-list]')!.innerHTML = mine.map((e: any) =>
+          `<li><strong>${esc(e.action)}</strong> → ${esc(e.after)}<br><span class="muted small">${new Date(e.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} · ${esc(e.actorName)} (${esc(e.role)}, ${esc(e.region)}) · "${esc(e.reason)}"</span></li>`).join('');
+        box.hidden = false;
+      }
+      if (st.closed?.includes(slug)) {
+        const banner = document.createElement('p');
+        banner.className = 'closed-banner';
+        banner.textContent = 'Marked permanently closed by two admins after shopper reports. If this is wrong, the owner can respond and it goes back to review.';
+        document.querySelector('.shop')?.prepend(banner);
+      }
+    }
+  }
 
   // If this browser built and published this shop's page, show that instead of the public listing.
   const wrap = document.querySelector<HTMLElement>('[data-owner-page]');
@@ -243,6 +319,8 @@ const daysAgo = (d: number) => (d <= 1 ? 'today' : d < 7 ? `${d} days ago` : d <
         wrap.hidden = false;
         document.querySelector<HTMLElement>('[data-static]')!.hidden = true;
         document.querySelector<HTMLElement>('.owner-edit')?.setAttribute('hidden', '');
+        document.querySelector<HTMLElement>('[data-static-touch]')?.setAttribute('hidden', '');
+        const eb = document.querySelector<HTMLElement>('[data-edit-btn]'); if (eb) eb.textContent = 'Edit this page';
         document.dispatchEvent(new CustomEvent('ww:rendered')); // open-now badge
       })();
     }
@@ -250,8 +328,21 @@ const daysAgo = (d: number) => (d <= 1 ? 'today' : d < 7 ? `${d} days ago` : d <
 </script>
 
 <style>
+  .more-carry { border: 1px solid var(--line); border-radius: var(--radius); padding: .7rem 1rem; background: var(--surface); margin-top: 1rem; }
+  .more-carry summary { cursor: pointer; font-weight: 600; }
+  .more-carry ul { columns: 14rem auto; column-gap: 1.5rem; margin: .7rem 0 .4rem; padding-left: 1.1rem; }
+  .more-carry li { break-inside: avoid; margin-bottom: .2rem; }
+  .admin-history { padding: 1.1rem; margin-top: 2rem; }
+  .admin-history h2 { margin-top: 0; font-size: 1.2rem; }
+  .admin-history ol { margin: .4rem 0 0; padding-left: 1.2rem; display: grid; gap: .5rem; }
+  .closed-banner { background: color-mix(in srgb, var(--closed) 18%, var(--surface)); border-left: 4px solid var(--closed); padding: .7rem .9rem; border-radius: 10px; font-weight: 600; margin: 0 0 1rem; }
   .owner-banner { background: var(--lit); color: #3b2f12; padding: .6rem .9rem; border-radius: 12px; font-size: .9rem; margin: 0 0 1.2rem; }
   .owner-banner a { font-weight: 700; }
+  .top-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; margin: -.6rem 0 .4rem; }
+  .top-row .back-link { margin: 0; }
+  .edit-btn { display: inline-flex; align-items: center; gap: .35rem; min-height: 40px; padding: .3rem .95rem; border-radius: 999px; border: 1.5px solid var(--accent); color: var(--accent); font-weight: 600; font-size: .9rem; text-decoration: none; }
+  .edit-btn::before { content: '✎'; }
+  .edit-btn:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
   .back-link { display: inline-flex; align-items: center; min-height: 44px; margin: -.6rem 0 .4rem; font-weight: 600; text-decoration: none; color: var(--accent); }
   .back-link:hover { text-decoration: underline; }
   .walkbar { position: sticky; bottom: calc(.75rem + env(safe-area-inset-bottom, 0px)); z-index: 10; margin-top: 2rem; display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .35rem; border-radius: 999px; background: var(--ink); color: var(--bg); box-shadow: 0 6px 24px #0005; }
@@ -301,10 +392,11 @@ const daysAgo = (d: number) => (d <= 1 ? 'today' : d < 7 ? `${d} days ago` : d <
   dt { font-weight: 700; } dd { margin: 0; }
   .hours { border-collapse: collapse; }
   .hours th { text-align: left; font-weight: 600; padding: .2rem 1.2rem .2rem 0; }
-  .follow { padding: 1.2rem; margin-top: 2.5rem; }
-  .follow h2 { margin-top: 0; }
-  .follow-form { display: flex; flex-wrap: wrap; gap: .5rem; }
-  .follow-form input { flex: 1 1 14rem; min-height: 44px; padding: .5rem .8rem; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; }
+  .touch { padding: 1.2rem; margin-top: 2.5rem; }
+  .touch h2 { margin-top: 0; font-size: 1.25rem; }
+  .touch-links { list-style: none; padding: 0; margin: .5rem 0 0; display: flex; flex-wrap: wrap; gap: .5rem; }
+  .touch-links a { display: inline-flex; align-items: center; gap: .3rem; min-height: 44px; padding: .4rem 1rem; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); text-decoration: none; font-weight: 600; }
+  .touch-links a:hover { border-color: var(--accent); }
   .report { margin-top: 1.5rem; }
   .report summary { cursor: pointer; color: var(--ink-2); }
   .report fieldset { border: 0; padding: .6rem 0; margin: 0; display: grid; gap: .3rem; }
@@ -312,3 +404,76 @@ const daysAgo = (d: number) => (d <= 1 ? 'today' : d < 7 ? `${d} days ago` : d <
   .sources { margin-top: 2rem; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 </style>
+
+<script>
+  import { statusOf } from '../../lib/shop-status';
+  import { shopperCounter } from '../../lib/admin';
+  const box = document.querySelector<HTMLElement>('[data-closure]');
+  if (box) {
+    const slug = box.dataset.slug!;
+    const msg = box.querySelector<HTMLElement>('[data-closure-msg]')!;
+    const counterBox = box.querySelector<HTMLElement>('[data-closure-counter]')!;
+    const form = box.querySelector<HTMLFormElement>('[data-closure-form]')!;
+    const day = (iso?: string) => (iso ? new Date(iso).toLocaleDateString('en-US', { month: 'long', day: 'numeric' }) : 'in a week');
+    const esc = (x: string) => x.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+    const date = (d?: string | null) => (d ? new Date(`${d}T12:00:00`).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) : '');
+    const show = () => {
+      const st = statusOf(slug);
+      box.hidden = !st;
+      box.className = `closure ${st ? `cl-${st.status}` : ''}`;
+      document.querySelectorAll<HTMLElement>('.hero .open-status').forEach((o) => o.classList.toggle('status-suppressed', !!st?.closedNow));
+      if (!st) return;
+      const o = st.owner;
+      const note = o?.note ? ` <span class="owner-note">“${esc(o.note)}”</span>` : '';
+      msg.innerHTML = st.status === 'merged'
+        ? `<strong>This was a duplicate listing.</strong> <a href="/shop/${encodeURIComponent(st.mergedInto!)}/">Go to the shop's page →</a>`
+        : st.status === 'hidden' || st.status === 'not-fit'
+        ? `<strong>This listing has been removed${st.status === 'not-fit' ? ': it doesn\'t fit what Window Walk lists' : ''}.</strong> It stays reachable here until the site is rebuilt.`
+        : st.status === 'temp-closed'
+        ? `<strong>Temporarily closed${o?.until ? ` until ${date(o.until)}` : ''}.</strong>${note}`
+        : st.status === 'closing'
+        ? `<strong>Closing for good after ${date(o!.lastDay)}.</strong>${note}${o?.next ? ` <span class="owner-next">Find them next: ${esc(o.next)}</span>` : ''}`
+        : st.status === 'owner-closed'
+        ? `<strong>Closed for good.</strong>${note}${o?.next ? ` <span class="owner-next">Find them next: ${esc(o.next)}</span>` : ''}`
+        : st.status === 'moved'
+        ? `<strong>Moved to ${esc(o!.movedTo ?? 'a new address')}.</strong>${note}`
+        : st.status === 'reported'
+        ? `<strong>Reported permanently closed.</strong> An admin is checking. Unless the owner or a shopper says otherwise, it will be marked closed on ${day(st.effectiveAt)}.`
+        : st.status === 'closed'
+        ? `<strong>Permanently closed.</strong> Admins marked it closed after no one said otherwise.`
+        : `<strong>Call ahead to confirm hours and availability.</strong> It was reported closed, but someone says it's still open. An admin is checking.`;
+      // Shoppers can push back on an admin closure; an owner's own status is the owner's call.
+      counterBox.hidden = !(st.status === 'reported' || st.status === 'closed');
+    };
+    const openBtn = box.querySelector<HTMLButtonElement>('[data-closure-open]')!;
+    openBtn.addEventListener('click', () => { form.hidden = false; openBtn.hidden = true; form.querySelector('textarea')!.focus(); });
+    box.querySelector('[data-closure-cancel]')!.addEventListener('click', () => { form.hidden = true; openBtn.hidden = false; });
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await shopperCounter(slug, form.querySelector('textarea')!.value.trim(), [JSON.parse(box.dataset.shop!)]);
+      form.hidden = true;
+      show();
+      document.dispatchEvent(new CustomEvent('ww:rendered'));
+      const t = document.querySelector<HTMLElement>('.toast');
+      if (t) { t.textContent = 'Thanks. An admin will check, and the page now says to call ahead.'; t.hidden = false; setTimeout(() => (t.hidden = true), 4200); }
+    });
+    show();
+  }
+</script>
+
+<style>
+  .closure { margin: .6rem 0 1rem; padding: .8rem 1rem; border-radius: 12px; border-left: 5px solid var(--closed); background: color-mix(in srgb, var(--closed) 13%, var(--surface)); display: grid; gap: .5rem; }
+  .closure.cl-uncertain, .closure.cl-temp-closed { border-left-color: #8a6d1f; background: color-mix(in srgb, #c9a33a 16%, var(--surface)); }
+  .closure.cl-merged, .closure.cl-hidden, .closure.cl-not-fit { border-left-color: var(--ink-2); background: var(--surface-2); }
+  .closure.cl-moved { border-left-color: #2e6b8a; background: color-mix(in srgb, #2e6b8a 14%, var(--surface)); }
+  .owner-note { font-style: italic; }
+  .owner-next { display: block; margin-top: .3rem; font-weight: 600; }
+  .owner-links { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .4rem .9rem; }
+  .status-link { font-size: .9rem; color: var(--ink-2); }
+  .closure[hidden] { display: none; }
+  .closure-msg { margin: 0; }
+  .closure-form { display: grid; gap: .4rem; margin-top: .4rem; }
+  .closure-form label { font-weight: 600; font-size: .9rem; }
+  .closure-form textarea { font: inherit; padding: .5rem .7rem; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+</style>
+

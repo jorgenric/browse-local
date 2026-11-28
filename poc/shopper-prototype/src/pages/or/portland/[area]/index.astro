@@ -1,0 +1,106 @@
+---
+// An area (shown as a "section"): the level between city and neighborhood (decision 0009), one of Portland's district coalitions
+// under a plain name. Same shape as a neighborhood page; its street view picks a neighborhood, then a street.
+// Every neighborhood gets the same card, listing its shops.
+import Base from '../../../../layouts/Base.astro';
+import HoodCard from '../../../../components/HoodCard.astro';
+import StreetCard from '../../../../components/StreetCard.astro';
+import Slots from '../../../../components/Slots.astro';
+import MiniMap from '../../../../components/MiniMap.astro';
+import Storefront from '../../../../components/Storefront.astro';
+import FindShops from '../../../../components/FindShops.astro';
+import WalkStreet from '../../../../components/WalkStreet.astro';
+import { areas, crumbsFor, url, hoodBySlug, type Area } from '../../../../lib/data';
+
+export function getStaticPaths() {
+  return areas.map((a) => ({ params: { area: a.slug }, props: { area: a } }));
+}
+interface Props { area: Area }
+const { area } = Astro.props;
+const withPages = area.hoods.filter((h) => h.hasPage);
+const claimed = area.shops.filter((s) => s.claimed).length;
+---
+<Base title={area.name} crumbs={crumbsFor('area', { area })} description={`Independent shops in ${area.name}, Portland.`}>
+  <div class="intro">
+    <p class="eyebrow">Section · Portland</p>
+    <h1>{area.name}</h1>
+    <p class="lede">
+      {area.shops.length} independent shops in {area.hoods.length} neighborhoods{withPages.length > 0 && <>, most in {withPages.slice(0, 2).map((h) => h.name).join(' and ')}</>}.
+      {claimed > 0 ? ` ${claimed} ${claimed === 1 ? 'owner has' : 'owners have'} built a page so far.` : ' No owners have claimed their pages yet.'}
+    </p>
+    <nav class="btn-row" aria-label="On this page">
+      <a class="btn" href="#highlights">Highlights</a>
+      <a class="btn btn-primary" href="#walk">Walk {area.name}</a>
+      <a class="btn" href="#hoods">Neighborhoods</a>
+      {area.corridors.length > 0 && <a class="btn" href="#streets">Featured streets</a>}
+      <a class="btn" href="#map">Map</a>
+      <a class="btn" href="#follow">Follow</a>
+    </nav>
+  </div>
+
+  <Slots shops={area.shops} regionName={area.name} scopeHoods={area.hoods.map((h) => h.slug)} />
+
+  <FindShops shops={area.shops} regionName={area.name} scope={`a:${area.slug}`} showHood>
+    <div slot="walk">
+      <h3 class="walk-h">Walk {area.name}</h3>
+      <p class="muted small">Neighborhood by neighborhood, then street by street in house-number order. Pick a neighborhood or a street from the green sign, or walk them all.</p>
+      <WalkStreet groups={area.walk} title={`Walk ${area.name}`} allLabel={`All ${area.name}`} />
+    </div>
+  </FindShops>
+
+  <section id="hoods">
+    <h2>Neighborhoods in {area.name}</h2>
+    <div class="dest">
+      {area.hoods.filter((h) => h.shops.length).map((h) => <HoodCard hood={h} />)}
+    </div>
+  </section>
+
+  {area.corridors.length > 0 && (
+    <section id="streets">
+      <h2>Featured streets in {area.name}</h2>
+      <div class="dest">
+        {area.corridors.map((c) => <StreetCard corridor={c} />)}
+      </div>
+    </section>
+  )}
+
+  <section id="map">
+    <h2>{area.name} Map</h2>
+    <p class="muted small">The official boundaries of {area.name}'s neighborhoods, with each shop as a dot. Neighborhoods with their own pages are links.</p>
+    <div class="where-map">
+      <MiniMap frame={area.hoods} shops={area.shops} corridors={area.corridors} label={`Map of ${area.name}'s neighborhoods and shops`} />
+    </div>
+    <p class="muted small">{area.name} follows the City of Portland's {area.official} district coalition, which groups these neighborhoods.</p>
+  </section>
+
+  <section class="follow card" id="follow">
+    <h2>Follow {area.name}</h2>
+    <p class="muted">A monthly email of new shops, owner updates and events across {area.name}. No account needed.</p>
+    <form data-fake="In the real service, you'd get a confirmation email. Nothing is sent from this prototype." class="follow-form">
+      <label class="sr" for="follow-email">Email</label>
+      <input id="follow-email" type="email" placeholder="you@example.com" required />
+      <button class="btn btn-primary">Follow</button>
+    </form>
+  </section>
+</Base>
+
+<style>
+  .intro .lede { max-width: 46rem; }
+  .small { font-size: .9rem; }
+  section[id] { scroll-margin-top: 1rem; }
+  .walk-h { margin: .4rem 0 .2rem; font-size: 1.25rem; }
+  .dest { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+  .dest-card { text-decoration: none; display: flex; flex-direction: column; }
+  .mini-street { display: flex; align-items: flex-end; background: linear-gradient(var(--sky-top), var(--sky-bottom)); border-bottom: 10px solid #6b6b6b; overflow: hidden; height: 110px; }
+  .mini-street :global(.storefront) { flex: 0 0 auto; width: 92px; }
+  .dest-card .body { padding: .8rem 1rem 1rem; }
+  .dest-card h3 { margin: 0; }
+  .dest-card p { margin: 0; }
+  .blurb { font-size: .9rem; margin-top: .35rem !important; }
+  .where-map { max-width: 520px; }
+  .follow { padding: 1.2rem; margin-top: 2.5rem; }
+  .follow h2 { margin-top: 0; }
+  .follow-form { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .follow-form input { flex: 1 1 14rem; min-height: 44px; padding: .5rem .8rem; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+</style>

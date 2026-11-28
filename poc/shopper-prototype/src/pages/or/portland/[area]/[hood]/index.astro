@@ -1,0 +1,97 @@
+---
+import Base from '../../../../../layouts/Base.astro';
+import ShopCard from '../../../../../components/ShopCard.astro';
+import Slots from '../../../../../components/Slots.astro';
+import MiniMap from '../../../../../components/MiniMap.astro';
+import Storefront from '../../../../../components/Storefront.astro';
+import FindShops from '../../../../../components/FindShops.astro';
+import WalkStreet from '../../../../../components/WalkStreet.astro';
+import StreetCard from '../../../../../components/StreetCard.astro';
+import { hoods, crumbsFor, url, hoodBySlug, areaBySlug, type Hood } from '../../../../../lib/data';
+
+export function getStaticPaths() {
+  return hoods.filter((h) => h.hasPage).map((h) => ({ params: { area: h.areaSlug, hood: h.slug }, props: { hood: h } }));
+}
+interface Props { hood: Hood }
+const { hood } = Astro.props;
+const area = areaBySlug.get(hood.areaSlug)!;
+const claimed = hood.shops.filter((s) => s.claimed).length;
+const streets = hood.walk.filter((g) => g.street);
+const top = streets.slice(0, 3).map((g) => g.short);
+---
+<Base title={hood.name} crumbs={crumbsFor('hood', { hood })} description={`Independent shops in ${hood.name}, Portland.`}>
+  <div class="intro">
+    <div>
+      <p class="eyebrow">Neighborhood · <a href={url.area(area.slug)}>{area.name}</a> · Portland</p>
+      <h1>{hood.name}</h1>
+      <p class="lede">
+        {hood.shops.length} independent shops
+        {streets.length > 0 && <> on {streets.length === 1 ? top[0] : `${streets.length} streets, most on ${top.slice(0, 2).join(' and ')}`}</>}.
+        {claimed > 0 ? ` ${claimed} ${claimed === 1 ? 'owner has' : 'owners have'} built a page so far.` : ' No owners have claimed their pages yet.'}
+      </p>
+      <nav class="btn-row" aria-label="On this page">
+        <a class="btn" href="#highlights">Highlights</a>
+        <a class="btn btn-primary" href="#walk">Walk {hood.name}</a>
+        {hood.corridors.length > 0 && <a class="btn" href="#streets">Featured streets</a>}
+        <a class="btn" href="#map">Map</a>
+        <a class="btn" href="#follow">Follow</a>
+      </nav>
+    </div>
+  </div>
+
+  <Slots shops={hood.shops} regionName={hood.name} scopeHoods={[hood.slug]} />
+
+  <FindShops shops={hood.shops} regionName={hood.name} scope={hood.slug}>
+    <div slot="walk">
+      <h3 class="walk-h">Walk {hood.name}</h3>
+      <p class="muted small">Every shop, grouped by street in house-number order. Pick a street from the green sign, or walk them all. It's a way to meet the shops, not a map.</p>
+      <WalkStreet groups={hood.walk} title={`Walk ${hood.name}`} allLabel={`All ${hood.name}`} />
+    </div>
+  </FindShops>
+
+  {hood.corridors.length > 0 && (
+    <section id="streets">
+      <h2>Featured streets through {hood.name}</h2>
+      <p class="muted small">Stretches of street worth a stroll, chosen by owners and admins. Each has its own page, and some run on into other neighborhoods.</p>
+      <div class="corridors">
+        {hood.corridors.map((c) => <StreetCard corridor={c} />)}
+      </div>
+    </section>
+  )}
+
+  <section class="where" id="map">
+    <h2>{hood.name} Map</h2>
+    <p class="muted small">{hood.name}'s official boundary, with each shop as a dot. Neighboring neighborhoods with their own pages are links. It shows where shops cluster, not streets; the street view above is the way to browse.</p>
+    <div class="where-map">
+      <MiniMap focus={hood} shops={hood.shops} corridors={hood.corridors} label={`Map of ${hood.name} with its shops`} />
+    </div>
+  </section>
+
+  <section class="follow card" id="follow">
+    <h2>Follow {hood.name}</h2>
+    <p class="muted">A monthly email of new shops, owner updates and events here. No account needed.</p>
+    <form data-fake="In the real service, you'd get a confirmation email. Nothing is sent from this prototype." class="follow-form">
+      <label class="sr" for="follow-email">Email</label>
+      <input id="follow-email" type="email" placeholder="you@example.com" required />
+      <button class="btn btn-primary">Follow</button>
+    </form>
+  </section>
+</Base>
+
+<style>
+  .intro .lede { max-width: 46rem; }
+  .where-map { max-width: 420px; }
+  .small { font-size: .9rem; }
+  section[id] { scroll-margin-top: 1rem; }
+  .walk-h { margin: .4rem 0 .2rem; font-size: 1.25rem; }
+  .corridors { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
+  .corridor { text-decoration: none; display: flex; flex-direction: column; }
+  .mini-street { display: flex; align-items: flex-end; background: linear-gradient(var(--sky-top), var(--sky-bottom)); border-bottom: 10px solid #6b6b6b; overflow: hidden; height: 120px; }
+  .mini-street :global(.storefront) { flex: 0 0 auto; width: 100px; }
+  .corridor .body { padding: .9rem 1rem 1rem; }
+  .follow { padding: 1.2rem; margin-top: 2.5rem; }
+  .follow h2 { margin-top: 0; }
+  .follow-form { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .follow-form input { flex: 1 1 14rem; min-height: 44px; padding: .5rem .8rem; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+</style>

@@ -97,6 +97,6 @@ The public Overpass servers are often at capacity. `fetch.mjs` tries several of 
 ## Using it in prototypes
 
 - Use **core** and **review** shops for real names, categories, locations, neighborhoods, hours and phone numbers.
-- Use placeholder photos, stories and Hometown Shelf items, clearly marked as sample content.
+- Use placeholder photos, stories and featured items, clearly marked as sample content.
 - Show the attribution on any page that uses the data. The text is in the `attribution` field of each output file.
 - Keep prototypes with real shop names internal until owners have agreed, in line with the stub-page rules in [decision 0002](../../docs/decisions/0002-independence-stub-pages-and-claims.md).

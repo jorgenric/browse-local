@@ -2,8 +2,9 @@
 import { ATTRIBUTION, type Crumb } from '../lib/data';
 import Breadcrumbs from '../components/Breadcrumbs.astro';
 
-interface Props { title: string; crumbs?: Crumb[]; description?: string }
-const { title, crumbs = [], description = 'Window shopping for independent local shops.' } = Astro.props;
+interface Props { title: string; crumbs?: Crumb[]; description?: string; ownerEditUrl?: string }
+const { title, crumbs = [], description = 'Window shopping for independent local shops.', ownerEditUrl } = Astro.props;
+const isAdmin = Astro.url.pathname.startsWith('/admin');
 ---
 <!doctype html>
 <html lang="en">
@@ -35,32 +36,47 @@ const { title, crumbs = [], description = 'Window shopping for independent local
           <button class="controls-toggle" type="button" aria-expanded="false" aria-controls="proto-controls">Prototype controls</button>
         </div>
       </div>
-      <div id="proto-controls" class="wrap proto-controls" hidden>
-        <label><input type="checkbox" data-setting="stubsInSlots" /> Let unclaimed shops appear in featured slots <span class="muted">(decision 0002 says no)</span></label>
-        <label><input type="checkbox" data-setting="lightAll" /> Preview the street as if every shop had claimed its page <span class="muted">(lights all windows)</span></label>
-        <label><input type="checkbox" data-setting="illustrationsOnly" /> Show illustrations instead of photos <span class="muted">(to compare)</span></label>
-        <fieldset class="themes">
-          <legend>Appearance</legend>
-          {[['auto', 'Auto (match device)'], ['light', 'Light'], ['dark', 'Dark']].map(([value, label]) => (
-            <label class="palette"><input type="radio" name="theme" value={value} /> {label}</label>
-          ))}
-        </fieldset>
-        <fieldset class="palettes">
-          <legend>Color palette</legend>
-          {[
-            ['original', 'Original', ['#f7f2ea', '#b5532a', '#f7d58a', '#2f7d4f']],
-            ['porch', 'Porch Light', ['#FFF8EE', '#E4572E', '#F2B134', '#17736A']],
-            ['rose', 'Rose City', ['#FFF5F3', '#D6336C', '#FFC857', '#2F6F4F']],
-            ['market', 'Market Day', ['#FBF7EF', '#F26B38', '#3E8E41', '#2D7DD2']],
-            ['evergreen', 'Evergreen & Brass', ['#F6F4EE', '#1F4D3A', '#C9962B', '#E76F51']],
-          ].map(([value, label, sw]) => (
-            <label class="palette">
-              <input type="radio" name="palette" value={value as string} />
-              <span class="swatches" aria-hidden="true">{(sw as string[]).map((c) => <i style={`background:${c}`}></i>)}</span>
-              {label}
-            </label>
-          ))}
-        </fieldset>
+      {/* Prototype controls: pinned to the top of the screen while open, so options can be flipped while viewing content. */}
+      <div id="proto-controls" class="proto-controls" role="region" aria-label="Prototype controls" hidden>
+        <div class="pc-inner">
+          <div class="pc-head">
+            <strong>Prototype controls</strong>
+            {isAdmin
+              ? <a class="pc-view" href="/or/portland/">← Back to the shopper view</a>
+              : <a class="pc-view" href="/admin/" target="_blank" rel="noopener" title="Moderation queue, conflict checks, the append-only log">Admin tools ↗<span class="sr-only"> (opens in a new tab)</span></a>}
+            {ownerEditUrl && <a class="pc-view pc-owner" href={ownerEditUrl}>Edit as owner</a>}
+            <span class="muted pc-hint">Stays pinned while you scroll · Esc to close</span>
+            <button type="button" class="pc-close" data-pc-close aria-label="Close prototype controls">Close ✕</button>
+          </div>
+          <fieldset class="palettes">
+            <legend>Color palette</legend>
+            {[
+              ['original', 'Original', ['#f7f2ea', '#b5532a', '#f7d58a', '#2f7d4f']],
+              ['porch', 'Porch Light', ['#FFF8EE', '#E4572E', '#F2B134', '#17736A']],
+              ['rose', 'Rose City', ['#FFF5F3', '#D6336C', '#FFC857', '#2F6F4F']],
+              ['market', 'Market Day', ['#FBF7EF', '#F26B38', '#3E8E41', '#2D7DD2']],
+              ['evergreen', 'Evergreen & Brass', ['#F6F4EE', '#1F4D3A', '#C9962B', '#E76F51']],
+            ].map(([value, label, sw]) => (
+              <label class="palette">
+                <input type="radio" name="palette" value={value as string} />
+                <span class="swatches" aria-hidden="true">{(sw as string[]).map((c) => <i style={`background:${c}`}></i>)}</span>
+                {label}
+              </label>
+            ))}
+          </fieldset>
+          <fieldset class="themes">
+            <legend>Appearance</legend>
+            {[['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']].map(([value, label]) => (
+              <label class="palette"><input type="radio" name="theme" value={value} /> {label}</label>
+            ))}
+          </fieldset>
+          <fieldset class="pc-more">
+            <legend>Preview options</legend>
+            <label><input type="checkbox" data-setting="stubsInSlots" /> Let unclaimed shops appear in featured slots <span class="muted">(decision 0002 says no)</span></label>
+            <label><input type="checkbox" data-setting="lightAll" /> Preview the street as if every shop had claimed its page <span class="muted">(lights all windows)</span></label>
+            <label><input type="checkbox" data-setting="illustrationsOnly" /> Show illustrations instead of photos</label>
+          </fieldset>
+        </div>
       </div>
       {crumbs.length > 0 && <div class="wrap"><Breadcrumbs crumbs={crumbs} /></div>}
     </header>
@@ -77,7 +93,16 @@ const { title, crumbs = [], description = 'Window shopping for independent local
     <div class="toast" role="status" aria-live="polite" hidden></div>
 
     <script>
+      // Admin content edits saved in this browser (featured-street names, blurbs, removals…) show on every page.
+      import { applyContent } from '../lib/content';
+      import { applyStatusBadges } from '../lib/shop-status';
+      applyContent(); applyStatusBadges();
+      document.addEventListener('ww:rendered', () => { applyContent(); applyStatusBadges(); });
+    </script>
+    <script>
       import { parseHours, openStatus } from '../lib/hours';
+      import { ownerCategories } from '../lib/builder-store';
+      import { CHIPS, chipColor } from '../lib/chips';
 
       // Open-now badges, computed in the browser so they're always current.
       const badges = () => {
@@ -99,7 +124,17 @@ const { title, crumbs = [], description = 'Window shopping for independent local
       const write = (k: string, v: boolean) => { try { localStorage.setItem(`ww:${k}`, v ? '1' : '0'); } catch {} };
       const toggle = document.querySelector<HTMLButtonElement>('.controls-toggle')!;
       const panel = document.getElementById('proto-controls')!;
-      toggle.addEventListener('click', () => { panel.hidden = !panel.hidden; toggle.setAttribute('aria-expanded', String(!panel.hidden)); });
+      const setOpen = (open: boolean) => {
+        panel.hidden = !open;
+        toggle.setAttribute('aria-expanded', String(open));
+        try { sessionStorage.setItem('ww:controls-open', open ? '1' : '0'); } catch {}
+        if (!open) toggle.focus({ preventScroll: true });
+      };
+      toggle.addEventListener('click', () => setOpen(panel.hidden));
+      panel.querySelector('[data-pc-close]')!.addEventListener('click', () => setOpen(false));
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !panel.hidden) setOpen(false); });
+      // Stay open across page loads in this tab, so you can click through pages while comparing palettes.
+      try { if (sessionStorage.getItem('ww:controls-open') === '1') setOpen(true); } catch {}
       const apply = () => {
         document.documentElement.classList.toggle('light-all', read('lightAll'));
         document.documentElement.classList.toggle('illustrations-only', read('illustrationsOnly'));
@@ -121,6 +156,35 @@ const { title, crumbs = [], description = 'Window shopping for independent local
           try { localStorage.setItem('ww:palette', r.value); } catch {}
         });
       }
+
+      // Owner-chosen categories (pages published in this browser): primary category label, color and awning.
+      const ownCats = ownerCategories();
+      const applyCategories = () => {
+        for (const [slug, chips] of Object.entries(ownCats)) {
+          const primary = chips[0] as keyof typeof CHIPS;
+          if (!CHIPS[primary]) continue;
+          const color = chipColor(primary), label = CHIPS[primary].label;
+          document.querySelectorAll<HTMLElement>(`.visual[data-shop-slug="${slug}"]`).forEach((v) => v.style.setProperty('--awning', color));
+          document.querySelectorAll<HTMLElement>(`.shop-card[data-slug="${slug}"]`).forEach((card) => {
+            card.dataset.chip = primary;
+            const dot = card.querySelector<HTMLElement>('.chip-dot');
+            if (dot) { dot.style.setProperty('--c', color); if (dot.nextSibling?.nodeType === Node.TEXT_NODE) dot.nextSibling.textContent = label; }
+          });
+          document.querySelectorAll<HTMLElement>(`[data-detail][data-slug="${slug}"] .eyebrow`).forEach((e) => { e.textContent = chips.map((c) => CHIPS[c as keyof typeof CHIPS]?.label).filter(Boolean).join(' · '); e.style.color = color; });
+        }
+      };
+      applyCategories();
+      document.addEventListener('ww:rendered', applyCategories);
+
+      // Shops marked closed in the admin prototype get a badge on their cards (this browser).
+      try {
+        const closed: string[] = JSON.parse(localStorage.getItem('ww:admin') || '{}').closed ?? [];
+        const markClosed = () => closed.forEach((slug) => document.querySelectorAll(`.shop-card[data-slug="${slug}"] .status-row`).forEach((row) => {
+          if (!row.querySelector('.badge.closed-badge')) row.insertAdjacentHTML('afterbegin', '<span class="badge closed-badge">Marked closed</span>');
+        }));
+        markClosed();
+        document.addEventListener('ww:rendered', markClosed);
+      } catch {}
 
       // Light / dark / auto.
       const theme = (() => { try { return localStorage.getItem('ww:theme') || 'auto'; } catch { return 'auto'; } })();
@@ -192,8 +256,16 @@ const { title, crumbs = [], description = 'Window shopping for independent local
       /* The new palettes put the header on the page color, so the background reads as light and airy. */
       :root[data-palette] .site-header { background: var(--bg); }
       :root[data-palette] .proto-banner { background: var(--accent); color: var(--accent-ink); }
+      .admin-link { margin: .2rem 0; font-weight: 600; }
+      .pc-view { display: inline-flex; align-items: center; min-height: 36px; padding: .25rem .8rem; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-weight: 600; font-size: .85rem; text-decoration: none; }
+      .pc-view:hover { filter: brightness(1.08); }
+      .pc-owner { background: var(--surface-2); color: var(--ink); }
+      .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+      .admin-link a { color: var(--accent); }
+      .closed-badge { background: var(--closed) !important; color: #fff !important; }
       .palettes, .themes { border: 0; padding: .4rem 0 0; margin: 0; display: flex; flex-wrap: wrap; gap: .4rem; }
-      .palettes legend, .themes legend { font-weight: 700; padding: 0; margin-bottom: .3rem; width: 100%; }
+      .pc-more { border: 0; padding: .4rem 0 0; margin: 0; }
+      .palettes legend, .themes legend, .pc-more legend { font-weight: 700; padding: 0; margin-bottom: .3rem; width: 100%; }
       .palette { display: inline-flex; align-items: center; gap: .45rem; padding: .35rem .7rem; border: 1px solid var(--line); border-radius: 999px; cursor: pointer; font-size: .88rem; }
       .palette:has(input:checked) { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent); }
       .palette input { position: absolute; opacity: 0; pointer-events: none; }
@@ -228,8 +300,22 @@ const { title, crumbs = [], description = 'Window shopping for independent local
       .wordmark span { white-space: nowrap; }
       @media (max-width: 420px) { .search-link span { display: none; } .controls-toggle { font-size: .75rem !important; padding: .3rem .6rem !important; } .wordmark { font-size: 1.12rem; } }
       .controls-toggle { font: inherit; font-size: .85rem; background: transparent; color: var(--ink-2); border: 1px dashed var(--line); border-radius: 999px; padding: .35rem .8rem; cursor: pointer; }
-      .proto-controls { display: grid; gap: .5rem; padding-block: .2rem 1rem; font-size: .92rem; }
-      .proto-controls input { margin-right: .4rem; }
+      .proto-controls {
+        position: fixed; top: 0; left: 0; right: 0; z-index: 40;
+        padding-top: env(safe-area-inset-top, 0px);
+        background: color-mix(in srgb, var(--surface) 94%, transparent);
+        backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+        border-bottom: 1px solid var(--line); box-shadow: 0 8px 28px #0003;
+        max-height: 70vh; overflow-y: auto; font-size: .92rem;
+      }
+      .pc-inner { max-width: 1100px; margin: 0 auto; padding: .6rem max(16px, env(safe-area-inset-left, 0px)) .8rem; display: grid; gap: .55rem; }
+      .pc-head { display: flex; align-items: center; gap: .4rem .9rem; flex-wrap: wrap; }
+      .pc-hint { font-size: .78rem; }
+      .pc-close { margin-left: auto; font: inherit; font-weight: 600; font-size: .85rem; min-height: 38px; padding: .3rem .9rem; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+      .pc-more { display: grid; gap: .45rem; }
+      .pc-more label { display: block; }
+      .proto-controls input[type=checkbox] { margin-right: .4rem; }
+      @media (max-width: 600px) { .pc-hint { display: none; } }
 
       .site-footer { margin-top: 4rem; padding-block: 2rem; border-top: 1px solid var(--line); font-size: .8rem; color: var(--ink-2); }
 
@@ -249,6 +335,14 @@ const { title, crumbs = [], description = 'Window shopping for independent local
       .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
       .section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem 1rem; }
 
+      /* Shop status badges from admin activity (src/lib/shop-status.ts). */
+      .status-flag { display: inline-block; font-size: .7rem; font-weight: 800; letter-spacing: .03em; padding: .12rem .5rem; border-radius: 999px; margin: 0 .35rem .25rem 0; color: #fff; }
+      .sf-reported, .sf-closed, .sf-owner-closed, .sf-closing { background: var(--closed); }
+      .sf-uncertain, .sf-temp-closed { background: #8a6d1f; }
+      .sf-moved { background: #2e6b8a; }
+      .status-suppressed { display: none !important; }
+      .shop-card[data-gone] { display: none !important; }
+      .front > .status-flag { position: absolute; top: 6px; left: 6px; z-index: 2; box-shadow: 0 1px 3px #0006; }
       .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); background: var(--ink); color: var(--bg); padding: .7rem 1.1rem; border-radius: 12px; max-width: min(92vw, 30rem); font-size: .9rem; box-shadow: 0 6px 24px #0004; z-index: 20; }
 
       /* "Preview as if every shop had claimed its page" lights every window. */

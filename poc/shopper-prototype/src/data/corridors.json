@@ -1,0 +1,20 @@
+{
+  "_note": "Featured streets: optional, set by admins or owners to highlight a stretch of street. Each is a street and a house-number range, with a name and blurb. Neighborhoods are worked out from the shops on it. Neighborhood street views don't depend on this file.",
+  "corridors": [
+    {
+      "slug": "se-stark", "street": "Southeast Stark Street", "from": 7600, "to": 8399,
+      "name": "SE Stark Street", "short": "SE Stark", "district": null,
+      "blurb": "Montavilla's main street: vintage furniture, a game shop, a framer, a lumber yard and an international grocer within a few blocks."
+    },
+    {
+      "slug": "ne-sandy", "street": "Northeast Sandy Boulevard", "from": 5100, "to": 7799,
+      "name": "NE Sandy Boulevard", "short": "NE Sandy", "district": null,
+      "blurb": "The diagonal boulevard from Rose City Park into Roseway: comics, gems and fossils, resale, records and a Vietnamese market."
+    },
+    {
+      "slug": "ne-halsey", "street": "Northeast Halsey Street", "from": 10200, "to": 11999,
+      "name": "NE Halsey Street", "short": "NE Halsey", "district": "Gateway",
+      "blurb": "Gateway's shopping street: a family furniture maker, an Indian bazaar, an old-school hardware store, bikes, golf and pets."
+    }
+  ]
+}

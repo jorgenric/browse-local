@@ -1,3 +1,6 @@
+import { EMPTY_A11Y, a11yAnswered, type A11y } from './accessibility';
+import type { LinkDraft } from './channels';
+
 // Browser-only storage for the storefront builder prototype.
 // Text answers live in localStorage; photos (downscaled on the device) live in IndexedDB.
 // Nothing leaves the browser.
@@ -5,7 +8,7 @@
 export type HighlightTag = '' | 'New' | 'Staff pick' | 'Local maker' | 'Seasonal' | 'Just back in';
 export type Presence = 'storefront' | 'market' | 'studio' | 'online';
 
-export interface ShelfDraft { id: string; title: string; caption: string; tag: HighlightTag; price: '' | '$' | '$$' | '$$$'; addedAt: number }
+export interface ShelfDraft { id: string; title: string; caption: string; tag: HighlightTag; addedAt: number }
 export interface InteriorDraft { id: string; caption: string }
 
 export interface Draft {
@@ -24,6 +27,9 @@ export interface Draft {
   phone: string;
   website: string;
   instagram: string;
+  newsletter?: string;             // (older drafts) folded into links
+  facebook?: string;               // (older drafts) folded into links
+  links?: LinkDraft[];             // "Where else to find you": newsletter, social, online shops…
   // 2. Front door
   hasStorefront: boolean;
   // 3. Inside
@@ -38,18 +44,35 @@ export interface Draft {
   knownFor: string;
   unexpected: string;
   shelf: ShelfDraft[];
+  publishedPrimary?: string;       // primary category at last publish, to log changes
+  moreItems?: string;              // "More things we carry": one item per line, up to MORE_ITEMS_MAX
+  moreItemsUpdatedAt?: number | null;
   // 6. How to visit
   parking: string;
   transit: string;
   access: string;
   callsWelcome: 'yes' | 'no' | '';
+  // 7. Accessibility (see accessibility.ts). Optional so older drafts still load.
+  a11y?: A11y;
 }
 
 const key = (slug: string) => `ww:build:${slug}`;
 const PUBLISHED = 'ww:published';
 
 export function loadDraft(slug: string): Draft | null {
-  try { const raw = localStorage.getItem(key(slug)); return raw ? JSON.parse(raw) : null; } catch { return null; }
+  try {
+    const raw = localStorage.getItem(key(slug));
+    if (!raw) return null;
+    const d: Draft = JSON.parse(raw);
+    d.a11y = { ...structuredClone(EMPTY_A11Y), ...(d.a11y ?? {}) };
+    if (!d.links) {
+      d.links = [];
+      if (d.newsletter) d.links.push({ platform: 'newsletter', url: d.newsletter });
+      if (d.instagram) d.links.push({ platform: 'instagram', url: d.instagram });
+      if (d.facebook) d.links.push({ platform: 'facebook', url: d.facebook });
+    }
+    return d;
+  } catch { return null; }
 }
 
 export function saveDraft(d: Draft) {
@@ -161,10 +184,45 @@ export function completeness(d: Draft, counts: { storefront: boolean; owner: boo
     [Boolean(d.howStarted.trim() || d.comeBackFor.trim()), 10, 'Your story'],
     [d.chips.length > 0, 6, 'What kinds of things you carry'],
     [Boolean(d.knownFor.trim()), 8, 'What you are known for'],
-    [counts.shelfPhotos >= 6, 16, 'At least 6 Hometown Shelf items'],
-    [Boolean(d.parking.trim() || d.transit.trim() || d.access.trim()), 6, 'How to visit'],
+    [counts.shelfPhotos >= 6, 16, 'At least 6 featured items'],
+    [Boolean(d.parking.trim() || d.transit.trim()), 4, 'How to visit'],
+    [d.a11y ? a11yAnswered(d.a11y).done >= 6 : false, 10, 'Accessibility details'],
   ];
   const total = checks.reduce((s, [, w]) => s + w, 0);
   const got = checks.reduce((s, [ok, w]) => s + (ok ? w : 0), 0);
   return { percent: Math.round((100 * got) / total), missing: checks.filter(([ok]) => !ok).map(([, , l]) => l) };
+}
+
+// ---- "More things we carry" ---------------------------------------------------------
+export const MORE_ITEMS_MAX = 200;
+export const MORE_ITEM_MAX_LEN = 80;
+// Clean a pasted list: one item per line; a pasted spreadsheet row keeps only its first cell;
+// trims bullets and numbering, drops blanks and duplicates, caps length and count.
+export function parseMoreItems(raw: string) {
+  const seen = new Set<string>();
+  const items: string[] = [];
+  let dupes = 0, trimmed = 0, over = 0;
+  for (let line of (raw || '').split(/\r?\n/)) {
+    line = line.split('\t')[0].replace(/^\s*([-*•·]|\d+[.)])\s+/, '').replace(/^"(.*)"$/, '$1').trim();
+    if (!line) continue;
+    if (line.length > MORE_ITEM_MAX_LEN) { line = line.slice(0, MORE_ITEM_MAX_LEN).trim(); trimmed++; }
+    const key = line.toLowerCase();
+    if (seen.has(key)) { dupes++; continue; }
+    if (items.length >= MORE_ITEMS_MAX) { over++; continue; }
+    seen.add(key); items.push(line);
+  }
+  return { items, dupes, trimmed, over };
+}
+
+// Categories owners chose for pages published in this browser: slug -> chips, primary first.
+// Everything that groups or compares shops by category reads this before falling back to the map category.
+export function ownerCategories(): Record<string, string[]> {
+  const out: Record<string, string[]> = {};
+  // Admin category fixes saved in this browser (admin page, Shop fixes); an owner's own choice below wins.
+  try { const c = JSON.parse(localStorage.getItem('ww:content') || 'null'); for (const [slug, f] of Object.entries((c?.fixes ?? {}) as Record<string, { category?: string }>)) if (f.category) out[slug] = [f.category]; } catch {}
+  for (const slug of publishedSlugs()) {
+    const d = loadDraft(slug);
+    if (d?.published && d.chips?.length) out[slug] = d.chips;
+  }
+  return out;
 }

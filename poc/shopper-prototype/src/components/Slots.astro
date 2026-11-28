@@ -3,28 +3,30 @@
 // The browser picks which cards fill each slot on every visit, so the mix changes on reload.
 // Cards are cloned from the page's "all shops" grid, which every region page includes. Rules applied here:
 //   Wildcard: random, always present.
-//   Curated collection: a theme with at least three shops in this region, picked at random.
+//   Curated collection: a theme with at least three shops in this region, picked at random. Collections
+//   come from src/data/collections.json, or the admin page's edits in this browser; a neighborhood-scoped
+//   collection shows only on pages covering that neighborhood (scopeHoods).
 //   Fresh from owners: recent owner updates (claimed shops only).
 // Decision 0002 keeps unclaimed (stub) pages out of every slot; the prototype controls can relax that.
 import { url, type Shop } from '../lib/data';
 import { COLLECTIONS } from '../lib/chips';
 
-interface Props { shops: Shop[]; regionName: string }
-const { shops, regionName } = Astro.props;
+interface Props { shops: Shop[]; regionName: string; scopeHoods?: string[] }
+const { shops, regionName, scopeHoods = [] } = Astro.props;
 
-const collections = COLLECTIONS.map((c) => ({
-  ...c, members: shops.filter((s) => (c.chips as readonly string[]).includes(s.chip)).map((s) => s.slug),
-})).filter((c) => c.members.length >= 3);
-
+// Collection membership is worked out in the browser (below), so owners' chosen categories count.
 const updates = shops.filter((s) => s.sample?.update).map((s) => ({ shop: s, ...s.sample!.update! }))
   .sort((a, b) => a.daysAgo - b.daysAgo);
 
 const config = {
   shops: shops.map((s) => ({ slug: s.slug, chip: s.chip, claimed: s.claimed })),
-  collections: collections.map((c) => ({ slug: c.slug, title: c.title, note: c.note, members: c.members })),
+  collections: COLLECTIONS,
+  scopeHoods,
 };
 ---
-<section class="slots" aria-label={`Featured in ${regionName}`} data-slots={JSON.stringify(config)}>
+<section class="highlights" id="highlights" aria-labelledby="highlights-h">
+<h2 id="highlights-h">Highlights</h2>
+<div class="slots" data-slots={JSON.stringify(config)}>
   <div class="slot">
     <p class="eyebrow">Wildcard</p>
     <h3>A shop you might not know</h3>
@@ -50,26 +52,35 @@ const config = {
           </li>
         ))}
       </ul>
-    ) : <p class="muted">No owner updates in {regionName} yet. Updates appear here when owners post new Hometown Shelf items.</p>}
+    ) : <p class="muted">No owner updates in {regionName} yet. Updates appear here when owners feature new items.</p>}
   </div>
+</div>
 </section>
 
 <script>
-  type Cfg = { shops: { slug: string; chip: string; claimed: boolean }[]; collections: { slug: string; title: string; note: string; members: string[] }[] };
+  import { ownerCategories, publishedSlugs } from '../lib/builder-store';
+  import { liveCollections, type CollectionDef } from '../lib/content';
+  import { statusOf } from '../lib/shop-status';
+  type Cfg = { shops: { slug: string; chip: string; claimed: boolean }[]; collections: CollectionDef[]; scopeHoods: string[] };
   const shuffle = <T,>(a: T[]) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
   for (const section of document.querySelectorAll<HTMLElement>('[data-slots]')) {
     const cfg: Cfg = JSON.parse(section.dataset.slots!);
     const card = (slug: string) => {
-      const c = document.querySelector(`[data-filterable] [data-slug="${slug}"]`)?.cloneNode(true) as HTMLElement | undefined;
-      if (c) c.hidden = false; // the chip filter may have hidden the original
+      const c = document.querySelector(`[data-find-grid] .shop-card[data-slug="${slug}"]`)?.cloneNode(true) as HTMLElement | undefined;
+      if (c) { c.hidden = false; c.removeAttribute('data-chip-hidden'); c.removeAttribute('data-search-hidden'); c.querySelector('.why')?.remove(); } // filters may have hidden the original
       return c;
     };
 
     const render = () => {
       let stubsOk = false;
       try { stubsOk = localStorage.getItem('ww:stubsInSlots') === '1'; } catch {}
-      const eligible = new Set(cfg.shops.filter((s) => stubsOk || s.claimed).map((s) => s.slug));
+      // Pages published in this browser count as claimed; their owners' categories decide collection membership.
+      const own = ownerCategories();
+      const published = new Set(publishedSlugs());
+      // Shops closed right now (temporarily or for good) aren't featured.
+      const eligible = new Set(cfg.shops.filter((s) => (stubsOk || s.claimed || published.has(s.slug)) && !statusOf(s.slug)?.hideFromHighlights).map((s) => s.slug));
+      const chipsOf = (s: { slug: string; chip: string }) => own[s.slug] ?? [s.chip];
 
       // Wildcard: two random eligible shops.
       const wild = section.querySelector<HTMLElement>('[data-slot="wildcard"]')!;
@@ -78,7 +89,10 @@ const config = {
 
       // Curated collection: a random theme with at least three eligible members.
       const coll = section.querySelector<HTMLElement>('[data-slot="collection"]')!;
-      const options = cfg.collections.map((c) => ({ ...c, members: c.members.filter((m) => eligible.has(m)) })).filter((c) => c.members.length >= 3);
+      const options = liveCollections(cfg.collections)
+        .filter((c) => c.scope === 'portland' || cfg.scopeHoods.includes(c.scope))
+        .map((c) => ({ ...c, members: cfg.shops.filter((s) => eligible.has(s.slug) && chipsOf(s).some((ch) => c.chips.includes(ch))).map((s) => s.slug) }))
+        .filter((c) => c.members.length >= 3);
       const chosen = shuffle(options)[0];
       section.querySelector('[data-collection-title]')!.textContent = chosen ? chosen.title : 'Collections';
       section.querySelector('[data-collection-note]')!.textContent = chosen ? chosen.note : '';
@@ -94,7 +108,9 @@ const config = {
 </script>
 
 <style>
-  .slots { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); margin: 1.4rem 0; }
+  .highlights { scroll-margin-top: 1rem; margin-top: 1.6rem; }
+  .highlights h2 { margin: 0; }
+  .slots { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); margin: .7rem 0 1.4rem; }
   .slot { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem; box-shadow: var(--shadow); }
   .slot h3 { margin-bottom: .5rem; }
   .slot-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: .7rem; }

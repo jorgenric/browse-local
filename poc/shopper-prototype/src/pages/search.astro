@@ -2,22 +2,17 @@
 // "What we carry" search across the prototype's shops. See src/lib/search.ts for how matching works.
 import Base from '../layouts/Base.astro';
 import ShopCard from '../components/ShopCard.astro';
-import { shops, hoods, corridors, corridorFor, crumbsFor } from '../lib/data';
+import { shops, hoods, areas, corridors, crumbsFor } from '../lib/data';
 import { CHIPS } from '../lib/chips';
-import { KIND, HINTS, SUGGESTIONS, type IndexEntry } from '../lib/search';
+import { SUGGESTIONS } from '../lib/search';
+import { buildIndex } from '../lib/search-index';
 
-const index: IndexEntry[] = shops.map((s) => ({
-  slug: s.slug, name: s.name, chip: s.chip, chipLabel: CHIPS[s.chip].label, osm: s.osmValue,
-  kind: KIND[s.osmValue] ?? `${CHIPS[s.chip].label.toLowerCase()} shop`,
-  hood: s.neighborhood, hoodSlug: s.hoodSlug, corridor: corridorFor(s)?.slug ?? null,
-  site: s.carries, known: s.sample?.knownFor ?? [], unexpected: s.sample?.unexpected ?? [],
-  shelf: s.sample?.shelf.flatMap((i) => [i.title, i.caption]) ?? [], tagline: s.sample?.tagline ?? '',
-  hints: HINTS[s.slug] ?? [],
-}));
+const index = buildIndex(shops);
 const scopes = [
   { value: '', label: 'All of Portland' },
+  ...areas.map((a) => ({ value: `a:${a.slug}`, label: `${a.name} (section)` })),
   ...hoods.filter((h) => h.hasPage).map((h) => ({ value: h.slug, label: h.name })),
-  ...corridors.map((c) => ({ value: `c:${c.slug}`, label: `${c.name} (walk)` })),
+  ...corridors.map((c) => ({ value: `c:${c.slug}`, label: `${c.name} (featured street)` })),
 ];
 const chipsForClient = Object.fromEntries(Object.entries(CHIPS).map(([k, v]) => [k, v.label]));
 ---
@@ -53,7 +48,7 @@ const chipsForClient = Object.fromEntries(Object.entries(CHIPS).map(([k, v]) => 
 
 <script>
   import { search, type IndexEntry, type Result } from '../lib/search';
-  import { publishedSlugs, loadDraft } from '../lib/builder-store';
+  import { mergeOwnerDrafts } from '../lib/search-owner';
 
   const root = document.querySelector<HTMLElement>('[data-search]')!;
   const index: IndexEntry[] = JSON.parse(root.dataset.index!);
@@ -68,16 +63,9 @@ const chipsForClient = Object.fromEntries(Object.entries(CHIPS).map(([k, v]) => 
   const empty = root.querySelector<HTMLElement>('[data-empty]')!;
 
   // Pages published in the storefront builder (this browser) are searchable too.
-  const list = (s: string) => s.split(/[,;\n]/).map((x) => x.trim()).filter(Boolean);
-  for (const slug of publishedSlugs()) {
-    const d = loadDraft(slug); const e = index.find((x) => x.slug === slug);
-    if (!d?.published || !e) continue;
-    e.known = list(d.knownFor); e.unexpected = list(d.unexpected); e.tagline = d.tagline;
-    e.shelf = d.shelf.flatMap((i) => [i.title, i.caption]).filter(Boolean);
-    if (d.chips.length) e.chipLabel = d.chips.map((c) => chipLabels[c]).join(' ');
-  }
+  mergeOwnerDrafts(index);
 
-  const inScope = (e: IndexEntry, scope: string) => !scope || (scope.startsWith('c:') ? e.corridor === scope.slice(2) : e.hoodSlug === scope);
+  const inScope = (e: IndexEntry, scope: string) => !scope || (scope.startsWith('c:') ? e.corridor === scope.slice(2) : scope.startsWith('a:') ? e.areaSlug === scope.slice(2) : e.hoodSlug === scope);
   const card = (slug: string) => root.querySelector<HTMLElement>(`.shop-card[data-slug="${slug}"]`);
   const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
@@ -106,8 +94,8 @@ const chipsForClient = Object.fromEntries(Object.entries(CHIPS).map(([k, v]) => 
 
     const all = search(index, q);
     const here = all.filter((r) => inScope(r.entry, scope));
-    const where = scope ? `on ${scopes.find((s) => s.value === scope)?.label.replace(' (walk)', '')}` : 'across Portland';
-    const whereHood = scope && !scope.startsWith('c:') ? `in ${scopes.find((s) => s.value === scope)?.label}` : where;
+    const where = scope ? `on ${scopes.find((s) => s.value === scope)?.label.replace(/ \((walk|section|featured street)\)/, '')}` : 'across Portland';
+    const whereHood = scope && !scope.startsWith('c:') ? `in ${scopes.find((s) => s.value === scope)?.label.replace(' (section)', '')}` : where;
     show(here.slice(0, 40));
     summary.textContent = here.length
       ? `${here.length} ${here.length === 1 ? 'shop' : 'shops'} ${whereHood} likely ${here.length === 1 ? 'carries' : 'carry'} "${q}"${here.length > 40 ? ' (showing the best 40)' : ''}.`

@@ -6,7 +6,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const here = (p) => new URL(p, import.meta.url);
-const UA = 'window-walk-poc/0.1 (community shop-local prototype)';
+const UA = 'browse-local-poc/0.1 (community shop-local prototype)';
 const ENDPOINTS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 

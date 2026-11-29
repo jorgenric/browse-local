@@ -100,7 +100,7 @@ export const uid = () => Math.random().toString(36).slice(2, 10);
 
 // ---- Photos (IndexedDB) -------------------------------------------------------
 // Keys: `${slug}/storefront`, `${slug}/owner`, `${slug}/interior/${id}`, `${slug}/shelf/${id}`.
-const DB = 'window-walk-builder', STORE = 'photos';
+const DB = 'browse-local-builder', STORE = 'photos';
 let dbp: Promise<IDBDatabase> | null = null;
 function db() {
   if (!dbp) dbp = new Promise((resolve, reject) => {

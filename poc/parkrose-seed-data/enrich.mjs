@@ -8,7 +8,7 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 
 const here = (p) => new URL(p, import.meta.url);
-const UA = 'window-walk-poc/0.1 (community shop-local prototype; facts only)';
+const UA = 'browse-local-poc/0.1 (community shop-local prototype; facts only)';
 const REFRESH = process.argv.includes('--refresh');
 const MAX_AGE_DAYS = 30;
 
@@ -53,7 +53,7 @@ async function allowed(url) {
         for (const raw of r.text.split('\n')) {
           const line = raw.split('#')[0].trim();
           const [k, ...v] = line.split(':'); const val = v.join(':').trim();
-          if (/^user-agent$/i.test(k)) applies = val === '*' || /window-walk/i.test(val);
+          if (/^user-agent$/i.test(k)) applies = val === '*' || /browse-local/i.test(val);
           else if (applies && /^disallow$/i.test(k) && val) rules.push(val);
           else if (applies && /^allow$/i.test(k) && val) rules.push('!' + val);
         }

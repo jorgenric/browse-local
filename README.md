@@ -2,7 +2,7 @@
 
 A community-run service that helps residents discover, connect with and keep supporting local businesses that sell goods, starting in one Portland neighborhood. Browsing should feel like window shopping, with character over catalog.
 
-The project is in early planning. See the [concept](docs/concept/window-walk-concept.md) for the full picture.
+The project is in early planning. See the [concept](docs/concept/browse-local-concept.md) for the full picture.
 
 ## Repository layout
 

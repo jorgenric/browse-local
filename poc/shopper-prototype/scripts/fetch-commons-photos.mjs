@@ -10,7 +10,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 
 const here = (p) => new URL(p, import.meta.url);
 const API = 'https://commons.wikimedia.org/w/api.php';
-const UA = 'window-walk-poc/0.1 (community shop-local prototype; private use)';
+const UA = 'browse-local-poc/0.1 (community shop-local prototype; private use)';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const seed = JSON.parse(readFileSync(here('../src/data/shops.json'), 'utf8')).shops.filter((s) => s.fit !== 'out' && s.name);

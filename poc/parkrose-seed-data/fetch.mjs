@@ -7,7 +7,7 @@ import { STUDY_AREA, inStudyArea } from './study-area.mjs';
 
 const RAW = new URL('./data/raw/', import.meta.url);
 mkdirSync(RAW, { recursive: true });
-const UA = 'window-walk-poc/0.1 (community project prototype)';
+const UA = 'browse-local-poc/0.1 (community project prototype)';
 
 const BOUNDARIES_URL =
   'https://www.portlandmaps.com/arcgis/rest/services/Public/Boundaries/MapServer/1/query' +

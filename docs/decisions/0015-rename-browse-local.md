@@ -28,3 +28,7 @@ Names considered included Close to Home, Here First, Shopwindow, Storefront Comm
 - A first web search found no service called Browse Local; similar local-shopping apps exist under other names. Domains, USPTO trademarks and the Oregon business registry still need checking before launch (O-09). If "Browse Local" is crowded, a qualifier such as "Browse Local PDX" keeps the verb and the meaning.
 - The phrase is plain and descriptive, which helps people understand it at a glance, but makes it harder to own exclusively.
 - Renaming the repository and links can wait until the name is cleared.
+
+## Status note, 2026-11-28
+
+The repository (now `jorgenric/browse-local`; GitHub redirects the old URL), the local folder, the concept doc's file name and the prototype's code names (package name, the user-agent its data scripts send, browser storage for owner photos) were renamed to Browse Local. Decision records written before the rename keep the old name.

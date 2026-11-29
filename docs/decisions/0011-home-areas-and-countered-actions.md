@@ -35,7 +35,7 @@ Two safeguards from the original administration design turned out to cost more t
 - With no counter after 7 days, the action takes effect and is logged as such. A closure that has taken effect can still be reopened by a shopper's "this is wrong," which returns it to the queue and to "call ahead."
 - The admin who scheduled an action, or any other admin, can withdraw it during the wait.
 
-**Unchanged:** role permissions (stewards propose, moderators and region admins act), no acting on your own shop, the same-category heads-up, a reason for every action, the hash-chained log and the public monthly summary. The summary now counts actions scheduled, countered, and taken effect.
+**Unchanged:** role permissions (stewards propose, moderators and region admins act), no acting on your own shop (since replaced by a flag, [decision 0014](0014-own-shop-flagged-not-blocked.md)), the same-category heads-up, a reason for every action, the hash-chained log and the public monthly summary. The summary now counts actions scheduled, countered, and taken effect.
 
 ## Consequences
 

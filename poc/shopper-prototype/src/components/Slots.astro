@@ -6,20 +6,25 @@
 //   Curated collection: a theme with at least three shops in this region, picked at random. Collections
 //   come from src/data/collections.json, or the admin page's edits in this browser; a neighborhood-scoped
 //   collection shows only on pages covering that neighborhood (scopeHoods).
-//   Fresh from owners: recent owner updates (claimed shops only).
+//   Fresh from owners: owner updates from the last 30 days, newest first: ones posted in Owner tools
+//   (this browser) plus the sample shops' updates. Hidden updates and closed shops are left out.
 // Decision 0002 keeps unclaimed (stub) pages out of every slot; the prototype controls can relax that.
 import { url, type Shop } from '../lib/data';
 import { COLLECTIONS } from '../lib/chips';
 
-interface Props { shops: Shop[]; regionName: string; scopeHoods?: string[] }
-const { shops, regionName, scopeHoods = [] } = Astro.props;
+// regionKeys: this page's regions, most specific first, for region settings (e.g. ['montavilla', 'southeast', 'portland']).
+interface Props { shops: Shop[]; regionName: string; scopeHoods?: string[]; regionKeys?: string[] }
+const { shops, regionName, scopeHoods = [], regionKeys = ['portland'] } = Astro.props;
 
 // Collection membership is worked out in the browser (below), so owners' chosen categories count.
 const updates = shops.filter((s) => s.sample?.update).map((s) => ({ shop: s, ...s.sample!.update! }))
   .sort((a, b) => a.daysAgo - b.daysAgo);
 
 const config = {
-  shops: shops.map((s) => ({ slug: s.slug, chip: s.chip, claimed: s.claimed })),
+  shops: shops.map((s) => ({ slug: s.slug, chip: s.chip, claimed: s.claimed, name: s.name, href: url.shop(s) })),
+  samples: updates.map((u) => ({ slug: u.shop.slug, daysAgo: u.daysAgo, text: u.text })),
+  regionName,
+  regionKeys,
   collections: COLLECTIONS,
   scopeHoods,
 };
@@ -42,6 +47,7 @@ const config = {
   </div>
   <div class="slot">
     <p class="eyebrow">Fresh from owners</p>
+    <div data-fresh>
     {updates.length > 0 ? (
       <ul class="updates">
         {updates.map((u) => (
@@ -53,6 +59,7 @@ const config = {
         ))}
       </ul>
     ) : <p class="muted">No owner updates in {regionName} yet. Updates appear here when owners feature new items.</p>}
+    </div>
   </div>
 </div>
 </section>
@@ -61,7 +68,9 @@ const config = {
   import { ownerCategories, publishedSlugs } from '../lib/builder-store';
   import { liveCollections, type CollectionDef } from '../lib/content';
   import { statusOf } from '../lib/shop-status';
-  type Cfg = { shops: { slug: string; chip: string; claimed: boolean }[]; collections: CollectionDef[]; scopeHoods: string[] };
+  import { visibleUpdates, daysAgo, agoText, FRESH_DAYS } from '../lib/owner-updates';
+  type Cfg = { shops: { slug: string; chip: string; claimed: boolean; name: string; href: string }[]; samples: { slug: string; daysAgo: number; text: string }[]; regionName: string; regionKeys: string[]; collections: CollectionDef[]; scopeHoods: string[] };
+  const escH = (x: string) => x.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
   const shuffle = <T,>(a: T[]) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
   for (const section of document.querySelectorAll<HTMLElement>('[data-slots]')) {
@@ -75,6 +84,12 @@ const config = {
     const render = () => {
       let stubsOk = false;
       try { stubsOk = localStorage.getItem('ww:stubsInSlots') === '1'; } catch {}
+      // A region setting from governance (admin page) wins over the prototype control: most specific region first.
+      try {
+        const rs = JSON.parse(localStorage.getItem('ww:admin') || '{}')?.regionSettings ?? {};
+        const k = cfg.regionKeys.find((x) => rs[x]?.stubsInHighlights !== undefined);
+        if (k) stubsOk = rs[k].stubsInHighlights;
+      } catch {}
       // Pages published in this browser count as claimed; their owners' categories decide collection membership.
       const own = ownerCategories();
       const published = new Set(publishedSlugs());
@@ -98,6 +113,17 @@ const config = {
       section.querySelector('[data-collection-note]')!.textContent = chosen ? chosen.note : '';
       coll.replaceChildren(...(chosen ? shuffle(chosen.members).slice(0, 3).map(card).filter(Boolean) as HTMLElement[] : []));
       (coll.nextElementSibling as HTMLElement).hidden = coll.children.length > 0;
+
+      // Fresh from owners: posted updates (newest per shop first) plus samples, last 30 days, up to four.
+      const fresh = section.querySelector<HTMLElement>('[data-fresh]')!;
+      const byShop = new Map(cfg.shops.map((x) => [x.slug, x]));
+      const posted = cfg.shops.flatMap((x) => visibleUpdates(x.slug).map((u) => ({ slug: x.slug, daysAgo: daysAgo(u.at), text: u.tag ? `${u.tag}: ${u.text}` : u.text })));
+      const items = [...posted, ...cfg.samples.filter((smp) => !posted.some((p) => p.slug === smp.slug))]
+        .filter((u) => u.daysAgo <= FRESH_DAYS && !statusOf(u.slug)?.hideFromHighlights)
+        .sort((a, b) => a.daysAgo - b.daysAgo).slice(0, 4);
+      fresh.innerHTML = items.length
+        ? `<ul class="updates">${items.map((u) => `<li><a href="${byShop.get(u.slug)!.href}"><strong>${escH(byShop.get(u.slug)!.name)}</strong></a><span class="muted small"> · ${agoText(u.daysAgo)}</span><p>${escH(u.text)}</p></li>`).join('')}</ul>`
+        : `<p class="muted">No owner updates in ${escH(cfg.regionName)} yet. Updates appear here when owners post them.</p>`;
 
       // Re-run open-now badges on cloned cards.
       document.dispatchEvent(new CustomEvent('ww:rendered'));

@@ -30,7 +30,7 @@ export interface IndexEntry {
 export const KIND: Record<string, string> = {
   hardware: 'hardware store', doityourself: 'hardware store', trade: 'building supplier', paint: 'paint store',
   garden_centre: 'garden store', agrarian: 'garden and farm store', florist: 'florist',
-  kitchen: 'kitchen store', houseware: 'housewares store', appliance: 'appliance store', vacuum_cleaner: 'vacuum store',
+  kitchen: 'kitchen and cabinet showroom', houseware: 'housewares store', appliance: 'appliance store', vacuum_cleaner: 'vacuum store',
   furniture: 'furniture store', interior_decoration: 'home decor store', lighting: 'lighting store', bed: 'mattress store',
   carpet: 'carpet store', flooring: 'flooring store', tiles: 'tile store', cabinets: 'cabinet store', frame: 'frame shop',
   second_hand: 'secondhand shop', charity: 'thrift store', antiques: 'antiques shop', pawnbroker: 'pawn shop',
@@ -42,12 +42,20 @@ export const KIND: Record<string, string> = {
   craft: 'craft store', art: 'art store', fabric: 'fabric store', computer: 'computer store', electronics: 'electronics store',
   mobile_phone: 'phone store', car_parts: 'auto parts store', variety_store: 'variety store', general: 'general store',
   gift: 'gift shop', cosmetics: 'beauty supply', medical_supply: 'medical supply store', marketplace: 'market',
+  // Kinds that came in with the outer-east expansion (2026-11-28).
+  wool: 'yarn shop', sewing: 'sewing shop', model: 'model and hobby shop', brewery: 'brewery', chocolate: 'chocolate shop',
+  confectionery: 'candy shop', baby_goods: 'baby store', hifi: 'audio store', video_games: 'video game store',
+  garden_furniture: 'patio furniture store', food: 'food shop', fireplace: 'fireplace store', weapons: 'gun shop',
+  watchmaker: 'watch repair shop', hearing_aids: 'hearing aid shop', carpenter: 'woodworking shop', greengrocer: 'produce market',
+  shoemaker: 'shoe repair shop', upholsterer: 'upholstery shop', gold_buyer: 'gold buyer', tailor: 'tailor', wholesale: 'wholesale store',
+  motorcycle: 'motorcycle shop', window_blind: 'window blinds store', pottery: 'pottery studio', coin: 'coin shop', cell_phones: 'phone store',
+  hvac: 'heating and cooling supplier',
 };
 
 // Owner-chosen categories (interest chips) → a representative map category, so the related-words
 // vocabulary can match shops by what their owners say they are.
 export const CHIP_OSM: Record<string, string> = {
-  books: 'books', tools: 'hardware', vintage: 'second_hand', kids: 'toys', kitchen: 'kitchen', home: 'furniture',
+  books: 'books', tools: 'hardware', vintage: 'second_hand', kids: 'toys', kitchen: 'houseware', home: 'furniture',
   plants: 'garden_centre', crafts: 'craft', style: 'clothes', outdoors: 'sports', food: 'supermarket',
   music: 'music', tech: 'electronics', pets: 'pet', wellness: 'medical_supply',
 };
@@ -59,7 +67,7 @@ const V: Array<[string[], string[]]> = [
   [['board game', 'card game', 'tabletop game'], ['games', 'toys', 'hobby', 'collector', 'comics']],
   [['dog food', 'cat food', 'pet food', 'dog treat', 'cat litter'], ['pet']],
   [['drill bit', 'saw blade', 'light bulb'], ['hardware', 'doityourself', 'trade']],
-  [['pressure cooker', 'rice cooker', 'cast iron'], ['kitchen', 'houseware', 'appliance', 'supermarket', 'grocery', 'second_hand']],
+  [['pressure cooker', 'rice cooker', 'cast iron'], ['houseware', 'appliance', 'supermarket', 'grocery', 'second_hand']],
   [['rock tumbler'], ['gems', 'hobby']],
   [['grow kit', 'grow light'], ['garden_centre', 'agrarian']],
   [['olive oil', 'fish sauce', 'soy sauce'], ['supermarket', 'grocery', 'health_food', 'deli']],
@@ -71,8 +79,8 @@ const V: Array<[string[], string[]]> = [
   [['lumber', 'plywood', 'wood', 'board', 'siding', 'deck', 'decking', 'fence', 'fencing', 'molding', 'moulding', 'drywall'], ['hardware', 'doityourself', 'trade']],
   [['tool', 'drill', 'saw', 'hammer', 'wrench', 'screwdriver', 'ladder'], ['hardware', 'doityourself', 'trade']],
   [['screw', 'nail', 'bolt', 'fastener', 'hinge', 'key', 'propane', 'sandpaper', 'tape', 'glue'], ['hardware', 'doityourself', 'trade']],
-  [['canning', 'jar', 'mason', 'lid'], ['kitchen', 'houseware', 'hardware', 'doityourself', 'variety_store', 'general', 'supermarket', 'grocery']],
-  [['pot', 'pan', 'kettle', 'knife', 'cookware', 'utensil', 'cooker', 'wok', 'baking', 'dish', 'plate', 'mug', 'glass', 'glassware', 'barware'], ['kitchen', 'houseware', 'second_hand', 'charity', 'antiques', 'variety_store', 'supermarket', 'grocery']],
+  [['canning', 'jar', 'mason', 'lid'], ['houseware', 'hardware', 'doityourself', 'variety_store', 'general', 'supermarket', 'grocery']],
+  [['pot', 'pan', 'kettle', 'knife', 'cookware', 'utensil', 'cooker', 'wok', 'baking', 'dish', 'plate', 'mug', 'glass', 'glassware', 'barware'], ['houseware', 'second_hand', 'charity', 'antiques', 'variety_store', 'supermarket', 'grocery']],
   [['appliance', 'fridge', 'refrigerator', 'washer', 'dryer', 'stove', 'range', 'oven', 'dishwasher', 'freezer', 'microwave'], ['appliance']],
   [['vacuum'], ['vacuum_cleaner', 'appliance']],
   [['furniture', 'sofa', 'couch', 'chair', 'table', 'desk', 'dresser', 'sideboard', 'bookshelf', 'shelf', 'recliner', 'cabinet'], ['furniture', 'second_hand', 'antiques', 'charity', 'cabinets']],
@@ -81,7 +89,8 @@ const V: Array<[string[], string[]]> = [
   [['decor', 'mirror', 'vase', 'candle', 'pillow', 'curtain'], ['interior_decoration', 'furniture', 'gift', 'second_hand', 'antiques', 'houseware']],
   [['vintage', 'antique', 'retro', 'midcentury', 'mid-century', 'collectible'], ['antiques', 'second_hand', 'charity', 'collector', 'furniture']],
   [['rug', 'carpet', 'flooring', 'floor', 'tile', 'laminate', 'vinyl plank'], ['carpet', 'flooring', 'tiles']],
-  [['countertop', 'granite'], ['kitchen', 'cabinets']],
+  // Kitchen remodelers and cabinetmakers aren't listed (decision 0016); hardware stores still carry the small parts.
+  [['cabinet hardware', 'drawer pull', 'hinge'], ['hardware', 'doityourself', 'trade']],
   [['frame', 'framing', 'picture', 'print', 'poster'], ['frame', 'art', 'craft', 'antiques']],
   [['book', 'novel', 'cookbook', 'paperback'], ['books', 'second_hand', 'charity']],
   [['comic', 'manga', 'graphic novel'], ['comics', 'books']],
@@ -117,10 +126,36 @@ const V: Array<[string[], string[]]> = [
   [['party', 'balloon', 'costume', 'halloween'], ['party', 'variety_store', 'general', 'second_hand']],
   [['cleaning', 'detergent', 'household', 'towel', 'storage', 'bin', 'battery', 'lightbulb'], ['variety_store', 'general', 'hardware', 'doityourself', 'supermarket']],
   [['car', 'auto', 'bumper', 'wiper', 'headlight'], ['car_parts']],
-  [['yarn', 'fabric', 'sewing', 'thread', 'knitting', 'quilting'], ['fabric', 'craft']],
+  [['yarn', 'knit', 'knitting', 'crochet', 'wool', 'needlepoint', 'embroidery'], ['wool', 'craft', 'fabric', 'sewing']],
+  [['fabric', 'sewing', 'sewing machine', 'thread', 'quilt', 'quilting', 'notion', 'pattern'], ['fabric', 'sewing', 'craft', 'wool']],
   [['art', 'canvas', 'easel', 'sketchbook', 'marker'], ['art', 'craft', 'frame']],
   [['thrift', 'used', 'secondhand', 'consignment', 'resale', 'bargain', 'cheap'], ['second_hand', 'charity', 'antiques', 'pawnbroker', 'variety_store']],
   [['orthopedic', 'diabetic', 'mobility', 'brace'], ['shoes', 'medical_supply']],
+  // Added with the outer-east expansion (2026-11-28), so every kind of shop in the data can be found.
+  [['video game', 'game console'], ['video_games', 'games', 'electronics', 'pawnbroker', 'second_hand']],
+  [['model kit', 'model train', 'rc car'], ['model', 'hobby', 'toys']],
+  [['hearing aid'], ['hearing_aids', 'medical_supply']],
+  [['shoe repair'], ['shoemaker']],
+  [['farmers market'], ['marketplace', 'greengrocer']],
+  [['wood stove', 'air conditioner'], ['fireplace', 'hvac', 'appliance']],
+  [['candy', 'chocolate', 'fudge', 'truffle', 'sweet'], ['chocolate', 'confectionery', 'bakery']],
+  [['baby', 'stroller', 'diaper', 'crib', 'onesie'], ['baby_goods', 'toys', 'second_hand', 'charity']],
+  [['turntable', 'amplifier', 'receiver', 'hifi', 'audio'], ['hifi', 'electronics', 'music', 'pawnbroker']],
+  [['xbox', 'playstation', 'nintendo', 'console'], ['video_games', 'electronics', 'pawnbroker']],
+  [['patio', 'grill', 'hammock'], ['garden_furniture', 'garden_centre', 'hardware']],
+  [['fireplace', 'furnace', 'chimney'], ['fireplace', 'hvac']],
+  [['watch', 'watchband', 'clock'], ['watchmaker', 'jewelry', 'antiques', 'pawnbroker']],
+  [['produce', 'fruit', 'vegetable'], ['greengrocer', 'marketplace', 'supermarket', 'grocery']],
+  [['resole', 'cobbler'], ['shoemaker']],
+  [['upholstery', 'reupholster', 'cushion', 'foam'], ['upholsterer', 'fabric']],
+  [['alteration', 'hem', 'tailoring'], ['tailor', 'clothes']],
+  [['motorcycle', 'helmet', 'scooter'], ['motorcycle', 'sports']],
+  [['blind', 'shade', 'shutter'], ['window_blind', 'interior_decoration', 'hardware']],
+  [['pottery', 'ceramic', 'clay', 'glaze', 'kiln'], ['pottery', 'craft', 'art']],
+  [['coin', 'bullion', 'stamp'], ['coin', 'gold_buyer', 'pawnbroker', 'collector']],
+  [['beer', 'growler', 'homebrew'], ['brewery', 'wine']],
+  [['woodworking', 'custom furniture', 'cabinetry'], ['carpenter', 'furniture', 'cabinets']],
+  [['bulk', 'restaurant supply'], ['wholesale', 'supermarket']],
 ];
 
 // Hand-tagged keywords for shops whose names and categories don't say what's special about them.
@@ -146,7 +181,16 @@ export const HINTS: Record<string, string[]> = {
 
 const STOP = new Set(['a', 'an', 'the', 'for', 'of', 'to', 'and', 'or', 'some', 'any', 'i', 'im', 'need', 'want', 'looking', 'where', 'can', 'buy', 'get', 'find', 'near', 'me', 'my', 'shop', 'shops', 'store', 'stores', 'with', 'in', 'on', 'who', 'sells', 'sell', 'carry', 'carries', 'like']);
 export const norm = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9\s-]/g, ' ').replace(/\s+/g, ' ').trim();
-const stem = (w: string) => (w.length > 4 && w.endsWith('ies') ? w.slice(0, -3) + 'y' : w.length > 3 && /(ches|shes|xes|ses)$/.test(w) ? w.slice(0, -2) : w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w);
+const singular = (w: string) => (w.length > 4 && w.endsWith('ies') ? w.slice(0, -3) + 'y' : w.length > 3 && /(ches|shes|xes|ses)$/.test(w) ? w.slice(0, -2) : w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w);
+// "-ing" forms count as the same word ("knitting" → "knit", "quilting" → "quilt"), except where the
+// shorter word means something else ("fishing" isn't "fish").
+const KEEP_ING = new Set(['fishing', 'wedding', 'clothing', 'ceiling', 'sterling', 'evening', 'morning', 'pudding', 'string', 'spring', 'boxing', 'stocking', 'icing', 'ring', 'king', 'thing']);
+const ing = (w: string) => {
+  if (w.length <= 5 || !w.endsWith('ing') || KEEP_ING.has(w)) return w;
+  const b = w.slice(0, -3);
+  return /([b-df-hj-np-tv-z])\1$/.test(b) && !/(ss|ll)$/.test(b) ? b.slice(0, -1) : b; // knitt → knit, but dress-ing → dress
+};
+const stem = (w: string) => ing(singular(w));
 export const tokens = (s: string) => norm(s).split(' ').filter((w) => w && !STOP.has(w)).map(stem);
 
 const VOCAB = new Map<string, string[]>();

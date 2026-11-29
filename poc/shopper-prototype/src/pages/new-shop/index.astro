@@ -1,0 +1,78 @@
+---
+// A newly added shop's page (decision 0013), shown right away from this browser's saved additions, until a
+// rebuild gives it a full page, a place in the street view, search and maps.
+import Base from '../../layouts/Base.astro';
+import { crumbsFor, url, hoods } from '../../lib/data';
+import { CHIPS } from '../../lib/chips';
+const chipLabels = Object.fromEntries(Object.entries(CHIPS).map(([k, c]) => [k, c.label]));
+const hoodUrls = Object.fromEntries(hoods.map((h) => [h.slug, url.hood(h.slug)]));
+---
+<Base title="New shop" crumbs={crumbsFor('city')} description="A shop just added to Browse Local.">
+  <article class="ns" data-new-shop data-chips={JSON.stringify(chipLabels)} data-hood-urls={JSON.stringify(hoodUrls)}>
+    <p class="muted" data-ns-missing hidden>This shop isn't in this browser's saved additions. <a href="/or/portland/">Back to Portland</a></p>
+    <div data-ns-body hidden>
+      <p class="ns-added" data-ns-added hidden>Your shop is listed. Thanks for adding it!</p>
+      <p class="eyebrow" data-ns-eyebrow></p>
+      <h1 data-ns-name></h1>
+      <p class="row"><span class="status-flag sf-new" data-ns-badge></span></p>
+      <dl class="facts" data-ns-facts></dl>
+      <p class="muted small" data-ns-note></p>
+    </div>
+  </article>
+</Base>
+
+<script>
+  import { findAdded, addressOf } from '../../lib/added-shops';
+  import { statusOf } from '../../lib/shop-status';
+  const root = document.querySelector<HTMLElement>('[data-new-shop]')!;
+  const chips: Record<string, string> = JSON.parse(root.dataset.chips!);
+  const hoodUrls: Record<string, string> = JSON.parse(root.dataset.hoodUrls!);
+  const q = new URLSearchParams(location.search);
+  const x = findAdded(q.get('id') ?? '');
+  const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+  if (!x || x.status === 'dismissed' || statusOf(x.slug)?.hideEverywhere) root.querySelector<HTMLElement>('[data-ns-missing]')!.hidden = false;
+  else {
+    document.title = `${x.name} · Browse Local`;
+    root.querySelector<HTMLElement>('[data-ns-body]')!.hidden = false;
+    root.querySelector<HTMLElement>('[data-ns-added]')!.hidden = !q.get('added');
+    if (x.status === 'pending') root.querySelector<HTMLElement>('[data-ns-added]')!.textContent = 'Thanks! A local admin will check that your shop fits and let you know. Your page goes up once it\'s confirmed.';
+    root.querySelector('[data-ns-eyebrow]')!.textContent = `${chips[x.chip] ?? ''} · ${x.hood}`;
+    root.querySelector('[data-ns-name]')!.textContent = x.name;
+    root.querySelector('[data-ns-badge]')!.textContent = x.status === 'pending' ? (x.source === 'owner' ? 'Waiting for a local admin to check it fits' : 'Suggested · waiting for a local admin to confirm') : x.source === 'owner' ? 'New · added by its owner' : x.source === 'suggestion' ? 'New · suggested by a shopper, confirmed by an admin' : x.source === 'import' ? 'New · found in a community survey, confirmed by an admin' : 'New · added by an admin';
+    root.querySelector('[data-ns-facts]')!.innerHTML = [
+      ['Where', esc(addressOf(x) || 'Address to come') + (hoodUrls[x.hoodSlug] ? ` · <a href="${hoodUrls[x.hoodSlug]}">${esc(x.hood)}</a>` : '')],
+      x.phone && ['Phone', `<a href="tel:${esc(x.phone.replace(/[^\d+]/g, ''))}">${esc(x.phone)}</a>`],
+      x.website && ['Website', `<a href="${esc(x.website)}" rel="noopener" target="_blank">${esc(x.website.replace(/^https?:\/\//, ''))}</a>`],
+      x.source !== 'owner' && x.note && ['Shopper note', esc(x.note)],
+      ...(() => {
+        const d = x.detailsStatus === 'confirmed' ? x.details : undefined;
+        if (!d) return [];
+        return [
+          d.tagline && ['About', esc(d.tagline)],
+          d.hours && ['Hours', esc(d.hours)],
+          d.carries.length && ['Carries', esc(d.carries.join(', '))],
+          d.knownFor && ['Known for', esc(d.knownFor)],
+          d.story && ['How it started', esc(d.story)],
+          (d.stepFree || d.access) && ['Getting in', esc([d.stepFree === 'yes' ? 'Step-free entrance' : d.stepFree === 'no' ? 'Not step-free' : '', d.access].filter(Boolean).join('. '))],
+          d.gettingThere && ['Getting there', esc(d.gettingThere)],
+          d.links.length && ['Also at', d.links.map((u) => `<a href="${esc(u)}" rel="noopener" target="_blank">${esc(u.replace(/^https?:\/\/(www\.)?/, ''))}</a>`).join(' · ')],
+        ];
+      })(),
+    ].filter(Boolean).map((r) => `<dt>${(r as string[])[0]}</dt><dd>${(r as string[])[1]}</dd>`).join('');
+    const detailsLine = x.source === 'owner' && x.details && x.detailsStatus !== 'confirmed'
+      ? (x.detailsStatus === 'returned' ? ` An admin sent your page details back${x.detailsNote ? `: "${x.detailsNote}"` : ''}. You can fix them in the page builder once your shop is in the next site update.` : ' Your full page details are with a local admin and show here once they\'ve looked them over.')
+      : '';
+    root.querySelector('[data-ns-note]')!.textContent = (x.status === 'pending'
+      ? (x.source === 'owner' ? 'This page is only visible to you until an admin confirms the shop fits Browse Local.' : 'Shoppers suggest shops; a local admin confirms each one with a second source or a visit before it\'s listed.')
+      : `It's listed on its neighborhood page under "Just added." It joins the street view, search and maps in the next update of the site.${x.claimed ? ' The owner can add photos and a story then.' : ' The owner can claim this page.'}`) + detailsLine;
+  }
+</script>
+
+<style>
+  .ns { max-width: 720px; }
+  .small { font-size: .88rem; }
+  .ns-added { padding: .7rem .9rem; border-radius: 10px; background: color-mix(in srgb, var(--open) 18%, var(--surface)); font-weight: 600; }
+  .facts { display: grid; grid-template-columns: max-content 1fr; gap: .4rem 1rem; margin: 1rem 0; }
+  .facts dt { font-weight: 700; }
+  .facts dd { margin: 0; }
+</style>

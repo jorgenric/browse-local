@@ -5,12 +5,13 @@
 import Base from '../../../../layouts/Base.astro';
 import HoodCard from '../../../../components/HoodCard.astro';
 import StreetCard from '../../../../components/StreetCard.astro';
+import JustAdded from '../../../../components/JustAdded.astro';
 import Slots from '../../../../components/Slots.astro';
 import MiniMap from '../../../../components/MiniMap.astro';
 import Storefront from '../../../../components/Storefront.astro';
 import FindShops from '../../../../components/FindShops.astro';
 import WalkStreet from '../../../../components/WalkStreet.astro';
-import { areas, crumbsFor, url, hoodBySlug, type Area } from '../../../../lib/data';
+import { areas, crumbsFor, url, hoodBySlug, PARTIAL_SECTIONS, type Area } from '../../../../lib/data';
 
 export function getStaticPaths() {
   return areas.map((a) => ({ params: { area: a.slug }, props: { area: a } }));
@@ -22,15 +23,17 @@ const claimed = area.shops.filter((s) => s.claimed).length;
 ---
 <Base title={area.name} crumbs={crumbsFor('area', { area })} description={`Independent shops in ${area.name}, Portland.`}>
   <div class="intro">
-    <p class="eyebrow">Section · Portland</p>
-    <h1>{area.name}</h1>
+    <p class="eyebrow">District · Portland</p>
+    <h1 data-c={`section.${area.slug}.name`}>{area.name}</h1>
     <p class="lede">
       {area.shops.length} independent shops in {area.hoods.length} neighborhoods{withPages.length > 0 && <>, most in {withPages.slice(0, 2).map((h) => h.name).join(' and ')}</>}.
       {claimed > 0 ? ` ${claimed} ${claimed === 1 ? 'owner has' : 'owners have'} built a page so far.` : ' No owners have claimed their pages yet.'}
     </p>
+    {PARTIAL_SECTIONS[area.slug] && <p class="muted small partial-note">{PARTIAL_SECTIONS[area.slug]}</p>}
+    <p class="intro-copy" data-c={`intro.area.${area.slug}`} hidden={!area.intro}>{area.intro}</p>
     <nav class="btn-row" aria-label="On this page">
       <a class="btn" href="#highlights">Highlights</a>
-      <a class="btn btn-primary" href="#walk">Walk {area.name}</a>
+      <a class="btn btn-primary" href="#browse">Browse {area.name}</a>
       <a class="btn" href="#hoods">Neighborhoods</a>
       {area.corridors.length > 0 && <a class="btn" href="#streets">Featured streets</a>}
       <a class="btn" href="#map">Map</a>
@@ -38,13 +41,15 @@ const claimed = area.shops.filter((s) => s.claimed).length;
     </nav>
   </div>
 
-  <Slots shops={area.shops} regionName={area.name} scopeHoods={area.hoods.map((h) => h.slug)} />
+  <Slots shops={area.shops} regionName={area.name} scopeHoods={area.hoods.map((h) => h.slug)} regionKeys={[area.slug, 'portland']} />
+
+  <JustAdded hoods={area.hoods.map((h) => h.slug)} regionName={area.name} />
 
   <FindShops shops={area.shops} regionName={area.name} scope={`a:${area.slug}`} showHood>
     <div slot="walk">
-      <h3 class="walk-h">Walk {area.name}</h3>
-      <p class="muted small">Neighborhood by neighborhood, then street by street in house-number order. Pick a neighborhood or a street from the green sign, or walk them all.</p>
-      <WalkStreet groups={area.walk} title={`Walk ${area.name}`} allLabel={`All ${area.name}`} />
+      <h3 class="walk-h">Browse {area.name}</h3>
+      <p class="muted small">Neighborhood by neighborhood, then street by street in house-number order. Pick a neighborhood or a street from the green sign, or browse them all.</p>
+      <WalkStreet groups={area.walk} title={`Browse ${area.name}`} allLabel={`All ${area.name}`} />
     </div>
   </FindShops>
 
@@ -70,7 +75,7 @@ const claimed = area.shops.filter((s) => s.claimed).length;
     <div class="where-map">
       <MiniMap frame={area.hoods} shops={area.shops} corridors={area.corridors} label={`Map of ${area.name}'s neighborhoods and shops`} />
     </div>
-    <p class="muted small">{area.name} follows the City of Portland's {area.official} district coalition, which groups these neighborhoods.</p>
+    {area.official && <p class="muted small">{area.name} follows the City of Portland's {area.official} district coalition, which groups these neighborhoods.</p>}
   </section>
 
   <section class="follow card" id="follow">

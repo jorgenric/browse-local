@@ -22,34 +22,34 @@ const sampleOf = (a: (typeof areas)[number]) => {
     <div>
       <p class="eyebrow">City · Oregon</p>
       <h1>Window shopping, Portland</h1>
-      <p class="lede">{shops.length} independent shops, each one an alternative to ordering online. Explore by section, neighborhood or featured street.</p>
-      <p class="muted small">This prototype covers {hoods.length} neighborhoods around Parkrose, in {areas.length} of Portland's seven sections.</p>
+      <p class="lede">{shops.length} independent shops, each one an alternative to ordering online. Explore by district, neighborhood or featured street.</p>
+      <p class="muted small">This prototype covers Portland's east side, from the Willamette to the city's eastern edge: {hoods.length} neighborhoods in {areas.length} districts. The west side, North Portland and downtown come later.</p>
       <div class="btn-row">
-        <a class="btn btn-primary" href="#sections">Sections ↓</a>
+        <a class="btn btn-primary" href="#districts">Districts ↓</a>
         <a class="btn" href="#hoods">Neighborhoods ↓</a>
         <a class="btn" href="#streets">Featured streets ↓</a>
       </div>
     </div>
-    <MiniMap shops={shops} corridors={corridors} showAll label="Neighborhoods in this prototype, colored by section, with shops" />
+    <MiniMap shops={shops} corridors={corridors} showAll label="Neighborhoods in this prototype, colored by district, with shops" />
   </div>
 
   <section class="explore" aria-labelledby="explore-h">
     <h2 id="explore-h">Explore Portland</h2>
     <div class="explore-tabs" role="tablist" aria-label="Explore by">
-      <button type="button" role="tab" id="tab-sections" aria-controls="sections" aria-selected="true" data-tab="sections">Sections <span class="n">{areas.length}</span></button>
+      <button type="button" role="tab" id="tab-districts" aria-controls="districts" aria-selected="true" data-tab="districts">Districts <span class="n">{areas.length}</span></button>
       <button type="button" role="tab" id="tab-hoods" aria-controls="hoods" aria-selected="false" data-tab="hoods">Neighborhoods <span class="n">{hoods.filter((h) => h.shops.length).length}</span></button>
       <button type="button" role="tab" id="tab-streets" aria-controls="streets" aria-selected="false" data-tab="streets">Featured streets <span class="n">{corridors.length}</span></button>
     </div>
 
-    <div class="panel" id="sections" role="tabpanel" aria-labelledby="tab-sections">
-      <p class="muted">Portland's neighborhoods, grouped the way the city groups them.</p>
+    <div class="panel" id="districts" role="tabpanel" aria-labelledby="tab-districts">
+      <p class="muted">Portland's neighborhoods, grouped into districts.</p>
       <div class="dest">
         {areas.map((a) => (
           <a class="corridor card" href={url.area(a.slug)}>
             <div class="mini-street" aria-hidden="true">{sampleOf(a).map((s) => <Storefront shop={s} label={false} />)}</div>
             <div class="body">
-              <p class="eyebrow">Section</p>
-              <h3>{a.name}</h3>
+              <p class="eyebrow">District</p>
+              <h3 data-c={`section.${a.slug}.name`}>{a.name}</h3>
               <p class="muted">{a.shops.length} shops · {a.hoods.length} neighborhoods</p>
               <p class="blurb">{a.hoods.filter((h) => h.shops.length).map((h) => h.name).join(', ')}</p>
             </div>
@@ -62,7 +62,7 @@ const sampleOf = (a: (typeof areas)[number]) => {
       <p class="muted">Every shop in a neighborhood, with a street view of its shopping streets.</p>
       {areas.map((a) => (
         <div class="area-group">
-          <h3 class="area-h"><a href={url.area(a.slug)}>{a.name}</a></h3>
+          <h3 class="area-h"><a href={url.area(a.slug)} data-c={`section.${a.slug}.name`}>{a.name}</a></h3>
           <div class="dest hood-dest">
             {a.hoods.filter((h) => h.shops.length).map((h) => <HoodCard hood={h} />)}
           </div>
@@ -71,7 +71,7 @@ const sampleOf = (a: (typeof areas)[number]) => {
     </div>
 
     <div class="panel" id="streets" role="tabpanel" aria-labelledby="tab-streets">
-      <p class="muted">Stretches of street worth a stroll, chosen by owners and admins. Some run through more than one neighborhood.</p>
+      <p class="muted">Stretches of street worth a look, chosen by owners and admins. Some run through more than one neighborhood.</p>
       <div class="dest">
         {corridors.map((c) => <StreetCard corridor={c} />)}
       </div>
@@ -85,7 +85,7 @@ const sampleOf = (a: (typeof areas)[number]) => {
 </Base>
 
 <script>
-  // Explore tabs: Sections, Neighborhoods and Featured streets, side by side. #sections, #hoods and #streets links pick a tab.
+  // Explore tabs: Districts, Neighborhoods and Featured streets, side by side. #districts, #hoods and #streets links pick a tab.
   const tabs = [...document.querySelectorAll<HTMLButtonElement>('[data-tab]')];
   const pick = (id: string, focus = false) => {
     if (!tabs.some((t) => t.dataset.tab === id)) return false;
@@ -108,7 +108,7 @@ const sampleOf = (a: (typeof areas)[number]) => {
   });
   const fromHash = () => { if (pick(location.hash.slice(1))) document.querySelector('.explore')!.scrollIntoView({ block: 'start' }); };
   addEventListener('hashchange', fromHash);
-  if (!pick(location.hash.slice(1))) pick('sections'); else fromHash();
+  if (!pick(location.hash.slice(1))) pick('districts'); else fromHash();
 
 </script>
 

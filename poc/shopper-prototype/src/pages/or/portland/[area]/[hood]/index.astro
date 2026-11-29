@@ -7,6 +7,7 @@ import Storefront from '../../../../../components/Storefront.astro';
 import FindShops from '../../../../../components/FindShops.astro';
 import WalkStreet from '../../../../../components/WalkStreet.astro';
 import StreetCard from '../../../../../components/StreetCard.astro';
+import JustAdded from '../../../../../components/JustAdded.astro';
 import { hoods, crumbsFor, url, hoodBySlug, areaBySlug, type Hood } from '../../../../../lib/data';
 
 export function getStaticPaths() {
@@ -22,16 +23,17 @@ const top = streets.slice(0, 3).map((g) => g.short);
 <Base title={hood.name} crumbs={crumbsFor('hood', { hood })} description={`Independent shops in ${hood.name}, Portland.`}>
   <div class="intro">
     <div>
-      <p class="eyebrow">Neighborhood · <a href={url.area(area.slug)}>{area.name}</a> · Portland</p>
+      <p class="eyebrow">Neighborhood · <a href={url.area(area.slug)}><span data-c={`section.${area.slug}.name`}>{area.name}</span></a> · Portland</p>
       <h1>{hood.name}</h1>
       <p class="lede">
         {hood.shops.length} independent shops
         {streets.length > 0 && <> on {streets.length === 1 ? top[0] : `${streets.length} streets, most on ${top.slice(0, 2).join(' and ')}`}</>}.
         {claimed > 0 ? ` ${claimed} ${claimed === 1 ? 'owner has' : 'owners have'} built a page so far.` : ' No owners have claimed their pages yet.'}
       </p>
+      <p class="intro-copy" data-c={`intro.hood.${hood.slug}`} hidden={!hood.intro}>{hood.intro}</p>
       <nav class="btn-row" aria-label="On this page">
         <a class="btn" href="#highlights">Highlights</a>
-        <a class="btn btn-primary" href="#walk">Walk {hood.name}</a>
+        <a class="btn btn-primary" href="#browse">Browse {hood.name}</a>
         {hood.corridors.length > 0 && <a class="btn" href="#streets">Featured streets</a>}
         <a class="btn" href="#map">Map</a>
         <a class="btn" href="#follow">Follow</a>
@@ -39,20 +41,22 @@ const top = streets.slice(0, 3).map((g) => g.short);
     </div>
   </div>
 
-  <Slots shops={hood.shops} regionName={hood.name} scopeHoods={[hood.slug]} />
+  <Slots shops={hood.shops} regionName={hood.name} scopeHoods={[hood.slug]} regionKeys={[hood.slug, hood.areaSlug, 'portland']} />
+
+  <JustAdded hoods={[hood.slug]} regionName={hood.name} />
 
   <FindShops shops={hood.shops} regionName={hood.name} scope={hood.slug}>
     <div slot="walk">
-      <h3 class="walk-h">Walk {hood.name}</h3>
-      <p class="muted small">Every shop, grouped by street in house-number order. Pick a street from the green sign, or walk them all. It's a way to meet the shops, not a map.</p>
-      <WalkStreet groups={hood.walk} title={`Walk ${hood.name}`} allLabel={`All ${hood.name}`} />
+      <h3 class="walk-h">Browse {hood.name}</h3>
+      <p class="muted small">Every shop, grouped by street in house-number order. Pick a street from the green sign, or browse them all. It's a way to meet the shops, not a map.</p>
+      <WalkStreet groups={hood.walk} title={`Browse ${hood.name}`} allLabel={`All ${hood.name}`} />
     </div>
   </FindShops>
 
   {hood.corridors.length > 0 && (
     <section id="streets">
       <h2>Featured streets through {hood.name}</h2>
-      <p class="muted small">Stretches of street worth a stroll, chosen by owners and admins. Each has its own page, and some run on into other neighborhoods.</p>
+      <p class="muted small">Stretches of street worth a look, chosen by owners and admins. Each has its own page, and some run on into other neighborhoods.</p>
       <div class="corridors">
         {hood.corridors.map((c) => <StreetCard corridor={c} />)}
       </div>

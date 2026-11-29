@@ -21,7 +21,7 @@ const list = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1)
 ---
 <Base title={corridor.name} crumbs={crumbsFor('corridor', { corridor })} description={`${corridor.name}: ${corridor.blurb}`}>
   <div class="intro">
-    <div>
+    <div class="intro-text">
       <p class="removed-note" data-c-removed={`street.${corridor.slug}`} hidden>An admin removed this featured street in this browser. It stays here until the site is rebuilt.</p>
       <p class="eyebrow">Featured street · Portland<span data-c={`street.${corridor.slug}.district`}>{corridor.district ? ` · ${corridor.district}` : ''}</span></p>
       <h1 data-c={`street.${corridor.slug}.name`}>{corridor.name}</h1>
@@ -32,24 +32,24 @@ const list = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1)
         {corridor.district && <> Part of the {corridor.district} business district.</>}
       </p>
       <nav class="btn-row" aria-label="On this page">
-        <a class="btn btn-primary" href="#walk">Walk {corridor.short}</a>
+        <a class="btn btn-primary" href="#browse">Browse {corridor.short}</a>
         <a class="btn" href="#highlights">Highlights</a>
         {scenes.length > 0 && <a class="btn" href="#photos">Photos</a>}
         <a class="btn" href="#hoods">Neighborhoods</a>
+        <a class="btn" href="#map">Map</a>
         <a class="btn" href="#follow">Follow</a>
       </nav>
     </div>
-    <MiniMap frame={crosses} shops={corridor.shops} corridors={[corridor]} label={`Map of ${corridor.name}'s shops in ${list(crosses.map((h) => h.name))}`} />
   </div>
 
   <FindShops shops={corridor.shops} regionName={corridor.short} scope={`c:${corridor.slug}`} showHood={crosses.length > 1} heading={`Find a shop on ${corridor.short}`}>
     <div slot="walk">
-      <h3 class="walk-h">Walk {corridor.short}</h3>
+      <h3 class="walk-h">Browse {corridor.short}</h3>
       <p class="muted small">
         In house-number order. {withPhotos} of {corridor.shops.length} storefronts have an openly licensed photo;
         {STREETVIEW_KEY ? ' the rest show Google Street View where it has imagery, and an illustration otherwise.' : ' the rest are illustrated until someone photographs them.'}
       </p>
-      <WalkStreet groups={[{ street: corridor.street, short: corridor.short, shops: corridor.shops }]} title={`Walk ${corridor.name}`} />
+      <WalkStreet groups={[{ street: corridor.street, short: corridor.short, shops: corridor.shops }]} title={`Browse ${corridor.name}`} />
     </div>
   </FindShops>
 
@@ -83,6 +83,14 @@ const list = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1)
     </section>
   )}
 
+  <section id="map">
+    <h2>{corridor.short} Map</h2>
+    <p class="muted small">The official boundaries of the neighborhoods {corridor.short} runs through, with its shops as larger dots. It shows where the shops are, not the street itself; the street view above is the way to browse.</p>
+    <div class="where-map">
+      <MiniMap frame={crosses} shops={corridor.shops} corridors={[corridor]} label={`Map of ${corridor.name}'s shops in ${list(crosses.map((h) => h.name))}`} />
+    </div>
+  </section>
+
   <section class="follow card" id="follow">
     <h2>Follow {corridor.short}</h2>
     <p class="muted">A monthly email of new shops, owner updates and events along {corridor.short}. No account needed.</p>
@@ -95,8 +103,8 @@ const list = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1)
 </Base>
 
 <style>
-  .intro { display: grid; gap: 1.5rem; align-items: center; grid-template-columns: 1fr; }
-  @media (min-width: 820px) { .intro { grid-template-columns: 1.1fr 1fr; } }
+  .intro-text { max-width: 46rem; }
+  .where-map { max-width: 460px; }
   .small { font-size: .9rem; }
   .removed-note { padding: .6rem .8rem; border-radius: 10px; background: color-mix(in srgb, var(--closed) 16%, transparent); border-left: 4px solid var(--closed); }
   section[id] { scroll-margin-top: 1rem; }

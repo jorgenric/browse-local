@@ -10,13 +10,13 @@ export const CHIPS = {
   home:     { label: 'Home',     color: '#6b5b95', glyphs: ['🛋️', '🪴', '🕯️'], carries: 'furniture, decor and household goods' },
   plants:   { label: 'Plants',   color: '#3f7d3a', glyphs: ['🪴', '🌱', '🌻'], carries: 'plants, seeds and garden supplies' },
   crafts:   { label: 'Crafts',   color: '#a0522d', glyphs: ['🧵', '🖼️', '🎨'], carries: 'craft supplies, framing and art materials' },
-  style:    { label: 'Style',    color: '#9b3b5a', glyphs: ['👗', '👞', '👜'], carries: 'clothing, shoes and accessories' },
+  style:    { label: 'Clothing & accessories',    color: '#9b3b5a', glyphs: ['👗', '👞', '👜'], carries: 'clothing, shoes and accessories' },
   outdoors: { label: 'Outdoors', color: '#2e6b8a', glyphs: ['🚲', '⛳', '🎣'], carries: 'bikes, sports and outdoor gear' },
   food:     { label: 'Pantry',   color: '#b0782b', glyphs: ['🫙', '🌶️', '🍵'], carries: 'packaged foods, spices and specialty groceries' },
   music:    { label: 'Music',    color: '#4a4a8a', glyphs: ['💿', '🎸', '🎧'], carries: 'records, instruments and audio gear' },
   tech:     { label: 'Tech',     color: '#37606f', glyphs: ['📱', '💻', '🔌'], carries: 'phones, computers and electronics' },
   pets:     { label: 'Pets',     color: '#7a6a2f', glyphs: ['🐾', '🦴', '🐟'], carries: 'pet food, toys and supplies' },
-  wellness: { label: 'Wellness', color: '#4f7f6a', glyphs: ['🌿', '💊', '🧴'], carries: 'health and personal care goods' },
+  wellness: { label: 'Health & beauty', color: '#4f7f6a', glyphs: ['🌿', '💊', '🧴'], carries: 'health, beauty and personal care goods' },
 } as const;
 
 export type ChipKey = keyof typeof CHIPS;

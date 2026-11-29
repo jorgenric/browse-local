@@ -10,8 +10,8 @@
 
 const CORE = {
   home: ['furniture', 'interior_decoration', 'lighting', 'bed', 'carpet', 'curtain', 'houseware',
-    'kitchen', 'appliance', 'bathroom_furnishing', 'garden_furniture', 'flooring', 'tiles',
-    'cabinets', 'doors', 'windows', 'electrical', 'swimming_pool', 'frame', 'candles', 'vacuum_cleaner'],
+    'appliance', 'bathroom_furnishing', 'garden_furniture', 'tiles',
+    'doors', 'windows', 'electrical', 'swimming_pool', 'frame', 'candles', 'vacuum_cleaner'],
   tools: ['hardware', 'doityourself', 'paint', 'trade', 'garden_centre', 'agrarian', 'car_parts', 'motorcycle_parts'],
   everyday: ['gift', 'supermarket', 'grocery', 'variety_store', 'general', 'department_store', 'hairdresser_supply',
     'cosmetics', 'perfumery', 'medical_supply', 'nutrition_supplements', 'health_food', 'herbalist',
@@ -36,11 +36,17 @@ const OUT = new Set([
   'copyshop', 'chemist', 'pharmacy', 'gas', 'fuel', 'truck', 'boat', 'caravan', 'atv', 'pest_control',
   'insurance', 'estate_agent', 'bookmaker', 'kiosk', 'yes', 'trailer', 'locksmith', 'repair',
   'glaziery', 'printing', 'pet_grooming', 'mobile_industrial_equipment', 'equipment_rental',
+  // Project-based work (decision 0016): built or installed to order, not stock you'd buy there instead of
+  // ordering online. In Portland, shop=kitchen is kitchen remodeling and cabinet showrooms.
+  'kitchen', 'cabinets', 'flooring', 'window_blind', 'hvac',
 ]);
+const PROJECT_SHOPS = ['kitchen', 'cabinets', 'flooring', 'window_blind', 'hvac'];
+// Names that give away project-based work whatever the tag says (decision 0016).
+const PROJECT_NAME = /\b(cabinets?|cabinetmakers?|cabinetry|countertops?|granite|remodel(?:ing|ers?)?)\b/i;
 // Maker crafts that sell goods; trades like plumbing are services.
 const CRAFT_GOODS = new Set([
   'brewery', 'winery', 'distillery', 'cider', 'jeweller', 'potter', 'pottery', 'glassblower',
-  'upholsterer', 'carpenter', 'cabinet_maker', 'woodworker', 'blacksmith', 'sewing', 'tailor',
+  'upholsterer', 'carpenter', 'woodworker', 'blacksmith', 'sewing', 'tailor',
   'dressmaker', 'shoemaker', 'leather', 'bookbinder', 'printmaker', 'sculptor', 'confectionery',
   'coffee_roaster', 'candle', 'soap', 'saddler', 'luthier', 'musical_instrument', 'basket_maker',
   'clockmaker', 'watchmaker', 'framer', 'textile', 'weaver', 'artist',
@@ -51,20 +57,22 @@ const OUT_NAME = /\b(cannabis|dispensary|marijuana|weed)\b/i;
 // Interest chips from the concept, by OSM value.
 const CHIPS = {
   books: ['books', 'comics', 'stationery', 'anime'],
-  tools: ['hardware', 'doityourself', 'paint', 'trade', 'electrical', 'flooring', 'tiles', 'doors', 'windows', 'cabinets', 'car_parts', 'motorcycle_parts'],
+  // OSM's shop=kitchen in Portland is kitchen remodeling and cabinet showrooms, so it sits with cabinets, not kitchenware.
+  tools: ['hardware', 'doityourself', 'paint', 'trade', 'electrical', 'flooring', 'tiles', 'doors', 'windows', 'cabinets', 'kitchen', 'car_parts', 'motorcycle_parts'],
   vintage: ['second_hand', 'charity', 'antiques', 'collector', 'pawnbroker', 'gems', 'fossils'],
   kids: ['toys', 'baby_goods', 'games', 'video_games', 'hobby', 'model', 'party'],
-  kitchen: ['kitchen', 'houseware', 'appliance'],
+  kitchen: ['houseware', 'appliance'],
   home: ['furniture', 'interior_decoration', 'lighting', 'bed', 'carpet', 'curtain', 'bathroom_furnishing', 'garden_furniture', 'frame', 'candles', 'swimming_pool', 'variety_store', 'general', 'department_store', 'gift', 'vacuum_cleaner'],
   plants: ['garden_centre', 'agrarian', 'florist', 'farm'],
   crafts: ['craft', 'fabric', 'sewing', 'wool', 'art', 'pottery'],
-  style: ['clothes', 'shoes', 'jewelry', 'bag', 'leather', 'boutique', 'fashion_accessories', 'watches', 'cosmetics', 'perfumery', 'hairdresser_supply'],
+  // "Clothing & accessories" to shoppers. Beauty and personal care sit with health ("Health & beauty").
+  style: ['clothes', 'shoes', 'jewelry', 'bag', 'leather', 'boutique', 'fashion_accessories', 'watches'],
   outdoors: ['sports', 'outdoor', 'bicycle', 'fishing', 'hunting', 'weapons', 'motorcycle', 'golf', 'scuba_diving'],
   food: ['supermarket', 'grocery', 'tea', 'coffee', 'cheese', 'chocolate', 'confectionery', 'spices', 'health_food', 'bakery', 'butcher', 'seafood', 'deli', 'pastry', 'greengrocer', 'wine', 'alcohol', 'beverages', 'food', 'ice_cream', 'pasta', 'convenience', 'frozen_food'],
   music: ['music', 'musical_instrument', 'hifi'],
   tech: ['computer', 'electronics', 'mobile_phone', 'camera', 'photo', 'printer_ink', 'telecommunication'],
   pets: ['pet', 'pet_supply'],
-  wellness: ['medical_supply', 'nutrition_supplements', 'herbalist', 'optician', 'hearing_aids'],
+  wellness: ['medical_supply', 'nutrition_supplements', 'herbalist', 'optician', 'hearing_aids', 'cosmetics', 'perfumery', 'hairdresser_supply'],
 };
 
 const coreGroup = (v) => Object.keys(CORE).find((g) => CORE[g].includes(v));
@@ -84,7 +92,9 @@ export function classify(t) {
   let fit, reason;
   if (brand) { fit = 'out'; reason = `Chain or franchise (brand: ${brand})`; }
   else if (t.name && OUT_NAME.test(t.name)) { fit = 'out'; reason = 'Name indicates cannabis, which is outside scope'; }
+  else if (t.name && PROJECT_NAME.test(t.name)) { fit = 'out'; reason = 'Project-based work (cabinetry, countertops, remodeling), not stock bought in place of online (decision 0016)'; }
   else if (t.amenity === 'marketplace') { fit = 'review'; reason = 'Market: a source of maker and vendor pages'; }
+  else if (shop && PROJECT_SHOPS.includes(shop)) { fit = 'out'; reason = `shop=${shop}: project-based work, built or installed to order rather than stock bought in place of online (decision 0016)`; }
   else if (shop && OUT.has(shop)) { fit = 'out'; reason = `shop=${shop} is a service or not sold online`; }
   else if (shop && coreGroup(shop)) { fit = 'core'; reason = `shop=${shop}: ${coreGroup(shop)} goods also sold by online retailers`; }
   else if (shop && reviewGroup(shop)) { fit = 'review'; reason = `shop=${shop}: ${reviewGroup(shop)}; check how much stock is online-substitutable`; }

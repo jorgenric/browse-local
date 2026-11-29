@@ -40,7 +40,7 @@
   "osm-node-11254434040": { "website": "https://shop.pdxrchobbies.com" },
   "osm-way-368560333": { "website": "https://castellanofurniture.com" },
   "osm-way-368217922": { "website": "https://www.appliancecity.info" },
-  "osm-node-1282224626": { "website": "https://www.flooringdepotsurfaces.com", "fit": "core", "reason": "Flooring store; the website gives a newer address at 5541 NE 122nd Ave" },
+  "osm-node-1282224626": { "website": "https://www.flooringdepotsurfaces.com", "fit": "out", "reason": "Flooring sales and installation: project-based work (decision 0016). The website gives a newer address at 5541 NE 122nd Ave" },
   "osm-way-499694641": { "website": "https://namphuongmkt.com" },
   "osm-node-3883962289": { "website": "http://www.portlandfamilypet.com" },
   "osm-node-5154013330": { "website": "https://www.sosmoves.com/consignment" },

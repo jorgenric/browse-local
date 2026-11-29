@@ -13,7 +13,7 @@ Most admins are expected to be local shop owners, the people with the most local
 
 ## Decision
 
-- **Keep the own-shop rule.** Admins can't act on a shop they're affiliated with. The item goes to another eligible admin. Admins manage their own shop through the owner tools, like any other owner.
+- **Keep the own-shop rule.** *(Later replaced by a flag, [decision 0014](0014-own-shop-flagged-not-blocked.md).)* Admins can't act on a shop they're affiliated with. The item goes to another eligible admin. Admins manage their own shop through the owner tools, like any other owner.
 - **Drop competitor blocking.** Admins may act on nearby shops in the same category.
 - **Add a heads-up instead.** When an admin acts on a shop in the same primary category as one they're affiliated with, in the same neighborhood or within 1.6 km:
   - a one-line notice says so before they confirm, and offers **Recuse**

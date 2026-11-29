@@ -1,8 +1,8 @@
 # Parkrose seed data
 
-Real shop data for Parkrose and two rings of surrounding neighborhoods, to use as base material for look-and-feel prototypes. This completes T-02 and feeds T-01 and C-01 in the [to-do list](../../TODO.md).
+Real shop data for Portland's outer east: Parkrose and two rings of surrounding neighborhoods, extended on 2026-11-28 to all of East Portland and Central Northeast and outer Southeast (29 neighborhoods, 374 fitting shops), and then to the inner east (ring 4: Northeast and inner Southeast, 25 more neighborhoods; `node to-seed-file.mjs 4 <dir>` writes it as `browse-local-seed/1` files for the prototype's admin import), to use as base material for look-and-feel prototypes. This completes T-02 and feeds T-01 and C-01 in the [to-do list](../../TODO.md).
 
-**Question:** How much usable material do public sources give us for real East Portland neighborhoods, and what does it look like once it's filtered to the shops Window Walk is for?
+**Question:** How much usable material do public sources give us for real East Portland neighborhoods, and what does it look like once it's filtered to the shops Browse Local is for?
 
 ## Study area
 
@@ -13,6 +13,8 @@ Built in rings out from Parkrose, using adjacency in the city's official neighbo
 | 0 | Parkrose |
 | 1 | Parkrose Heights, Argay Terrace, Sumner, Madison South |
 | 2 | Hazelwood (including Gateway), Montavilla, Rose City Park, Roseway, Cully, Russell, Wilkes, Woodland Park, North Tabor |
+| 3 (added 2026-11-28) | The rest of the outer east: Lents, Mill Park, Powellhurst-Gilbert, Pleasant Valley, Glenfair, Centennial (East Portland); Hollywood, Grant Park, Beaumont-Wilshire, Sunderland (Central Northeast); Mt. Tabor, South Tabor, Foster-Powell, Mt. Scott-Arleta, Brentwood-Darlington (Southeast, east of about SE 50th) |
+| 4 (added 2026-11-28) | The inner east: Woodstock, Reed, Eastmoreland, Ardenwald-Johnson Creek, Sellwood-Moreland, Brooklyn, Hosford-Abernethy, Buckman, Kerns, Laurelhurst, Sunnyside, Richmond, Creston-Kenilworth (Southeast); Boise, Humboldt, Eliot, Lloyd, King, Woodlawn, Vernon, Sabin, Irvington, Sullivan's Gulch, Alameda, Concordia (Northeast) |
 
 The city's shared-area polygons, such as Roseway/Madison South, are included when both parts are in the study area. Maywood Park, a separate small city, isn't in the city layer. The list is in [study-area.mjs](study-area.mjs).
 
@@ -91,7 +93,7 @@ The public Overpass servers are often at capacity. `fetch.mjs` tries several of 
 
 **What this means for the concept**
 
-- Public data plus a website check makes a solid starting list, but a corridor walk is still needed to confirm which shops are open.
+- Public data plus a website check makes a solid starting list, but a volunteer visit is still needed to confirm which shops are open.
 - Verified corrections should go back to OSM (T-14).
 
 ## Using it in prototypes

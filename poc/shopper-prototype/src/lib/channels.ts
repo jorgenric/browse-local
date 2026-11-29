@@ -1,4 +1,4 @@
-// "Stay in touch" and "Where else to find you": the shop's own channels, rather than a Window Walk
+// "Stay in touch" and "Where else to find you": the shop's own channels, rather than a Browse Local
 // follow feature. Shared by static shop pages, owner-built pages and the storefront builder.
 // Review sites (Yelp, Google reviews) and wholesale platforms (Faire) are deliberately not offered:
 // the concept has no public ratings, and wholesale isn't for shoppers.

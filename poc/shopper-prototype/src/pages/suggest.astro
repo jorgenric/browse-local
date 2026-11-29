@@ -1,0 +1,91 @@
+---
+// Suggest a shop (decision 0013): a shopper tells us about a shop we're missing. It goes to the admin queue;
+// a steward or admin confirms it with a second source or a visit before it's listed as an unclaimed stub,
+// the same standard as seeding (decision 0002). Prototype: saved in this browser.
+import Base from '../layouts/Base.astro';
+import FitGuide from '../components/FitGuide.astro';
+import { shops, hoods, crumbsFor, url, hoodCentroid } from '../lib/data';
+
+const hoodList = hoods.map((h) => ({ slug: h.slug, name: h.name, c: hoodCentroid(h) })).sort((a, b) => a.name.localeCompare(b.name));
+const existing = shops.map((s) => ({ slug: s.slug, name: s.name, address: s.address, lat: s.lat, lon: s.lon, url: url.shop(s) }));
+---
+<Base title="Suggest a shop" crumbs={[...crumbsFor('city'), { label: 'Suggest a shop', level: 'Shoppers' }]} description="Tell us about an independent shop we're missing.">
+  <div class="sg-page" data-suggest data-hoods={JSON.stringify(hoodList)} data-existing={JSON.stringify(existing)}>
+    <p class="eyebrow">For shoppers</p>
+    <h1>Know a shop we're missing?</h1>
+    <p class="lede">Tell us about an independent shop that sells things people might otherwise order online. A local admin will check it, and once it's confirmed it'll show up here. The owner can claim the page later.</p>
+    <FitGuide variant="brief" />
+    <form class="card sg-form" data-form>
+      <label>Shop name<input name="name" maxlength="80" required></label>
+      <label>Where is it? <span class="muted">(an address, or cross streets)</span><input name="where" maxlength="100" required placeholder="e.g. 7930 SE Stark St, or Stark and 80th"></label>
+      <label>Neighborhood <span class="muted">(if you know it)</span><select name="hood"><option value="">Not sure</option>{hoodList.map((h) => <option value={h.slug}>{h.name}</option>)}</select></label>
+      <p class="geo-note" data-geo-note aria-live="polite" hidden></p>
+      <label>What do they sell?<input name="what" maxlength="120" placeholder="e.g. Used records and turntables"></label>
+      <label>How do you know it? <span class="muted">(optional)</span><select name="how"><option value="">Choose one</option><option>I shop there</option><option>I passed by it</option><option>A friend told me</option><option>I own or work there</option></select></label>
+      <div class="dups" data-dups hidden></div>
+      <p class="result" data-result aria-live="polite"></p>
+      <div class="btn-row"><button class="btn btn-primary">Send suggestion</button></div>
+    </form>
+    <p class="muted small">If it's your shop, you can <a href="/add/">add it yourself</a> and it goes up right away.</p>
+  </div>
+</Base>
+
+<script>
+  import { upsertAdded, possibleDuplicates, type AddedShop } from '../lib/added-shops';
+  import { logAddition } from '../lib/admin';
+  import { attachHoodSuggest } from '../lib/geocode';
+  const root = document.querySelector<HTMLElement>('[data-suggest]')!;
+  const hoods: { slug: string; name: string; c: [number, number] }[] = JSON.parse(root.dataset.hoods!);
+  const existing = JSON.parse(root.dataset.existing!);
+  const form = root.querySelector<HTMLFormElement>('[data-form]')!;
+  const v = (n: string) => (form.elements.namedItem(n) as HTMLInputElement).value.trim();
+  const esc = (x: string) => x.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+  const slugify = (x: string) => x.toLowerCase().normalize('NFKD').replace(/[^\w\s-]/g, '').trim().replace(/[\s_]+/g, '-');
+  // A street address is placed on the map; cross streets usually can't be (the prototype's lookup doesn't do intersections).
+  const geo = attachHoodSuggest({
+    inputs: [form.elements.namedItem('where') as HTMLInputElement],
+    address: () => v('where') || null,
+    select: form.elements.namedItem('hood') as HTMLSelectElement,
+    note: root.querySelector<HTMLElement>('[data-geo-note]')!,
+    notFound: "We couldn't place that on the map (cross streets usually can't be). Choose the neighborhood if you know it, or leave it as Not sure.",
+  });
+  const parse = () => {
+    const m = v('where').match(/^(\d+)\s+(.+)$/);
+    const h = hoods.find((x) => x.slug === v('hood')) ?? hoods[0];
+    return { name: v('name'), number: m ? Number(m[1]) : null, street: m ? m[2] : null, lat: geo.point()?.lat ?? h.c[0], lon: geo.point()?.lon ?? h.c[1], h };
+  };
+  form.addEventListener('input', () => {
+    const d = parse();
+    const dups = d.name ? possibleDuplicates(d, existing) : [];
+    const box = root.querySelector<HTMLElement>('[data-dups]')!;
+    box.hidden = !dups.length;
+    box.innerHTML = dups.length ? `<strong>Already listed?</strong> ${dups.map((x: any) => `<a href="${x.url}">${esc(x.name)}</a> (${esc(x.address ?? '')})`).join('; ')}` : '';
+  });
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const d = parse();
+    const shop: AddedShop = {
+      id: `${slugify(d.name)}-${Date.now()}`, slug: slugify(d.name), name: d.name, source: 'suggestion', status: 'pending', presence: 'storefront',
+      number: d.number, street: d.street, place: d.number ? '' : v('where'), hoodSlug: v('hood') || '', hood: v('hood') ? d.h.name : 'Not sure',
+      chip: 'home', phone: '', website: '', lat: d.lat, lon: d.lon, claimed: false, note: [v('what'), v('how')].filter(Boolean).join(' · '), at: Date.now(),
+    };
+    if (existing.some((x: any) => x.slug === shop.slug)) shop.slug = `${shop.slug}-${Date.now().toString(36)}`;
+    upsertAdded(shop);
+    await logAddition(shop.slug, shop.name, 'shopper', 'Waiting for a local admin to confirm', `${v('where')}${shop.note ? ` · ${shop.note}` : ''}`);
+    form.reset();
+    const r = root.querySelector<HTMLElement>('[data-result]')!;
+    r.className = 'result ok'; r.textContent = `Thanks! A local admin will check ${shop.name}. Once it's confirmed, it'll show up on its neighborhood page.`;
+  });
+</script>
+
+<style>
+  .sg-page { max-width: 680px; }
+  .small { font-size: .88rem; }
+  .sg-form { padding: 1.1rem; display: grid; gap: .9rem; margin: 1rem 0; }
+  .sg-form label { display: grid; gap: .3rem; font-weight: 600; font-size: .92rem; }
+  .sg-form input, .sg-form select { font: inherit; font-weight: 400; min-height: 44px; padding: .45rem .75rem; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+  .dups { padding: .6rem .8rem; border-radius: 10px; background: color-mix(in srgb, var(--lit) 28%, var(--surface)); font-size: .92rem; }
+  .result { margin: 0; font-weight: 600; }
+  .result:empty { display: none; }
+  .result.ok { color: var(--open); }
+</style>

@@ -19,13 +19,14 @@ const hood = hoods.find((h) => h.slug === shop.hoodSlug);
 // The walk is the neighborhood street view. Going back starts it at this shop, not at the beginning.
 // Small neighborhoods without their own page have no walk, so "back" goes to Portland.
 const walk = hood?.hasPage ? walkNeighbors(shop) : null;
-const backToWalk = walk ? `${url.hood(shop.hoodSlug)}?at=${shop.slug}#walk` : null;
+const backToWalk = walk ? `${url.hood(shop.hoodSlug)}?at=${shop.slug}#browse` : null;
 const crumbs = crumbsFor('shop', { shop }).map((c) => (c.level === 'Neighborhood' && backToWalk ? { ...c, href: backToWalk } : c));
 const back = backToWalk
-  ? { href: backToWalk, label: `Back to walking ${hood!.name}` }
+  ? { href: backToWalk, label: `Back to ${hood!.name}` }
   : { href: url.city(), label: 'Back to Portland' };
 const week = parseHours(shop.openingHours);
 const s = shop.sample;
+const od = shop.ownerDetails; // an owner-added shop's own details (decision 0023)
 
 const km = (a: Shop, b: Shop) => Math.hypot((a.lon - b.lon) * Math.cos((a.lat * Math.PI) / 180), a.lat - b.lat) * 111;
 const others = shops.filter((o) => o !== shop);
@@ -48,15 +49,9 @@ const daysAgo = (d: number) => (d <= 1 ? 'today' : d < 7 ? `${d} days ago` : d <
       <a class="back-link" href={back.href}>← {back.label}</a>
       {/* Prototype: anyone can act as the owner. In the real service this shows only to signed-in owners and editors. */}
       <span class="owner-links">
-        <a class="status-link" href={`${url.shop(shop)}status/`}>Closing or moving?</a>
+        <a class="status-link" href={`${url.shop(shop)}owner/`}>Owner tools</a>
         <a class="edit-btn" href={`${url.shop(shop)}build/`} data-edit-btn data-slug={shop.slug}>{shop.claimed ? 'Edit this page' : 'Claim & edit this page'}</a>
       </span>
-    </div>
-
-    {/* Filled in the browser when this shop's page was built and published in the storefront builder. */}
-    <div class="owner-published" data-owner-page data-slug={shop.slug} data-chips={JSON.stringify(chipsForClient)} hidden>
-      <p class="owner-banner">This is the page you published in the storefront builder. It's saved in this browser only. <a href={`${url.shop(shop)}build/`}>Edit storefront</a></p>
-      <div data-owner-content></div>
     </div>
 
     {/* Closure status from admin activity (decision 0011): reported, closed or "call ahead", with a way for
@@ -73,6 +68,20 @@ const daysAgo = (d: number) => (d <= 1 ? 'today' : d < 7 ? `${d} days ago` : d <
       </div>
     </div>
 
+    {/* Store updates: the latest notes from Owner tools (plus the sample shops' update), newest first. At the top, above
+        both the standard layout and an owner-published page. Filled in the browser. */}
+    <section class="from-owner card" aria-labelledby="su-h" data-from-owner data-slug={shop.slug} data-sample={JSON.stringify(s?.update ?? null)} hidden>
+      <h2 class="su-h" id="su-h">Store updates</h2>
+      <ul data-from-owner-list></ul>
+    </section>
+
+    {/* Filled in the browser when this shop's page was built and published in the storefront builder. */}
+    <div class="owner-published" data-owner-page data-slug={shop.slug} data-chips={JSON.stringify(chipsForClient)} hidden>
+      <p class="owner-banner">This is the page you published in the storefront builder. It's saved in this browser only. <a href={`${url.shop(shop)}build/`}>Edit storefront</a></p>
+      <div data-owner-content></div>
+    </div>
+
+
     <div data-static>
     {/* 1. The shop: photo, name, status and actions. */}
     <div class="hero">
@@ -80,7 +89,7 @@ const daysAgo = (d: number) => (d <= 1 ? 'today' : d < 7 ? `${d} days ago` : d <
       <div class="hero-text">
         <p class="eyebrow" style={`color:${chipColor(shop.chip)}`}>{chip.label} · {shop.neighborhood}</p>
         <h1>{shop.name}</h1>
-        {s && <p class="tagline">{s.tagline}</p>}
+        {s ? <p class="tagline">{s.tagline}</p> : od?.tagline && <p class="tagline">{od.tagline}</p>}
         <p class="row">
           {shop.claimed
             ? <span class="badge claimed">Owner page · confirmed by owner 3 weeks ago</span>
@@ -134,15 +143,34 @@ const daysAgo = (d: number) => (d <= 1 ? 'today' : d < 7 ? `${d} days ago` : d <
       <section class="stub">
         <div>
           <h2>What they carry</h2>
-          <p>Likely carries {chip.carries}. Call or visit to ask about anything specific.</p>
-          <p class="muted small">Listed as <code>{shop.category}</code> in OpenStreetMap.</p>
+          {od && shop.carries.length ? (
+            <>
+              <ul class="pills">{shop.carries.map((k) => <li>{k}</li>)}</ul>
+              <p class="muted small">From the owner. Not a stock list: call to check before you go.</p>
+            </>
+          ) : (
+            <>
+              <p>Likely carries {chip.carries}. Call or visit to ask about anything specific.</p>
+              {shop.osmUrl && <p class="muted small">Listed as <code>{shop.category}</code> in OpenStreetMap.</p>}
+            </>
+          )}
+          {od?.knownFor && <><h3>Known for</h3><p>{od.knownFor}</p></>}
+          {od?.story && <><h3>How it started</h3><p>{od.story}</p></>}
         </div>
+        {shop.claimed ? (
+        <aside class="claim card">
+          <h3>Your page</h3>
+          <p>Add photos, featured items and more in the page builder.</p>
+          <a class="btn" href={`${url.shop(shop)}build/`}>Edit this page</a>
+        </aside>
+        ) : (
         <aside class="claim card">
           <h3>Is this your shop?</h3>
           <p>Claim this page to add photos, your story and featured items. It's free, and it works as your website or link-in-bio.</p>
           <p class="muted small">Verify with any one of: a postcard code mailed to the shop, a call or text to the shop's number, an email at your website's domain, a vouch from your business association, or a visit from a neighborhood steward.</p>
           <a class="btn btn-primary" href={`${url.shop(shop)}build/`}>Claim this shop</a>
         </aside>
+        )}
       </section>
     )}
 
@@ -156,6 +184,8 @@ const daysAgo = (d: number) => (d <= 1 ? 'today' : d < 7 ? `${d} days ago` : d <
           {s?.visit.parking && <><dt>Parking</dt><dd>{s.visit.parking}</dd></>}
           {s?.visit.transit && <><dt>Transit</dt><dd>{s.visit.transit}</dd></>}
           {s?.visit.access && <><dt>Access</dt><dd>{s.visit.access}</dd></>}
+          {od?.gettingThere && <><dt>Getting there</dt><dd>{od.gettingThere}</dd></>}
+          {od?.access && <><dt>Access</dt><dd>{od.access}</dd></>}
           {s?.visit.calls && <><dt>Calls about stock</dt><dd>{s.visit.calls}</dd></>}
         </dl>
         {backToWalk && <p><a href={backToWalk}>See it on the {hood!.name} street view →</a></p>}
@@ -203,7 +233,7 @@ const daysAgo = (d: number) => (d <= 1 ? 'today' : d < 7 ? `${d} days ago` : d <
     </div>
 
     {/* 5. Staying in touch, corrections and the record of admin actions. */}
-    {/* Stay in touch: the shop's own channels. Window Walk doesn't run per-shop follow lists. */}
+    {/* Stay in touch: the shop's own channels. Browse Local doesn't run per-shop follow lists. */}
     {touchLinks.length > 0 && (
       <section class="touch card" data-static-touch>
         <h2>Stay in touch with {shop.name}</h2>
@@ -238,7 +268,7 @@ const daysAgo = (d: number) => (d <= 1 ? 'today' : d < 7 ? `${d} days ago` : d <
     {shop.claimed && <p class="muted small owner-edit">Is this your shop? <a href={`${url.shop(shop)}build/`}>Edit it in the storefront builder</a>.</p>}
 
     <p class="sources muted small">
-      {shop.claimed ? 'The story, quotes and shelf items on this page are invented sample content for the prototype. ' : ''}
+      {s ? 'The story, quotes and shelf items on this page are invented sample content for the prototype. ' : ''}
       Shop facts from <a href={shop.osmUrl} target="_blank" rel="noopener">OpenStreetMap</a>{shop.website && ' and the shop\'s website'}.
       {shop.photos.length > 0 && <> Photos from Wikimedia Commons under open licenses; see <a href="/credits/">photo credits</a>.</>}
     </p>
@@ -258,7 +288,7 @@ const daysAgo = (d: number) => (d <= 1 ? 'today' : d < 7 ? `${d} days ago` : d <
     )}
 
     {/* Walk bar: stays at the bottom of the screen while reading, so the way back to the street is always in reach. */}
-    <nav class="walkbar" aria-label={walk ? `Walking ${hood!.name}` : 'Back'}>
+    <nav class="walkbar" aria-label={walk ? `Browsing ${hood!.name}` : 'Back'}>
       <a class="wb-back" href={back.href}>
         <span aria-hidden="true">←</span>
         <span>{backToWalk ? <>Back to <strong>{hood!.name}</strong></> : back.label}</span>
@@ -428,7 +458,7 @@ const daysAgo = (d: number) => (d <= 1 ? 'today' : d < 7 ? `${d} days ago` : d <
       msg.innerHTML = st.status === 'merged'
         ? `<strong>This was a duplicate listing.</strong> <a href="/shop/${encodeURIComponent(st.mergedInto!)}/">Go to the shop's page →</a>`
         : st.status === 'hidden' || st.status === 'not-fit'
-        ? `<strong>This listing has been removed${st.status === 'not-fit' ? ': it doesn\'t fit what Window Walk lists' : ''}.</strong> It stays reachable here until the site is rebuilt.`
+        ? `<strong>This listing has been removed${st.status === 'not-fit' ? ': it doesn\'t fit what Browse Local lists' : ''}.</strong> It stays reachable here until the site is rebuilt.`
         : st.status === 'temp-closed'
         ? `<strong>Temporarily closed${o?.until ? ` until ${date(o.until)}` : ''}.</strong>${note}`
         : st.status === 'closing'
@@ -475,5 +505,25 @@ const daysAgo = (d: number) => (d <= 1 ? 'today' : d < 7 ? `${d} days ago` : d <
   .closure-form { display: grid; gap: .4rem; margin-top: .4rem; }
   .closure-form label { font-weight: 600; font-size: .9rem; }
   .closure-form textarea { font: inherit; padding: .5rem .7rem; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+</style>
+
+<script>
+  import { visibleUpdates, daysAgo, agoText } from '../../lib/owner-updates';
+  const fo = document.querySelector<HTMLElement>('[data-from-owner]');
+  if (fo) {
+    const esc = (x: string) => x.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+    const sample = JSON.parse(fo.dataset.sample!) as { text: string; daysAgo: number } | null;
+    const items = [...visibleUpdates(fo.dataset.slug!).map((u) => ({ text: u.tag ? `${u.tag}: ${u.text}` : u.text, d: daysAgo(u.at) })), ...(sample ? [{ text: sample.text, d: sample.daysAgo }] : [])].sort((a, b) => a.d - b.d).slice(0, 3);
+    fo.hidden = items.length === 0;
+    fo.querySelector('[data-from-owner-list]')!.innerHTML = items.map((u) => `<li><p>${esc(u.text)}</p><span class="muted small">${agoText(u.d)}</span></li>`).join('');
+  }
+</script>
+
+<style>
+  .from-owner { padding: .8rem 1rem; margin: 0 0 1rem; border-left: 5px solid var(--accent); }
+  .from-owner[hidden] { display: none; }
+  .su-h { margin: 0 0 .4rem; font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); font-family: var(--sans, inherit); }
+  .from-owner ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+  .from-owner p { margin: 0; font-family: var(--serif); font-size: 1.05rem; }
 </style>
 

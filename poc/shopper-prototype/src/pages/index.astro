@@ -1,4 +1,177 @@
 ---
-// The prototype opens on the Portland city page.
-return Astro.redirect('/or/portland/');
+// The landing page: what Browse Local is, why it exists, and what shoppers, owners and admins each do,
+// interspersed with carousels of the places and shops it covers.
+import Base from '../layouts/Base.astro';
+import Storefront from '../components/Storefront.astro';
+import ShopCard from '../components/ShopCard.astro';
+import Carousel from '../components/Carousel.astro';
+import FitGuide from '../components/FitGuide.astro';
+import { shops, hoods, areas, corridors, url, hoodBySlug, type Shop } from '../lib/data';
+import { CHIPS } from '../lib/chips';
+
+// A spread of storefronts for the opening row: one per category first, then more, across neighborhoods.
+const byChip = new Map<string, Shop[]>();
+for (const s of shops) { if (!byChip.has(s.chip)) byChip.set(s.chip, []); byChip.get(s.chip)!.push(s); }
+const spread: Shop[] = [];
+for (let i = 0; spread.length < 18 && i < 6; i++) for (const list of byChip.values()) if (list[i] && spread.length < 18) spread.push(list[i]);
+
+// Shops to meet: owner pages first, then one per category, preferring shops with a photo.
+const meet: Shop[] = shops.filter((s) => s.claimed);
+for (const list of byChip.values()) { const pick = list.find((s) => s.photos.length && !meet.includes(s)) ?? list.find((s) => !meet.includes(s)); if (pick && meet.length < 14) meet.push(pick); }
+
+const withPages = hoods.filter((h) => h.hasPage);
+const places = [
+  ...areas.map((a) => ({ kind: 'District', name: a.name, href: url.area(a.slug), line: `${a.shops.length} shops in ${a.hoods.filter((h) => h.shops.length).length} neighborhoods`, text: a.intro || a.hoods.filter((h) => h.shops.length).map((h) => h.name).join(', '), strip: [...a.hoods.flatMap((h) => h.walk.flatMap((g) => g.shops).slice(0, 2)), ...a.walk.flatMap((g) => g.shops)].filter((x, i, l) => l.indexOf(x) === i).slice(0, 5) })),
+  ...corridors.map((c) => ({ kind: 'Featured street', name: c.name, href: url.corridor(c), line: `${c.shops.length} shops · ${[c.hoodSlug, ...c.alsoIn].map((x) => hoodBySlug.get(x)?.name).filter(Boolean).join(', ')}`, text: c.blurb, strip: c.shops.slice(0, 5) })),
+  ...withPages.map((h) => ({ kind: 'Neighborhood', name: h.name, href: url.hood(h.slug), line: `${h.shops.length} shops${h.walk[0]?.street ? ` · mostly on ${h.walk[0].short}` : ''}`, text: h.intro || `Browse ${h.name} street by street, in house-number order.`, strip: h.walk.flatMap((g) => g.shops).slice(0, 5) })),
+];
+const categories = [...byChip.keys()].length;
 ---
+<Base title="Independent shops near you" description="A community-run way to discover the independent shops near you, before you order it online.">
+  <section class="hero">
+    <div class="hero-text">
+      <p class="eyebrow">A community project · Portland prototype</p>
+      <h1>Browse the independent shops near you</h1>
+      <p class="lede">Browse Local helps you find the independent local shops near you that sell the things you'd otherwise order online: hardware, books, furniture, groceries, gifts, gear. Browse a neighborhood storefront by storefront, see what each shop is like, and get in touch or drop by, before you click "buy now."</p>
+      <div class="btn-row">
+        <a class="btn btn-primary" href="/or/portland/">Start browsing Portland</a>
+        <a class="btn" href="/add/">Add your shop</a>
+      </div>
+      <p class="muted small">{shops.length} shops · {withPages.length} neighborhoods · {areas.length} districts · {corridors.length} featured streets · {categories} kinds of shop</p>
+    </div>
+    <div class="ribbon" aria-hidden="true">
+      <div class="ribbon-track">
+        {[...spread, ...spread].map((s) => <div class="r-front"><Storefront shop={s} /></div>)}
+      </div>
+      <div class="ribbon-road"></div>
+    </div>
+  </section>
+
+  <section class="why">
+    <h2>Why it exists</h2>
+    <div class="why-grid">
+      <div><h3>Look around the corner first</h3><p>A lot of what we order online is sold a few blocks away by someone who knows the stock. Browse Local makes those shops as easy to browse as a website, so they're the first place you look.</p></div>
+      <div><h3>No ads, no paid ranking</h3><p>Nobody buys a better spot. Highlights rotate fairly, there are no star ratings to game, and shops aren't ranked by who pays or who shouts loudest.</p></div>
+      <div><h3>Nothing tracks you</h3><p>No account is needed to browse. Your filters and choices stay in your own browser.</p></div>
+      <div><h3>Run by the community</h3><p>It's a civic project, not a business: run by neighbors, shop owners and local groups, with open data and open-source code.</p></div>
+    </div>
+  </section>
+
+  <FitGuide variant="summary" />
+
+  <section>
+    <h2>Places to browse</h2>
+    <p class="muted">Portland is organized into districts, then neighborhoods. Featured streets are stretches worth a look that can cross neighborhood lines.</p>
+    <Carousel label="Places to browse" auto>
+      {places.map((p) => (
+        <a class="place card" href={p.href}>
+          <div class="mini-street" aria-hidden="true">{p.strip.map((s) => <Storefront shop={s} label={false} />)}</div>
+          <div class="body">
+            <p class="eyebrow">{p.kind}</p>
+            <h3>{p.name}</h3>
+            <p class="muted small">{p.line}</p>
+            <p class="small p-text">{p.text}</p>
+          </div>
+        </a>
+      ))}
+    </Carousel>
+  </section>
+
+  <section class="roles" aria-labelledby="roles-h">
+    <h2 id="roles-h">Who does what</h2>
+    <div class="role-grid">
+      <article class="role card">
+        <p class="eyebrow">Shoppers</p>
+        <h3>Browse, discover, help keep it right</h3>
+        <ul>
+          <li>Browse a neighborhood storefront by storefront, or search for a thing ("canning jars," "bike tube") and filter by category.</li>
+          <li>See hours, what a shop carries and how to visit, then call or drop by.</li>
+          <li>Spot something wrong? Say so. If a shop is reported closed but you were just there, one note keeps it listed.</li>
+          <li>Know a shop we're missing? <a href="/suggest/">Suggest it.</a></li>
+        </ul>
+      </article>
+      <article class="role card">
+        <p class="eyebrow">Shop owners</p>
+        <h3>Your storefront, free, in your words</h3>
+        <ul>
+          <li>Claim your shop's page, or <a href="/add/">add it</a> if it's missing, including market stalls and studios.</li>
+          <li>Build your page from your phone: photos, your story, featured items, what you carry, accessibility.</li>
+          <li>Post short updates ("new arrivals Saturday") and mark yourself closed for a while, closing or moved, and undo it any time.</li>
+          <li>You're told about anything an admin plans for your listing, with a week to respond.</li>
+        </ul>
+      </article>
+      <article class="role card">
+        <p class="eyebrow">Admins</p>
+        <h3>Local volunteers, accountable in public</h3>
+        <ul>
+          <li>Neighbors, shop owners and local-group staff keep listings accurate: answer reports, check new shops, fix details, curate highlights.</li>
+          <li>Every action needs a reason and goes in a log nobody can edit, summarized publicly each month.</li>
+          <li>The few actions that could hurt a rival or favor their own shop are flagged and reviewed. Big steps, like marking a shop closed, wait a week so owners and shoppers can push back.</li>
+          <li>Each admin has a home area, so local work goes to local people first.</li>
+        </ul>
+      </article>
+    </div>
+  </section>
+
+  <section>
+    <h2>Shops to meet</h2>
+    <p class="muted">A few of the {shops.length} shops in this prototype, across {categories} kinds of shop. Pages marked "Owner page" were built by the owner; the rest show public facts until the owner claims them.</p>
+    <Carousel label="Shops to meet" auto>
+      {meet.map((s) => <ShopCard shop={s} showHood />)}
+    </Carousel>
+  </section>
+
+  <section class="fair card">
+    <h2>How it stays fair</h2>
+    <ul>
+      <li><strong>Featuring is fair:</strong> highlights rotate, and a shop can't pay to appear.</li>
+      <li><strong>Open by default:</strong> shop facts come from open data (OpenStreetMap) and owners, admin actions are logged, and the code is open source.</li>
+    </ul>
+  </section>
+
+  <section class="start">
+    <h2>Where to start</h2>
+    <div class="start-grid">
+      <a class="card start-card" href="/or/portland/"><strong>Pick a neighborhood</strong><span class="muted">Browse its shops street by street.</span></a>
+      <a class="card start-card" href="/search/"><strong>Search for a thing</strong><span class="muted">Find who likely carries it nearby.</span></a>
+      <a class="card start-card" href="/add/"><strong>Add your shop</strong><span class="muted">Free, and up as soon as it's confirmed.</span></a>
+      <a class="card start-card" href="/suggest/"><strong>Suggest a shop</strong><span class="muted">Tell us who we're missing.</span></a>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .small { font-size: .9rem; }
+  .hero { display: grid; gap: 1.5rem; margin-top: .5rem; }
+  .hero h1 { font-size: clamp(2rem, 5vw, 3.2rem); line-height: 1.08; margin: .2rem 0 .6rem; max-width: 18ch; }
+  .hero .lede { max-width: 44rem; }
+  /* The opening row of storefronts drifts slowly by, like a walk down the street. */
+  .ribbon { overflow: hidden; border-radius: var(--radius); background: linear-gradient(var(--sky-top), var(--sky-bottom) 80%); }
+  .ribbon-track { display: flex; align-items: flex-end; width: max-content; padding-top: 1.2rem; animation: drift 90s linear infinite; }
+  .ribbon:hover .ribbon-track { animation-play-state: paused; }
+  .r-front { flex: 0 0 auto; width: 150px; }
+  .ribbon-road { height: 22px; background: repeating-linear-gradient(90deg, #6b6b6b 0 40px, #f1d27a 40px 70px, #6b6b6b 70px 110px) center / auto 3px no-repeat, #6b6b6b; }
+  @keyframes drift { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+  @media (prefers-reduced-motion: reduce) { .ribbon { overflow-x: auto; } .ribbon-track { animation: none; } }
+  .why { margin-top: 2.4rem; }
+  .why-grid { display: grid; gap: 1rem 1.6rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
+  .why-grid h3 { margin: 0 0 .3rem; font-size: 1.1rem; }
+  .why-grid p { margin: 0; color: var(--ink-2); }
+  .place { text-decoration: none; display: flex; flex-direction: column; height: 100%; }
+  .mini-street { display: flex; align-items: flex-end; background: linear-gradient(var(--sky-top), var(--sky-bottom)); border-bottom: 10px solid #6b6b6b; overflow: hidden; height: 105px; }
+  .mini-street :global(.storefront) { flex: 0 0 auto; width: 88px; }
+  .place .body { padding: .8rem 1rem 1rem; }
+  .place h3 { margin: 0; }
+  .place p { margin: .15rem 0 0; }
+  .p-text { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .roles { margin-top: 1rem; }
+  .role-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); }
+  .role { padding: 1.1rem 1.2rem; }
+  .role h3 { margin: .1rem 0 .6rem; }
+  .role ul { margin: 0; padding-left: 1.1rem; display: grid; gap: .45rem; }
+  .fair { padding: 1.2rem 1.4rem; margin: 2.4rem 0; }
+  .fair h2 { margin-top: 0; }
+  .fair ul { margin: 0; padding-left: 1.1rem; display: grid; gap: .45rem; }
+  .start-grid { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); }
+  .start-card { display: grid; gap: .2rem; padding: 1rem; text-decoration: none; }
+</style>

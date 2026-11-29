@@ -9,8 +9,8 @@ const { crumbs } = Astro.props;
     {crumbs.map((c, i) => (
       <li>
         {c.href && i < crumbs.length - 1
-          ? <a href={c.href}><span class="lvl">{c.level}</span>{c.label}</a>
-          : <span aria-current="page"><span class="lvl">{c.level}</span>{c.label}</span>}
+          ? <a href={c.href}><span class="lvl">{c.level}</span><span data-c={c.c}>{c.label}</span></a>
+          : <span aria-current="page"><span class="lvl">{c.level}</span><span data-c={c.c}>{c.label}</span></span>}
       </li>
     ))}
   </ol>

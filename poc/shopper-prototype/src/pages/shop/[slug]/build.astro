@@ -59,7 +59,7 @@ const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Satu
     <h1>{shop.claimed ? 'Edit your storefront' : 'Build your storefront'}</h1>
     {shop.claimed && <p class="signed-in">You're editing as the verified owner of {shop.name}. <span class="muted">In the real service you'd sign in with an emailed link; the prototype skips that.</span></p>}
     <p class="lede">Answer a few short questions, mostly from your phone. Your page looks good even half-finished, and you can come back anytime. <span class="muted">In this prototype, everything stays in this browser.</span></p>
-    <p class="status-note">Closed for a while, closing or moving? <a href={`${url.shop(shop)}status/`}>Update your shop status</a></p>
+    <p class="status-note">Post an update or check notices in <a href={`${url.shop(shop)}owner/`}>Owner tools</a> · Closed for a while, closing or moving? <a href={`${url.shop(shop)}status/`}>Update your shop status</a></p>
 
     {/* Claim */}
     <section class="claim card" data-claim>
@@ -130,7 +130,7 @@ const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Satu
             <label>Website <input name="website" type="url" placeholder="https://" /></label>
             <fieldset class="links-editor">
               <legend>Where else to find you</legend>
-              <p class="how">Your newsletter, social accounts and online shops. Shoppers who want to hear from you go here, from a "Stay in touch" box on your page; Window Walk doesn't run a separate follow list for your shop. Up to {MAX_LINKS}. A handle like @yourshop works for social accounts.</p>
+              <p class="how">Your newsletter, social accounts and online shops. Shoppers who want to hear from you go here, from a "Stay in touch" box on your page; Browse Local doesn't run a separate follow list for your shop. Up to {MAX_LINKS}. A handle like @yourshop works for social accounts.</p>
               <div class="link-rows" data-link-rows></div>
               <button type="button" class="btn small-btn" data-link-add>+ Add a link</button>
             </fieldset>
@@ -153,7 +153,7 @@ const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Satu
           {/* 3. Inside */}
           <section class="step" data-step="2" hidden>
             <h2>Inside</h2>
-            <p class="muted">Three to six photos of the inside. Try "your favorite corner," "a shelf you're proud of," or "what people see when they walk in."</p>
+            <p class="muted">Three to six photos of the inside. Try "your favorite corner," "a shelf you're proud of," or "what people see when they come in."</p>
             <div class="interior-list" data-interior-list></div>
             <label class="btn file" data-interior-add>Add an interior photo<input type="file" accept="image/*" multiple data-interior-input /></label>
           </section>
@@ -170,7 +170,7 @@ const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Satu
             </div>
             <label>How did this start? <textarea name="howStarted" rows="4" placeholder="A sentence or two is plenty."></textarea></label>
             <label>What do people come back for? <textarea name="comeBackFor" rows="3"></textarea></label>
-            <label>Something you'd say to someone walking in <input name="ownerLine" maxlength="120" placeholder="Bring in a rock you found. We like a mystery." /></label>
+            <label>Something you'd say to someone coming in <input name="ownerLine" maxlength="120" placeholder="Bring in a rock you found. We like a mystery." /></label>
           </section>
 
           {/* 5. What we carry */}

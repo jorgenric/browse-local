@@ -1,6 +1,6 @@
 # 0002: Default rules for independence, stub pages and ownership claims
 
-- Status: accepted as default; revisit after three months of pilot data
+- Status: accepted as default; revisit after three months of pilot data; the Oregon/SW Washington ownership rule is dropped by [decision 0021](0021-no-regional-ownership-rule.md)
 - Date: 2026-11-26
 - Decided by: Eric (defaults proposed by Claude)
 - Settles: C-02, C-03, C-15

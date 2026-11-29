@@ -1,0 +1,121 @@
+---
+// Owner tools: one place for a shop's owner. Notices about scheduled admin actions, with a way to counter
+// them (decision 0011); short updates for shoppers ("Fresh from owners"); and links to the storefront
+// builder and Shop status. Prototype: anyone can act as the owner, and everything is saved in this browser.
+import Base from '../../../layouts/Base.astro';
+import { shops, crumbsFor, url } from '../../../lib/data';
+import { CHIPS } from '../../../lib/chips';
+import { UPDATE_TAGS } from '../../../lib/owner-updates';
+
+export function getStaticPaths() {
+  return shops.map((s) => ({ params: { slug: s.slug }, props: { shop: s } }));
+}
+const { shop } = Astro.props as { shop: (typeof shops)[number] };
+const lite = { slug: shop.slug, name: shop.name, chip: shop.chip, chipLabel: CHIPS[shop.chip].label, hood: shop.neighborhood, hoodSlug: shop.hoodSlug, lat: shop.lat, lon: shop.lon, url: url.shop(shop) };
+const crumbs = [...crumbsFor('shop', { shop }).slice(0, -1), { label: shop.name, href: url.shop(shop), level: 'Shop' }, { label: 'Owner tools', level: 'Owner' }];
+---
+<Base title={`Owner tools · ${shop.name}`} crumbs={crumbs} description={`Notices and updates for ${shop.name}'s owner.`}>
+  <div class="owner-tools" data-owner-tools data-shop={JSON.stringify(lite)}>
+    <p class="eyebrow">For the owner</p>
+    <h1>Owner tools</h1>
+    <p class="muted small">Prototype: anyone can act as the owner, and everything is saved in this browser. In the real service you'd sign in with an emailed link.</p>
+
+    <section class="card block" aria-labelledby="notices-h">
+      <h2 id="notices-h">Notices</h2>
+      <div data-notices></div>
+    </section>
+
+    <section class="card block" aria-labelledby="post-h">
+      <h2 id="post-h">Post an update</h2>
+      <p class="muted small">A short note for shoppers: something new on the shelf, an event, seasonal hours. It shows at the top of your page under Store updates and, for 30 days, in "Fresh from owners" on your neighborhood's page. No prices: they go stale fast.</p>
+      <form class="post" data-post>
+        <label>Update <span class="muted" data-count>0/200</span><textarea name="text" rows="3" maxlength="200" required placeholder="e.g. A truckload of mid-century chairs just arrived."></textarea></label>
+        <label>Tag <span class="muted">(optional)</span><select name="tag">{UPDATE_TAGS.map((t) => <option value={t}>{t || 'None'}</option>)}</select></label>
+        <div class="btn-row"><button class="btn btn-primary">Post update</button></div>
+        <p class="result" data-post-result aria-live="polite"></p>
+      </form>
+      <h3>Your updates</h3>
+      <ul class="my-updates" data-mine></ul>
+    </section>
+
+    <section class="card block links">
+      <h2>More for owners</h2>
+      <ul>
+        <li><a href={`${url.shop(shop)}build/`}>Edit your storefront</a>: photos, story, what you carry, how to visit.</li>
+        <li><a href={`${url.shop(shop)}status/`}>Closing or moving?</a> Mark your shop closed for a while, closing for good, or moved. You can undo it any time.</li>
+        <li><a href={url.shop(shop)}>See your page</a> as shoppers do.</li>
+      </ul>
+    </section>
+  </div>
+</Base>
+
+<script>
+  import { load, counter, ACTIONS, type ShopLite } from '../../../lib/admin';
+  import { loadUpdates, saveUpdates, visibleUpdates, daysAgo, agoText } from '../../../lib/owner-updates';
+
+  const root = document.querySelector<HTMLElement>('[data-owner-tools]')!;
+  const shop: ShopLite = JSON.parse(root.dataset.shop!);
+  const esc = (x: string) => x.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+  const day = (iso: string) => new Date(iso).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+  const toast = (m: string) => { const t = document.querySelector<HTMLElement>('.toast'); if (t) { t.textContent = m; t.hidden = false; setTimeout(() => (t.hidden = true), 4200); } };
+
+  // Notices: actions scheduled for this shop (counterable), then recent history from the log.
+  function renderNotices() {
+    const s = load();
+    const host = root.querySelector<HTMLElement>('[data-notices]')!;
+    const pending = s?.scheduled.filter((x) => x.slug === shop.slug) ?? [];
+    const history = (s?.log ?? []).filter((e) => e.target === shop.slug && ['took-effect', 'countered', 'withdrawn', 'action'].includes(e.kind) && e.actor !== 'owner').slice(-5).reverse();
+    host.innerHTML = `${pending.map((p) => `<article class="notice" data-notice="${p.id}">
+        <p><strong>An admin plans to: ${esc(ACTIONS[p.action].label.toLowerCase())}.</strong> It takes effect on ${day(p.effectiveAt)} unless you respond.</p>
+        <p class="muted small">Their reason: "${esc(p.reason)}"${p.action === 'mark-closed' ? ' · Meanwhile your page shows "Reported permanently closed."' : ''}</p>
+        <form class="counter-form"><label>Tell the admins what's going on<textarea rows="2" maxlength="300" required placeholder="e.g. We're open, just closed for a week of renovations."></textarea></label>
+        <div class="btn-row"><button class="btn btn-primary">Send and stop this</button></div></form>
+      </article>`).join('') || '<p class="muted">Nothing needs your attention. If an admin ever plans to close, hide or change your listing, you\'ll be told here and by email, with a week to respond.</p>'}
+      ${history.length ? `<h3>Recent activity on your listing</h3><ul class="history">${history.map((e) => `<li><span class="muted small">${new Date(e.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span> ${esc(e.action)}: ${esc(e.after)}</li>`).join('')}</ul>` : ''}`;
+    host.querySelectorAll<HTMLElement>('[data-notice]').forEach((n) => n.querySelector('form')!.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const st = load(); if (!st) return;
+      await counter(st, n.dataset.notice!, 'owner', n.querySelector('textarea')!.value.trim(), [shop]);
+      toast('Sent. The action is stopped and back with the admins.');
+      renderNotices();
+    }));
+  }
+
+  // Updates
+  const form = root.querySelector<HTMLFormElement>('[data-post]')!;
+  const text = form.querySelector<HTMLTextAreaElement>('textarea')!;
+  text.addEventListener('input', () => (root.querySelector('[data-count]')!.textContent = `${text.value.length}/200`));
+  function renderMine() {
+    const vis = new Set(visibleUpdates(shop.slug).map((u) => u.id));
+    const mine = loadUpdates(shop.slug).sort((a, b) => b.at - a.at);
+    root.querySelector('[data-mine]')!.innerHTML = mine.map((u) => `<li><span>${u.tag ? `<strong>${esc(u.tag)}:</strong> ` : ''}${esc(u.text)} <span class="muted small">· ${agoText(daysAgo(u.at))}${vis.has(u.id) ? '' : ' · hidden by an admin'}</span></span><button type="button" class="btn small-btn" data-del="${u.id}">Delete</button></li>`).join('') || '<li class="muted">No updates yet.</li>';
+    root.querySelectorAll<HTMLButtonElement>('[data-del]').forEach((b) => b.addEventListener('click', () => { saveUpdates(shop.slug, loadUpdates(shop.slug).filter((u) => u.id !== b.dataset.del)); renderMine(); }));
+  }
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const v = text.value.trim(); if (!v) return;
+    saveUpdates(shop.slug, [...loadUpdates(shop.slug), { id: `${shop.slug}-${Date.now()}`, slug: shop.slug, text: v, tag: (form.elements.namedItem('tag') as HTMLSelectElement).value, at: Date.now() }]);
+    form.reset(); root.querySelector('[data-count]')!.textContent = '0/200';
+    root.querySelector('[data-post-result]')!.textContent = 'Posted. It shows under Store updates on your page, and in "Fresh from owners," now.';
+    renderMine();
+  });
+
+  renderNotices(); renderMine();
+</script>
+
+<style>
+  .owner-tools { max-width: 760px; }
+  .small { font-size: .88rem; }
+  .block { padding: 1rem 1.1rem; margin: 1rem 0; }
+  .block h2 { margin-top: 0; }
+  .notice { padding: .8rem; border-radius: 10px; border-left: 5px solid var(--closed); background: color-mix(in srgb, var(--closed) 10%, var(--surface)); margin-bottom: .6rem; }
+  .notice p { margin: 0 0 .4rem; }
+  .counter-form, .post { display: grid; gap: .6rem; }
+  .counter-form label, .post label { display: grid; gap: .3rem; font-weight: 600; font-size: .92rem; }
+  .owner-tools textarea, .owner-tools select { font: inherit; font-weight: 400; padding: .5rem .7rem; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); min-height: 44px; }
+  .history, .my-updates, .links ul { list-style: none; padding: 0; margin: 0; display: grid; gap: .4rem; }
+  .my-updates li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .4rem .8rem; padding: .5rem .7rem; border: 1px solid var(--line); border-radius: 10px; }
+  .result { margin: 0; color: var(--open); font-weight: 600; }
+  .result:empty { display: none; }
+  .small-btn { min-height: 34px; padding: .2rem .8rem; font-size: .85rem; }
+</style>

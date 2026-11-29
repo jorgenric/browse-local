@@ -1,6 +1,6 @@
 # 0004: Default administration rules: competitors, drastic actions, terms and log visibility
 
-- Status: accepted as default; revisit after three months of pilot data. The competitor section is superseded by [decision 0007](0007-competitor-heads-up-not-block.md); region rules are amended by [decision 0010](0010-admin-regions.md) and [decision 0011](0011-home-areas-and-countered-actions.md); the second-admin rule for drastic actions is superseded by decision 0011 (drastic actions wait 7 days for an owner or community counter)
+- Status: accepted as default; revisit after three months of pilot data. The competitor section is superseded by [decision 0007](0007-competitor-heads-up-not-block.md); region rules are amended by [decision 0010](0010-admin-regions.md) and [decision 0011](0011-home-areas-and-countered-actions.md); the second-admin rule for drastic actions is superseded by decision 0011 (drastic actions wait 7 days for an owner or community counter); the own-shop rule is superseded by [decision 0014](0014-own-shop-flagged-not-blocked.md) (flagged for review, not blocked)
 - Date: 2026-11-26
 - Decided by: Eric (defaults proposed by Claude)
 - Settles: C-08, C-09, C-11; part of C-10

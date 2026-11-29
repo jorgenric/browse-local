@@ -13,7 +13,7 @@ const isAdmin = Astro.url.pathname.startsWith('/admin');
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="description" content={description} />
     <meta name="robots" content="noindex" />
-    <title>{title} · Window Walk</title>
+    <title>{title} · Browse Local</title>
     {/* Apply the chosen palette before first paint, so there's no flash of the old colors. */}
     <script is:inline>try { var q = new URLSearchParams(location.search).get('palette'); if (q) localStorage.setItem('ww:palette', q); var p = q || localStorage.getItem('ww:palette'); if (p && p !== 'original') document.documentElement.dataset.palette = p; var t = new URLSearchParams(location.search).get('theme'); if (t) localStorage.setItem('ww:theme', t); t = t || localStorage.getItem('ww:theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}</script>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='3' y='9' width='26' height='20' fill='%233e4a52'/><path d='M2 9h28l-3 6H5z' fill='%23b5532a'/><rect x='7' y='18' width='12' height='8' fill='%23f7d58a'/></svg>" />
@@ -24,9 +24,9 @@ const isAdmin = Astro.url.pathname.startsWith('/admin');
     </div>
     <header class="site-header">
       <div class="wrap header-row">
-        <a class="wordmark" href="/or/portland/" aria-label="Window Walk home">
+        <a class="wordmark" href="/" aria-label="Browse Local home">
           <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="9" width="26" height="20" fill="currentColor" opacity=".85"/><path d="M2 9h28l-3 6H5z" fill="var(--accent)"/><rect x="7" y="18" width="12" height="8" fill="var(--lit)"/></svg>
-          <span>Window Walk</span>
+          <span>Browse Local</span>
         </a>
         <div class="header-actions">
           <a class="search-link" href="/search/" aria-label="Search what shops carry">
@@ -86,8 +86,9 @@ const isAdmin = Astro.url.pathname.startsWith('/admin');
     </main>
 
     <footer class="site-footer wrap">
+      <p class="footer-add"><strong>Is your shop missing?</strong> <a href="/add/">Add it</a> · <strong>Know a shop we're missing?</strong> <a href="/suggest/">Suggest one</a></p>
       <p>{ATTRIBUTION}</p>
-      <p>Storefront images come from Wikimedia Commons under open licenses and, where marked © Google, from Google Street View (<a href="/credits/">credits</a>); illustrations stand in where neither has imagery. Window Walk is a community project concept; this is not a live service.</p>
+      <p>Storefront images come from Wikimedia Commons under open licenses and, where marked © Google, from Google Street View (<a href="/credits/">credits</a>); illustrations stand in where neither has imagery. Browse Local is a community project concept; this is not a live service.</p>
     </footer>
 
     <div class="toast" role="status" aria-live="polite" hidden></div>
@@ -287,6 +288,9 @@ const isAdmin = Astro.url.pathname.startsWith('/admin');
       [hidden] { display: none !important; }
       .wrap { max-width: 1100px; margin: 0 auto; padding-inline: max(16px, env(safe-area-inset-left, 0px)); }
       .muted { color: var(--ink-2); }
+      .geo-note { margin: -.2rem 0 0; font-size: .88rem; color: var(--ink-2); }
+      .geo-note[data-kind="ok"] { color: var(--open); }
+      .geo-note[data-kind="warn"] { color: var(--ink); }
       .eyebrow { text-transform: uppercase; letter-spacing: .08em; font-size: .75rem; font-weight: 700; color: var(--ink-2); margin-bottom: .3rem; }
       .lede { font-size: 1.1rem; color: var(--ink-2); max-width: 46em; }
 
@@ -341,6 +345,9 @@ const isAdmin = Astro.url.pathname.startsWith('/admin');
       .sf-uncertain, .sf-temp-closed { background: #8a6d1f; }
       .sf-moved { background: #2e6b8a; }
       .status-suppressed { display: none !important; }
+      .footer-add { font-size: .95rem; }
+      .sf-new { background: var(--open); }
+      .intro-copy { font-size: 1.05rem; line-height: 1.55; max-width: 46rem; margin: .2rem 0 1rem; }
       .shop-card[data-gone] { display: none !important; }
       .front > .status-flag { position: absolute; top: 6px; left: 6px; z-index: 2; box-shadow: 0 1px 3px #0006; }
       .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); background: var(--ink); color: var(--bg); padding: .7rem 1.1rem; border-radius: 12px; max-width: min(92vw, 30rem); font-size: .9rem; box-shadow: 0 6px 24px #0004; z-index: 20; }

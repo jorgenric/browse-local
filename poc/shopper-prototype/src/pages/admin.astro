@@ -4,10 +4,12 @@ import Base from '../layouts/Base.astro';
 import { shops, url, corridors, hoods, areas } from '../lib/data';
 import { CHIPS, COLLECTIONS } from '../lib/chips';
 import corridorData from '../data/corridors.json';
+import regionData from '../data/neighborhoods.json';
+import { DOESNT_FIT } from '../lib/fit';
 
 const shopsLite = shops.map((s) => ({ slug: s.slug, name: s.name, chip: s.chip, chipLabel: CHIPS[s.chip].label, hood: s.neighborhood, hoodSlug: s.hoodSlug, lat: s.lat, lon: s.lon, url: url.shop(s), claimed: s.claimed }));
 const places = { hoods: hoods.map((h) => ({ slug: h.slug, name: h.name, areaSlug: h.areaSlug, hasPage: h.hasPage })), areas: areas.map((a) => ({ slug: a.slug, name: a.name, hoods: a.hoods.map((h) => h.slug) })) };
-const chipList = Object.entries(CHIPS).map(([k, c]) => ({ key: k, label: c.label }));
+const chipList = Object.entries(CHIPS).map(([k, c]) => ({ key: k, label: c.label, carries: c.carries }));
 
 // ---- Content tab: shop fixes ----
 // Facts for every shop, and generated duplicate pairs: the same name (ignoring "LLC," "Inc." and
@@ -15,6 +17,23 @@ const chipList = Object.entries(CHIPS).map(([k, c]) => ({ key: k, label: c.label
 const fixShops = shops.map((s) => ({ slug: s.slug, name: s.name, chip: s.chip, hoodSlug: s.hoodSlug, hood: s.neighborhood, address: s.address, number: s.number, street: s.street, lat: s.lat, lon: s.lon, website: s.website, websiteWarning: s.websiteWarning, fit: s.fit, fitReason: s.fitReason, claimed: s.claimed, url: url.shop(s) }));
 const norm = (n: string) => n.toLowerCase().replace(/&/g, 'and').replace(/\b(llc|inc|co|the|pdx|portland|company)\b/g, '').replace(/[^a-z0-9]/g, '');
 const kmBetween = (a: { lat: number; lon: number }, b: { lat: number; lon: number }) => Math.hypot((a.lon - b.lon) * Math.cos((a.lat * Math.PI) / 180), a.lat - b.lat) * 111;
+// ---- Content tab: intro text and section names ----
+// A generated draft for each place, from its shops: main streets (or neighborhoods) and biggest categories.
+const catLine = (list: typeof shops) => {
+  const by = new Map<string, number>();
+  for (const x of list) by.set(x.chip, (by.get(x.chip) ?? 0) + 1);
+  const top = [...by].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, n]) => `${CHIPS[k as keyof typeof CHIPS].label.toLowerCase()} (${n})`);
+  return top.length ? ` The biggest groups are ${top.length > 1 ? `${top.slice(0, -1).join(', ')} and ${top.at(-1)}` : top[0]}.` : '';
+};
+const and2 = (xs: string[]) => (xs.length > 1 ? `${xs[0]} and ${xs[1]}` : xs[0] ?? '');
+const introPlaces = [
+  ...areas.map((a) => ({ key: `area:${a.slug}`, kind: 'District', name: a.name, url: url.area(a.slug), hoods: a.hoods.map((h) => h.slug), intro: a.intro,
+    draft: `${a.name} has ${a.shops.length} independent shops across ${a.hoods.filter((h) => h.shops.length).length} neighborhoods, most in ${and2(a.hoods.filter((h) => h.shops.length).slice(0, 2).map((h) => h.name))}.${catLine(a.shops)}` })),
+  ...hoods.filter((h) => h.hasPage).map((h) => ({ key: `hood:${h.slug}`, kind: 'Neighborhood', name: h.name, url: url.hood(h.slug), hoods: [h.slug], intro: h.intro,
+    draft: `${h.name} has ${h.shops.length} independent shops${h.walk.some((g) => g.street) ? `, most along ${and2(h.walk.filter((g) => g.street).slice(0, 2).map((g) => g.short))}` : ''}.${catLine(h.shops)}` })),
+];
+const sectionList = areas.map((a) => ({ slug: a.slug, name: a.name, official: a.official, hoods: a.hoods.map((h) => h.slug), url: url.area(a.slug) }));
+
 const dupPairs: { a: string; b: string; why: string }[] = [];
 for (let i = 0; i < shops.length; i++) for (let j = i + 1; j < shops.length; j++) {
   const A = shops[i], B = shops[j];
@@ -43,10 +62,10 @@ suggestions.sort((a, b) => b.count - a.count);
 const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).map(([st, l]) => ({ street: st, count: l.length }));
 ---
 <Base title="Admin" description="Moderation queue, conflict checks and the append-only admin log (prototype).">
-  <div class="admin" data-admin data-shops={JSON.stringify(shopsLite)} data-street-shops={JSON.stringify(streetShops)} data-built={JSON.stringify(built)} data-built-urls={JSON.stringify(builtUrls)} data-suggestions={JSON.stringify(suggestions)} data-street-names={JSON.stringify(streetNamesList)} data-collections={JSON.stringify(COLLECTIONS)} data-places={JSON.stringify(places)} data-chip-list={JSON.stringify(chipList)} data-fix-shops={JSON.stringify(fixShops)} data-dups={JSON.stringify(dupPairs)}>
+  <div class="admin" data-admin data-shops={JSON.stringify(shopsLite)} data-street-shops={JSON.stringify(streetShops)} data-built={JSON.stringify(built)} data-built-urls={JSON.stringify(builtUrls)} data-suggestions={JSON.stringify(suggestions)} data-street-names={JSON.stringify(streetNamesList)} data-collections={JSON.stringify(COLLECTIONS)} data-places={JSON.stringify(places)} data-chip-list={JSON.stringify(chipList)} data-fix-shops={JSON.stringify(fixShops)} data-dups={JSON.stringify(dupPairs)} data-intro-places={JSON.stringify(introPlaces)} data-section-list={JSON.stringify(sectionList)} data-region={JSON.stringify({ sections: (regionData as any).sections })} data-doesnt={JSON.stringify(DOESNT_FIT)}>
     <p class="eyebrow">Admin tools · prototype</p>
     <h1>Accountable administration</h1>
-    <p class="lede">Admins are local shop owners and business-group staff. Nobody acts on their own shop, drastic actions wait seven days so the owner (and, for closures, the community) can push back, and everything is written to a log nobody can edit. <span class="muted">People here are fictional; shops are real. Everything is saved in this browser only.</span></p>
+    <p class="lede">Admins are local shop owners and business-group staff. Nothing is blocked for who you are; only the most potentially damaging actions, like closing a nearby rival, are flagged for review; drastic actions wait seven days so the owner (and, for closures, the community) can push back, and everything is written to a log nobody can edit. <span class="muted">People here are fictional; shops are real. Everything is saved in this browser only.</span></p>
 
     <section class="actor card">
       <label for="actor">Acting as</label>
@@ -58,8 +77,9 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
       <button role="tab" data-tab="queue" aria-selected="true">Queue <span class="count" data-count="queue"></span></button>
       <button role="tab" data-tab="pending">Scheduled <span class="count" data-count="pending"></span></button>
       <button role="tab" data-tab="log">Action log <span class="count" data-count="log"></span></button>
+      <button role="tab" data-tab="flagged">Flagged <span class="count" data-count="flagged"></span></button>
       <button role="tab" data-tab="content">Content</button>
-      <button role="tab" data-tab="admins">Admins &amp; affiliations</button>
+      <button role="tab" data-tab="admins">Admins &amp; governance</button>
       <button role="tab" data-tab="summary">Public summary</button>
     </div>
 
@@ -69,20 +89,25 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
       <div class="chain card" data-chain></div>
       <div class="log-wrap"><table class="log"><thead><tr><th>#</th><th>When</th><th>Who</th><th>Action</th><th>Shop</th><th>Before → after</th><th>Reason</th><th>Hash</th></tr></thead><tbody data-log></tbody></table></div>
     </section>
+    <section data-panel="flagged" hidden><div data-flagged></div></section>
     <section data-panel="content" hidden>
-      <p class="muted small content-intro">Content that can't be generated from shop data. Every change needs a reason and goes in the action log; stewards propose and a moderator or region admin approves. Any admin can edit anywhere; edits outside your home area are flagged.</p>
+      <p class="muted small content-intro">Content that can't be generated from shop data. Every change needs a reason and goes in the action log; stewards propose and a moderator or region admin approves. Any admin can edit anywhere.</p>
       <nav class="content-nav" aria-label="Content">
         <button type="button" class="cn" aria-current="true" data-cn="streets">Featured streets</button>
         <button type="button" class="cn" data-cn="collections">Collections</button>
         <button type="button" class="cn" data-cn="fixes">Shop fixes</button>
-        <button type="button" class="cn" data-cn="intro" disabled title="Next">Intro text</button>
-        <button type="button" class="cn" data-cn="sections" disabled title="Next">Section names</button>
+        <button type="button" class="cn" data-cn="intro">Intro text</button>
+        <button type="button" class="cn" data-cn="sections">Districts &amp; neighborhoods</button>
+        <button type="button" class="cn" data-cn="seed">Seed with an LLM</button>
       </nav>
       <div data-cpanel="streets"><div data-streets></div></div>
       <div data-cpanel="collections" hidden><div data-collections-host></div></div>
       <div data-cpanel="fixes" hidden><div data-fixes-host></div></div>
+      <div data-cpanel="intro" hidden><div data-intro-host></div></div>
+      <div data-cpanel="sections" hidden><div data-sections-host></div></div>
+      <div data-cpanel="seed" hidden><div data-seed-host></div></div>
     </section>
-    <section data-panel="admins" hidden><div class="people" data-people></div><p class="muted small">Home areas (decision 0011): each admin's home area is Portland, a section or a neighborhood. New items land first in the queue of the admin whose home area covers them, smallest area first, but any admin can act anywhere; acting outside your home area flags the log entry. Admins can't act on their own shop; the item goes to another admin. Acting on a nearby shop in the same category is allowed but shows a heads-up, offers Recuse and flags the log entry (decision 0007).</p></section>
+    <section data-panel="admins" hidden><div class="people" data-people></div><div data-governance></div><p class="muted small">Home areas (decision 0011): each admin's home area is Portland, a district or a neighborhood. New items land first in the queue of the admin whose home area covers them, smallest area first, but any admin can act anywhere; acting outside your home area flags the log entry. Nothing is blocked for who you are (decision 0014). Only the most potentially damaging actions are flagged, with a heads-up and Recuse first: a drastic action on a nearby rival, ruling on your own shop's claim or eligibility, or a merge involving your own shop or a rival.</p></section>
     <section data-panel="summary" hidden><div data-summary></div></section>
 
     <p class="reset muted small"><button type="button" class="linklike" data-reset>Reset the admin demo</button> (restores the starting queue and log)</p>
@@ -90,10 +115,14 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
 </Base>
 
 <script>
-  import { ADMINS, ACTIONS, WAIT_DAYS, load, save, seed, act, counter, withdraw, takeEffect, homeAdmin, recuse, verifyChain, tamper, publicSummary, competes, headsUp, contentCheck, logContent, setSections, regionHoods, scheduleShopFix, unhideShop, outsideHome, type State, type ShopLite, type Item, type ActionId } from '../lib/admin';
-  import { loadContent, saveContent, resetContent, exportStreets, exportCollections, exportFixes, streetNames, slugOf, type StreetDef, type CollectionDef, type ShopFixDef } from '../lib/content';
+  import { ADMINS, ACTIONS, WAIT_DAYS, load, save, seed, act, counter, withdraw, takeEffect, homeAdmin, recuse, verifyChain, tamper, publicSummary, competes, headsUp, contentCheck, logContent, setSections, regionHoods, scheduleShopFix, unhideShop, ownShop, damagingHeadsUp, FLAG_MERGE, FLAG_RIVAL, FLAG_OWN, proposeGov, objectGov, withdrawGov, govTakeEffect, homeOrgDecide, regionSetting, type Role, type State, type ShopLite, type Item, type ActionId } from '../lib/admin';
+  import { attachHoodSuggest } from '../lib/geocode';
+  import { loadContent, saveContent, resetContent, exportStreets, exportCollections, exportFixes, exportIntros, exportSectionNames, exportRegion, streetNames, slugOf, type StreetDef, type CollectionDef, type ShopFixDef, type IntroDef, type SectionNameDef, type RegionDef } from '../lib/content';
   import { loadOwnerStatus, saveOwnerStatus, statusOf } from '../lib/shop-status';
   import { publishedSlugs, loadDraft, ownerCategories } from '../lib/builder-store';
+  import { allUpdates } from '../lib/owner-updates';
+  import { loadAdded, upsertAdded, exportAdded, possibleDuplicates, addressOf, newShopUrl, setAddedStatus, type AddedShop, hasDetails } from '../lib/added-shops';
+  import { buildPrompt, parseSeed, screenShops, FORMAT_DOC, EXAMPLE, type SeedFile, type ScreenedShop } from '../lib/llm-seed';
   import { CHIPS } from '../lib/chips';
 
   const root = document.querySelector<HTMLElement>('[data-admin]')!;
@@ -104,11 +133,13 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
     const c = ownCats[x.slug]?.[0] as keyof typeof CHIPS | undefined;
     return c && CHIPS[c] ? { ...x, chip: c, chipLabel: CHIPS[c].label } : x;
   });
+  // Shops added after seeding (decision 0013) join the list, so queue items and the log can point to them.
+  for (const a of loadAdded()) if (!shops.some((x) => x.slug === a.slug)) shops.push({ slug: a.slug, name: a.name, chip: a.chip, chipLabel: CHIPS[a.chip as keyof typeof CHIPS]?.label ?? a.chip, hood: a.hood, hoodSlug: a.hoodSlug, lat: a.lat, lon: a.lon, url: newShopUrl(a) });
   const shop = (slug: string) => shops.find((s) => s.slug === slug)!;
   const $ = <T extends Element = HTMLElement>(s: string) => root.querySelector<T>(s)!;
   const esc = (s: string) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
   const when = (iso: string) => new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-  const KIND_LABEL: Record<string, string> = { report: 'Shopper report', claim: 'Claim', dispute: 'Disputed claim', eligibility: 'Eligibility', content: 'Content review', fix: 'Shop fix', countered: 'Countered' };
+  const KIND_LABEL: Record<string, string> = { report: 'Shopper report', claim: 'Claim', dispute: 'Disputed claim', eligibility: 'Eligibility', content: 'Content review', fix: 'Shop fix', countered: 'Countered', 'new-shop': 'New shop', suggestion: 'Suggestion' };
 
   let s: State = load() ?? await seed();
 
@@ -120,6 +151,34 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
     save(s);
   }
 
+  // New shops (decision 0013): owners' additions come in for review after they're live; shoppers'
+  // suggestions wait for a steward or admin to confirm them with a second source or a visit.
+  for (const a of loadAdded()) {
+    if (a.source === 'owner' && !s.items.some((i) => i.id === `new-${a.id}`)) {
+      s.items.unshift(a.status === 'pending'
+        ? { id: `new-${a.id}`, kind: 'new-shop', slug: a.slug, title: 'New shop: the owner asked us to check it fits', detail: `${addressOf(a)} · ${a.hood}. Verified by ${a.verifiedBy}.${a.note ? ` Owner's note: "${a.note}"` : ''} Would someone buy things here instead of ordering online? "Confirm and list it" puts it up; "Dismiss" tells the owner it doesn't fit (decisions 0001, 0016).`, ageDays: 0, actions: ['add-stub', 'dismiss'], status: 'open' }
+        : { id: `new-${a.id}`, kind: 'new-shop', slug: a.slug, title: 'New shop, added by its owner (live)', detail: `${addressOf(a)} · ${a.hood}. Verified by ${a.verifiedBy}; independence and fit attested.${a.note ? ` Owner's note: "${a.note}"` : ''} Check it looks right; hiding it waits ${WAIT_DAYS} days with the owner notified.`, ageDays: 0, actions: ['approve-content', 'hide-listing'], status: 'open' });
+      save(s);
+    }
+    if (a.source === 'owner' && hasDetails(a.details) && a.detailsStatus === 'pending' && !s.items.some((i) => i.id === `det-${a.id}`)) {
+      const d = a.details!;
+      const bits = [d.tagline && `Tagline: "${d.tagline}"`, d.hours && `Hours: ${d.hours}`, d.carries.length && `Carries: ${d.carries.join(', ')}`, d.knownFor && `Known for: "${d.knownFor}"`, d.story && `How it started: "${d.story}"`, d.stepFree && `Step-free entrance: ${d.stepFree}`, d.access && `Access: "${d.access}"`, d.gettingThere && `Getting there: "${d.gettingThere}"`, d.links.length && `Links: ${d.links.join(', ')}`].filter(Boolean);
+      s.items.unshift({ id: `det-${a.id}`, kind: 'content', slug: a.slug, title: 'New shop page details from the owner', detail: `${bits.join(' · ')}. Shown on the page once approved. Check the wording is about the shop and its goods, and the links are the shop's own. "Send to owner" returns it with your reason (decision 0023).`, ageDays: 0, actions: ['approve-content', 'send-to-owner'], status: 'open' });
+      save(s);
+    }
+    if (a.source === 'suggestion' && !s.items.some((i) => i.id === `sug-${a.id}`)) {
+      s.items.unshift({ id: `sug-${a.id}`, kind: 'suggestion', slug: a.slug, title: 'Shop suggested by a shopper', detail: `${addressOf(a) || 'Location not given'} · ${a.hood}${a.note ? ` · "${a.note}"` : ''}. Before listing it, confirm it with a second source (its website, OpenStreetMap, a business listing) or a visit (decision 0002).`, ageDays: 0, actions: ['add-stub', 'dismiss'], status: a.status === 'pending' ? 'open' : 'done', outcome: a.status === 'live' ? 'Listed' : a.status === 'dismissed' ? 'Dismissed' : undefined });
+      save(s);
+    }
+  }
+
+  // Owner updates posted in this browser come in for a light review: approve, or hide one.
+  for (const u of allUpdates()) {
+    if (!shops.some((x) => x.slug === u.slug) || s.items.some((i) => i.id === `upd-${u.id}`)) continue;
+    s.items.unshift({ id: `upd-${u.id}`, kind: 'content', slug: u.slug, title: 'New owner update', detail: `${u.tag ? `[${u.tag}] ` : ''}"${u.text}"`, ageDays: 0, actions: ['approve-content', 'hide-update'], status: 'open' });
+    save(s);
+  }
+
   // ---- Acting as ----------------------------------------------------------------
   const actorSel = $<HTMLSelectElement>('[data-actor]');
   actorSel.innerHTML = ADMINS.map((a) => `<option value="${a.id}">${esc(a.name)} · ${a.role}, ${a.regionLabel}</option>`).join('');
@@ -128,6 +187,9 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
   const me = () => ADMINS.find((a) => a.id === s.actor)!;
 
   function renderActor() {
+    actorSel.innerHTML = ADMINS.map((a) => `<option value="${a.id}">${esc(a.name)} · ${a.role}, ${a.regionLabel}</option>`).join('');
+    if (!ADMINS.some((a) => a.id === s.actor)) s.actor = ADMINS[0].id;
+    actorSel.value = s.actor;
     const a = me();
     $('[data-actor-info]').innerHTML = `<strong>${esc(a.role)}</strong> for ${esc(a.regionLabel)} · Declared affiliations: ${a.affiliations.map((f) => f.kind === 'shop' ? `<a href="${shop(f.slug!).url}">${esc(f.name)}</a> (${esc(f.relationship.toLowerCase())})` : `${esc(f.name)} (${esc(f.relationship.toLowerCase())})`).join(', ')}`;
   }
@@ -158,10 +220,22 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
       </article>`;
   }
 
+  // The queue opens on "your queue": items whose home area is yours (nearest local admin first) or that
+  // were routed to you, so volunteers see only what's theirs. "All open" shows everything.
+  let queueView: 'mine' | 'all' = 'mine';
+  const isMine = (i: Item) => i.routedTo ? i.routedTo === s.actor : (i.actions[0] ? homeAdmin(shop(i.slug), shops, i.actions[0])?.id === s.actor : false);
   function renderQueue() {
-    const open = s.items.filter((i) => i.status !== 'done');
-    const done = s.items.filter((i) => i.status === 'done');
-    $('[data-queue]').innerHTML = open.map(itemCard).join('') + (done.length ? `<h2 class="done-head">Done</h2>${done.map(itemCard).join('')}` : '');
+    const allOpen = s.items.filter((i) => i.status !== 'done');
+    const mineOpen = allOpen.filter(isMine);
+    const open = queueView === 'mine' ? mineOpen : allOpen;
+    const done = s.items.filter((i) => i.status === 'done' && (queueView === 'all' || isMine(i)));
+    $('[data-queue]').innerHTML = `<div class="queue-view" role="group" aria-label="Show">
+        <button type="button" class="cn" data-qv="mine" aria-current="${queueView === 'mine'}">Your queue <span class="count">${mineOpen.length}</span></button>
+        <button type="button" class="cn" data-qv="all" aria-current="${queueView === 'all'}">All open <span class="count">${allOpen.length}</span></button>
+      </div>`
+      + (open.length ? open.map(itemCard).join('') : `<p class="muted">${queueView === 'mine' ? `Nothing in your queue. ${allOpen.length ? `${allOpen.length} item${allOpen.length === 1 ? ' is' : 's are'} with other admins; any admin can still act on them under "All open."` : ''}` : 'Nothing open.'}</p>`)
+      + (done.length ? `<h2 class="done-head">Done</h2>${done.map(itemCard).join('')}` : '');
+    root.querySelectorAll<HTMLButtonElement>('[data-qv]').forEach((b) => b.addEventListener('click', () => { queueView = b.dataset.qv as 'mine' | 'all'; renderQueue(); }));
     for (const card of root.querySelectorAll<HTMLElement>('[data-queue] [data-item]')) wireItem(card);
   }
 
@@ -173,7 +247,7 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
     card.querySelectorAll<HTMLButtonElement>('[data-act]').forEach((b) => b.addEventListener('click', () => {
       chosen = b.dataset.act as ActionId;
       const item = s.items.find((x) => x.id === id)!;
-      const hu = headsUp(me(), shop(item.slug), shops);
+      const hu = damagingHeadsUp(me(), chosen, shop(item.slug), shops);
       const huEl = form!.querySelector<HTMLElement>('.heads-up')!;
       huEl.hidden = !hu;
       huEl.innerHTML = hu ? `<strong>Heads-up:</strong> ${esc(hu)}` : '';
@@ -189,7 +263,7 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
       const out = await act(s, id, chosen, reason, shops);
       if (out.type === 'blocked') {
         result!.className = 'result blocked';
-        const headline = out.rule === 'own-shop' ? 'Blocked: this is your own shop.' : 'Blocked: not your role.';
+        const headline = 'Blocked: not your role.';
         result!.innerHTML = `<strong>${headline}</strong> ${esc(out.message)} ${out.routedTo ? `It's been routed to <strong>${esc(out.routedTo.name)}</strong> (${out.routedTo.role}, ${out.routedTo.regionLabel}).` : 'No other admin is available.'} The block is in the log.`;
         form.hidden = true;
         renderCounts(); renderLog();
@@ -274,8 +348,8 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
       return `<article class="person card"><h3>${esc(a.name)}</h3><p class="muted">${a.role} · ${esc(a.regionLabel)} · term ends in 11 months</p>
         <p><strong>Home area:</strong> ${regionHoods(a) ? esc(regionHoods(a)!.map(hoodName).join(', ')) : 'all of Portland'}</p>
         <p><strong>Affiliations:</strong> ${a.affiliations.map((f) => `${esc(f.name)} (${esc(f.relationship.toLowerCase())})`).join(', ')}</p>
-        ${own.length ? `<p><strong>Can't act on:</strong> ${own.map((x) => `<a href="${x.url}">${esc(x.name)}</a>`).join(', ')} (own shop)</p>
-        ${rivals.length ? `<p><strong>Gets a heads-up for ${rivals.length} nearby same-category shop${rivals.length > 1 ? 's' : ''}:</strong> ${rivals.map((x) => `<a href="${x.url}">${esc(x.name)}</a>`).join(', ')}</p>` : ''}` : '<p class="muted">No shop affiliations.</p>'}
+        ${own.length ? `<p><strong>Flagged when ruling on the claim or eligibility of:</strong> ${own.map((x) => `<a href="${x.url}">${esc(x.name)}</a>`).join(', ')} (own shop)</p>
+        ${rivals.length ? `<p><strong>Drastic actions flagged for ${rivals.length} nearby same-category shop${rivals.length > 1 ? 's' : ''}:</strong> ${rivals.map((x) => `<a href="${x.url}">${esc(x.name)}</a>`).join(', ')}</p>` : ''}` : '<p class="muted">No shop affiliations.</p>'}
       </article>`;
     }).join('');
   }
@@ -285,8 +359,8 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
     $('[data-summary]').innerHTML = `<div class="card summary"><h2>Admin activity, Portland · ${monthName}</h2>
       <p class="muted">This is what the public sees each month (decision 0004): counts only, no admin names, no shops.</p>
       <table class="sum">${p.counts.map(([k, n]) => `<tr><th>${esc(k)}</th><td>${n}</td></tr>`).join('')}
-        <tr><th>Actions blocked (role or own shop)</th><td>${p.blocked}</td></tr>
-        <tr><th>Actions flagged (nearby same-category shop, or outside the admin's home area)</th><td>${p.flagged}</td></tr>
+        <tr><th>Actions blocked (role)</th><td>${p.blocked}</td></tr>
+        <tr><th>Actions flagged (drastic action on a nearby rival, ruling on own shop, merges involving either)</th><td>${p.flagged}</td></tr>
         <tr><th>Items routed to another admin</th><td>${p.routed}</td></tr>
         <tr><th>Drastic actions scheduled</th><td>${p.scheduled}</td></tr>
         <tr><th>Countered by an owner or shopper</th><td>${p.countered}</td></tr>
@@ -353,7 +427,7 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
           <label>Street<select data-f="street">${streetNameList.map((x) => `<option value="${esc(x.street)}" ${x.street === d.street ? 'selected' : ''}>${esc(x.street)} (${x.count} shops)</option>`).join('')}</select></label>
           <div class="ed-row"><label>From house number<input type="number" min="0" step="100" data-f="from" value="${d.from}"></label><label>To house number<input type="number" min="0" step="1" data-f="to" value="${d.to}"></label></div>
           <div class="ed-row"><label>Name<input data-f="name" maxlength="60" value="${esc(d.name)}"></label><label>Short name<input data-f="short" maxlength="30" value="${esc(d.short)}"></label></div>
-          <label>Business district <span class="muted">(optional)</span><input data-f="district" maxlength="40" value="${esc(d.district ?? '')}" placeholder="e.g. Gateway"></label>
+          <label>Business area <span class="muted">(optional)</span><input data-f="district" maxlength="40" value="${esc(d.district ?? '')}" placeholder="e.g. Gateway"></label>
           <label>Blurb <span class="muted" data-blurb-count></span><textarea data-f="blurb" rows="3" maxlength="200" placeholder="What's on this stretch, in a sentence.">${esc(d.blurb)}</textarea></label>
           <label>Reason (required, goes in the log)<input data-f="reason" maxlength="160" placeholder="Why add or change this street?"></label>
         </div>
@@ -556,7 +630,7 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
   // Used by collections and the content types after it: a status badge, Remove/Restore, and for a
   // steward's proposal Approve/Reject, each with a reason that goes in the log.
   type Managed = { slug: string; status?: 'live' | 'proposed' | 'removed'; proposedBy?: string; pending?: any };
-  interface Kind<T extends Managed> { noun: string; list: () => T[]; setList: (l: T[]) => void; hoods: (x: T) => string[]; own: (x: T) => string[]; name: (x: T) => string; diff: (a: T, b: T) => string }
+  interface Kind<T extends Managed> { noun: string; list: () => T[]; setList: (l: T[]) => void; hoods: (x: T) => string[]; own: (x: T) => string[]; name: (x: T) => string; diff: (a: T, b: T) => string; removable?: boolean }
   const proposerName = (id?: string) => ADMINS.find((a) => a.id === id)?.name ?? 'a steward';
   function decisionHtml<T extends Managed>(d: T, k: Kind<T>) {
     const p = d.pending as T | undefined;
@@ -564,7 +638,7 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
     return {
       badge,
       notes: `${d.status === 'proposed' ? `<p class="routed">Proposed by ${esc(proposerName(d.proposedBy))}. A moderator or region admin can approve it.</p>` : ''}${p ? `<p class="routed">Proposed by ${esc(proposerName(p.proposedBy))}: ${p.status === 'removed' ? '<strong>remove it</strong>' : esc(k.diff(d, p) || 'no changes')}.</p>` : ''}`,
-      buttons: `${d.status === 'proposed' || p ? '<button type="button" class="btn btn-primary" data-d="approve">Approve</button><button type="button" class="btn" data-d="reject">Reject</button>' : ''}${d.status === 'removed' ? '<button type="button" class="btn" data-d="restore">Restore</button>' : !p && d.status !== 'proposed' ? '<button type="button" class="btn" data-d="remove">Remove</button>' : ''}`,
+      buttons: `${d.status === 'proposed' || p ? '<button type="button" class="btn btn-primary" data-d="approve">Approve</button><button type="button" class="btn" data-d="reject">Reject</button>' : ''}${k.removable === false ? '' : d.status === 'removed' ? '<button type="button" class="btn" data-d="restore">Restore</button>' : !p && d.status !== 'proposed' ? '<button type="button" class="btn" data-d="remove">Remove</button>' : ''}`,
       form: `<form class="reason" data-d-form hidden><label><span data-d-label>Reason (required, goes in the log)</span><input required maxlength="160"></label><p class="heads-up" hidden></p><div class="btn-row"><button class="btn btn-primary">Confirm</button><button type="button" class="btn" data-cancel>Cancel</button></div></form><div class="result" aria-live="polite"></div>`,
     };
   }
@@ -776,7 +850,7 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
   let fixing: string | null = null;
   const EVERYDAY = ['Steward', 'Moderator', 'Region admin'], REMOVAL = ['Moderator', 'Region admin'];
 
-  // Checks for a shop fix: role, then the own-shop rule (a block, as in the queue); outside the home area is a flag.
+  // Checks for a shop fix: role (a block). Your own shop, or outside your home area, is a flag (decision 0014).
   async function fixCheck(slug: string, action: string, roles: string[], result: HTMLElement) {
     const a = me(), x = fs(slug);
     const block = async (msg: string) => {
@@ -785,9 +859,7 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
       renderCounts(); renderLog(); return null;
     };
     if (!roles.includes(a.role)) return block(`${a.role}s can't do this; it needs a moderator or region admin.`);
-    const own = a.affiliations.find((f) => f.kind === 'shop' && f.slug === slug);
-    if (own) return block(`${a.name} is affiliated with ${x.name} (${own.relationship.toLowerCase()}). Another admin needs to make this fix.`);
-    return { flag: outsideHome(a, [x.hoodSlug]) };
+    return { flag: undefined as string | undefined };
   }
 
   function issues() {
@@ -798,6 +870,7 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
       { key: 'dup', title: 'Possible duplicates', note: 'Same name close together, or the same address.', rows: dups.filter((d) => !removed(d.a) && !removed(d.b)).map((d) => ({ slug: d.b, text: `${fs(d.a).name} (${fs(d.a).address ?? fs(d.a).hood}) and ${fs(d.b).name} (${fs(d.b).address ?? fs(d.b).hood}): ${d.why}` })) },
       { key: 'moved', title: 'Moved, map not updated', note: 'Marked "moved"; the address and map position need updating.', rows: moved.map((x) => ({ slug: x.slug, text: `${x.name}: moved to ${loadOwnerStatus(x.slug)!.movedTo}` })) },
       { key: 'web', title: 'Website not answering', note: 'Often a sign a shop has closed. Check, then mark it or leave it.', rows: open.filter((x) => x.websiteWarning).map((x) => ({ slug: x.slug, text: `${x.name} · ${x.hood}: ${x.websiteWarning}` })) },
+      { key: 'unassigned', title: 'Unassigned shops', note: "Their neighborhood isn't on the community's list. Choose one in the fix editor.", rows: open.filter((x) => (fixes()[x.slug]?.neighborhood ?? x.hoodSlug) === 'unassigned').map((x) => ({ slug: x.slug, text: `${x.name} · ${x.address ?? 'no address'}` })) },
       { key: 'addr', title: 'No street address', note: 'They can\'t be placed in a street view by house number.', rows: open.filter((x) => x.number == null && fixes()[x.slug]?.number == null).map((x) => ({ slug: x.slug, text: `${x.name} · ${x.hood}` })) },
       { key: 'fit', title: 'Eligibility to review', note: 'Flagged by the seed data\'s rules (decision 0001). Keep, or mark not a fit.', rows: open.filter((x) => x.fit === 'review' && !x.claimed).map((x) => ({ slug: x.slug, text: `${x.name} · ${x.hood}: ${x.fitReason ?? 'review'}` })) },
     ].filter((g) => g.rows.length);
@@ -811,6 +884,19 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
     host.innerHTML = `
       <div class="streets-head"><h2>Shop fixes</h2></div>
       <p class="muted small">Fix unclaimed shops' facts. Owners manage their own pages, so claimed shops only take removals here. Category and status changes show on shopper pages in this browser right away; address, map position and merges apply when the site is rebuilt from the exported file. Hiding a listing or marking it not a fit waits ${WAIT_DAYS} days, with the owner notified.</p>
+      <section class="card add-shop" data-add-shop><h3>Add a shop</h3><p class="muted small">For a shop found on a walk or a storefront day (decision 0013). Owners can also add their own shop, and shoppers can suggest one; those come through the queue.</p>
+        <form class="add-shop-form">
+          <div class="fix-row"><input name="name" placeholder="Shop name" required><select name="hood">${places.hoods.slice().sort((a, b) => a.name.localeCompare(b.name)).map((h) => `<option value="${h.slug}">${esc(h.name)}</option>`).join('')}</select></div>
+          <div class="fix-row"><input name="number" type="number" min="1" placeholder="Number"><input name="street" placeholder="Street, e.g. Southeast Stark Street"></div>
+          <p class="geo-note" data-geo-note aria-live="polite" hidden></p>
+          <div class="fix-row"><select name="chip">${chipList.map((c) => `<option value="${c.key}">${esc(c.label)}</option>`).join('')}</select><input name="phone" placeholder="Phone (optional)"><input name="website" placeholder="Website (optional)"></div>
+          <div class="fix-row"><select name="confirmed"><option value="">How was it confirmed open?</option><option>Volunteer visit</option><option>Two independent sources</option><option>The owner, in person</option></select></div>
+          <div class="fix-row"><input name="reason" placeholder="Reason (required, goes in the log)"></div>
+          <p class="muted small" data-add-dups></p>
+          <div class="btn-row"><button class="btn btn-primary">Add as an unclaimed listing</button></div>
+          <div class="result" aria-live="polite"></div>
+        </form>
+      </section>
       <label class="fix-pick">Find a shop<input list="fix-shop-list" data-fix-find placeholder="Type a shop name"><datalist id="fix-shop-list">${fixShops.map((x) => `<option value="${esc(x.name)} · ${esc(x.hood)}"></option>`).join('')}</datalist></label>
       <div data-fix-editor-host></div>
       <h3 class="sugg-h">Needs a look</h3>
@@ -821,7 +907,37 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
         ${fixed.map(([slug, f]) => `<li><span><strong>${esc(fs(slug)?.name ?? slug)}</strong>: ${esc(describeFix(f))}</span><button type="button" class="btn small-btn" data-fix-undo="${esc(slug)}">Undo</button></li>`).join('')}
         ${hidden.map(([slug, why]) => `<li><span><strong>${esc(fs(slug)?.name ?? slug)}</strong>: ${why === 'not-fit' ? 'not a fit' : 'hidden'} (took effect)</span><button type="button" class="btn small-btn" data-fix-unhide="${esc(slug)}">Restore</button></li>`).join('')}
       </ul>` : ''}
-      <p class="muted small export-line">To make fixes permanent for everyone, <button type="button" class="linklike" data-fix-export>download shop-fixes.json</button>, replace <code>src/data/shop-fixes.json</code> and rebuild.</p>`;
+      <p class="muted small export-line">To make fixes permanent for everyone, <button type="button" class="linklike" data-fix-export>download shop-fixes.json</button>, replace <code>src/data/shop-fixes.json</code> and rebuild. New shops: <button type="button" class="linklike" data-added-export>download added-shops.json</button> (${loadAdded().filter((x) => x.status === 'live').length} listed) for <code>src/data/added-shops.json</code>.</p>`;
+    host.querySelector('[data-added-export]')!.addEventListener('click', () => download('added-shops.json', exportAdded(loadAdded())));
+    const addForm = host.querySelector<HTMLFormElement>('.add-shop-form')!;
+    const av = (n: string) => (addForm.elements.namedItem(n) as HTMLInputElement).value.trim();
+    const centroidOf = (slug: string) => { const xs = fixShops.filter((x) => x.hoodSlug === slug); return xs.length ? [xs.reduce((t, x) => t + x.lat, 0) / xs.length, xs.reduce((t, x) => t + x.lon, 0) / xs.length] : [45.53, -122.56]; };
+    const geo = attachHoodSuggest({
+      inputs: [addForm.elements.namedItem('number') as HTMLInputElement, addForm.elements.namedItem('street') as HTMLInputElement],
+      address: () => (av('number') && av('street') ? `${av('number')} ${av('street')}` : null),
+      select: addForm.elements.namedItem('hood') as HTMLSelectElement,
+      note: addForm.querySelector<HTMLElement>('[data-geo-note]')!,
+    });
+    const addDraft = () => { const pt = geo.point(); const [lat, lon] = pt ? [pt.lat, pt.lon] : centroidOf(av('hood')); return { name: av('name'), number: Number(av('number')) || null, street: av('street') || null, lat, lon }; };
+    const existingLite = shops.map((x) => ({ slug: x.slug, name: x.name, address: fixShops.find((f) => f.slug === x.slug)?.address ?? null, lat: x.lat, lon: x.lon, url: x.url }));
+    addForm.addEventListener('input', () => { const d = addDraft(); const dd = d.name ? possibleDuplicates(d, existingLite) : []; host.querySelector('[data-add-dups]')!.innerHTML = dd.length ? `<strong>Possible duplicate:</strong> ${dd.map((x) => `<a href="${x.url}">${esc(x.name)}</a>`).join(', ')}` : ''; });
+    addForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const result = addForm.querySelector<HTMLElement>('.result')!;
+      const d = addDraft();
+      const fail = (m: string) => { result.className = 'result blocked'; result.textContent = m; };
+      if (!d.number || !d.street) return fail('Give a street number and street.');
+      if (!av('confirmed')) return fail('Say how it was confirmed open (decision 0002: a volunteer visit or two independent sources).');
+      if (!av('reason')) return fail('Add a reason; it goes in the log.');
+      const slug = slugOf(d.name);
+      if (shops.some((x) => x.slug === slug)) return fail('A shop with this name is already listed.');
+      const hood = places.hoods.find((h) => h.slug === av('hood'))!;
+      const rec: AddedShop = { id: `${slug}-${Date.now()}`, slug, name: d.name, source: 'admin', status: 'live', presence: 'storefront', number: d.number, street: d.street, place: '', hoodSlug: hood.slug, hood: hood.name, chip: av('chip'), phone: av('phone'), website: av('website'), lat: d.lat, lon: d.lon, claimed: false, note: '', confirmedBy: `${me().name} (${av('confirmed')})`, at: Date.now() };
+      upsertAdded(rec);
+      shops.push({ slug, name: rec.name, chip: rec.chip, chipLabel: chipLabel(rec.chip), hood: rec.hood, hoodSlug: rec.hoodSlug, lat: rec.lat, lon: rec.lon, url: newShopUrl(rec) });
+      await logContent(s, { action: 'Add shop', target: slug, targetName: rec.name, before: 'Not listed', after: `Listed as unclaimed (${av('confirmed')})`, reason: av('reason') });
+      toast('Added and logged. It shows on its neighborhood page under "Just added."'); render();
+    });
     const find = host.querySelector<HTMLInputElement>('[data-fix-find]')!;
     find.addEventListener('change', () => { const x = fixShops.find((y) => `${y.name} · ${y.hood}` === find.value); if (x) openFix(x.slug); });
     host.querySelectorAll<HTMLButtonElement>('[data-fix-open]').forEach((b) => b.addEventListener('click', () => openFix(b.dataset.fixOpen!)));
@@ -835,7 +951,7 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
     host.querySelectorAll<HTMLButtonElement>('[data-fix-unhide]').forEach((b) => b.addEventListener('click', async () => { await unhideShop(s, b.dataset.fixUnhide!, fs(b.dataset.fixUnhide!).name, 'Restored from Current fixes'); toast('Restored and logged.'); render(); }));
     if (fixing) mountFix();
   }
-  const describeFix = (f: ShopFixDef) => [f.category && `category → ${chipLabel(f.category)}`, f.number != null && `address → ${f.number} ${f.street}`, f.lat != null && `map position → ${f.lat.toFixed(5)}, ${f.lon!.toFixed(5)}`, f.mergeInto && `merged into ${fs(f.mergeInto)?.name ?? f.mergeInto}`].filter(Boolean).join('; ');
+  const describeFix = (f: ShopFixDef) => [f.neighborhood && `neighborhood → ${places.hoods.find((h) => h.slug === f.neighborhood)?.name ?? f.neighborhood}`, f.category && `category → ${chipLabel(f.category)}`, f.number != null && `address → ${f.number} ${f.street}`, f.lat != null && `map position → ${f.lat.toFixed(5)}, ${f.lon!.toFixed(5)}`, f.mergeInto && `merged into ${fs(f.mergeInto)?.name ?? f.mergeInto}`].filter(Boolean).join('; ');
 
   function openFix(slug: string) { fixing = slug; mountFix(); $('[data-fix-editor]').scrollIntoView({ block: 'start', behavior: 'smooth' }); }
 
@@ -856,6 +972,7 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
         <section><h4>Category</h4>${owned || `<div class="fix-row"><select data-fix-cat>${chipList.map((c) => `<option value="${c.key}" ${(f.category ?? x.chip) === c.key ? 'selected' : ''}>${esc(c.label)}</option>`).join('')}</select><button type="button" class="btn" data-fix-do="category">Save category</button></div><p class="muted small">Shows right away: awnings, filters, collections.</p>`}</section>
         <section><h4>Address and map position</h4>${owned || `<div class="fix-row"><input data-fix-num type="number" min="1" placeholder="Number" value="${f.number ?? x.number ?? ''}"><input data-fix-street placeholder="Street, e.g. Southeast Stark Street" value="${esc(f.street ?? x.street ?? '')}"></div>
           <div class="fix-row"><input data-fix-lat type="number" step="0.00001" value="${f.lat ?? x.lat}"><input data-fix-lon type="number" step="0.00001" value="${f.lon ?? x.lon}"><button type="button" class="btn" data-fix-do="address">Save</button></div><p class="muted small">Applies when the site is rebuilt. ${os?.kind === 'moved' ? `Marked moved to ${esc(os.movedTo ?? '')}.` : ''}</p>`}</section>
+        <section><h4>Neighborhood</h4><div class="fix-row"><select data-fix-hood>${places.hoods.slice().sort((a, b) => a.name.localeCompare(b.name)).map((h) => `<option value="${h.slug}" ${(f.neighborhood ?? x.hoodSlug) === h.slug ? 'selected' : ''}>${esc(h.name)}</option>`).join('')}${(f.neighborhood ?? x.hoodSlug) === 'unassigned' ? '<option value="unassigned" selected>(unassigned)</option>' : ''}</select><button type="button" class="btn" data-fix-do="neighborhood">Save neighborhood</button></div><p class="muted small">Applies when the site is rebuilt.</p></section>
         <section><h4>Status</h4>${owned || `<div class="fix-row"><select data-fix-status><option value="">Open (clear status)</option><option value="temporary" ${os?.kind === 'temporary' ? 'selected' : ''}>Closed for a while</option><option value="moved" ${os?.kind === 'moved' ? 'selected' : ''}>Moved</option></select><input data-fix-status-extra placeholder="Back on (YYYY-MM-DD) or new address" value="${esc(os?.kind === 'moved' ? os.movedTo ?? '' : os?.until ?? '')}"><button type="button" class="btn" data-fix-do="status">Save status</button></div><p class="muted small">For shops with no owner here to set it. Shows right away.</p>`}</section>
         <section><h4>Merge a duplicate</h4><div class="fix-row"><select data-fix-into>${others.map((y) => `<option value="${y.slug}">${dupOf.includes(y.slug) ? '★ ' : ''}${esc(y.name)} · ${esc(y.address ?? y.hood)}</option>`).join('')}</select><button type="button" class="btn" data-fix-do="merge">Merge into</button></div><p class="muted small">This entry folds into the one chosen and disappears from listings. Moderators and region admins.</p></section>
         <section><h4>Remove</h4><div class="btn-row"><button type="button" class="btn drastic" data-fix-do="hide-listing">Hide from listings <small>waits ${WAIT_DAYS} days</small></button><button type="button" class="btn drastic" data-fix-do="reject-eligibility">Not a fit <small>waits ${WAIT_DAYS} days</small></button></div><p class="muted small">The owner is notified and can counter. Moderators and region admins.</p></section>
@@ -877,6 +994,12 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
         await logContent(s, { action, target: x.slug, targetName: x.name, before: describeFix(cur) || 'Original data', after, reason, flag });
         toast(`${action}. Logged.`); render();
       };
+      if (what === 'neighborhood') {
+        const c = await fixCheck(x.slug, 'Change neighborhood', EVERYDAY, result); if (!c) return;
+        const hood = q<HTMLSelectElement>('[data-fix-hood]').value;
+        if (hood === 'unassigned') { result.className = 'result blocked'; result.textContent = 'Choose a neighborhood.'; return; }
+        return save({ ...cur, neighborhood: hood === x.hoodSlug ? undefined : hood }, 'Change neighborhood', `${places.hoods.find((h) => h.slug === hood)?.name ?? hood} (applies at rebuild)`, c.flag);
+      }
       if (what === 'category') {
         const c = await fixCheck(x.slug, 'Change category', EVERYDAY, result); if (!c) return;
         const cat = q<HTMLSelectElement>('[data-fix-cat]').value;
@@ -904,6 +1027,9 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
       if (what === 'merge') {
         const c = await fixCheck(x.slug, 'Merge duplicate', REMOVAL, result); if (!c) return;
         const into = q<HTMLSelectElement>('[data-fix-into]').value;
+        // Flag a merge that removes a rival's entry, or folds an entry into the admin's own shop (decision 0014).
+        const rivalOf = (slug: string) => me().affiliations.some((f) => f.kind === 'shop' && f.slug !== slug && fs(f.slug!) && fs(f.slug!).chip === fs(slug).chip && fs(f.slug!).hoodSlug === fs(slug).hoodSlug);
+        c.flag = ownShop(me(), into) || rivalOf(x.slug) ? FLAG_MERGE : undefined;
         fixing = null;
         return save({ ...cur, mergeInto: into }, 'Merge duplicate', `Merged into ${fs(into).name} (${fs(into).address ?? fs(into).hood})`, c.flag);
       }
@@ -915,19 +1041,523 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
     }));
   }
 
+  // ---- Content: intro text and section names ---------------------------------------------------
+  type Place = { key: string; kind: string; name: string; url: string; hoods: string[]; intro: string; draft: string };
+  const introPlaces: Place[] = JSON.parse(root.dataset.introPlaces!);
+  const sectionList: { slug: string; name: string; official: string; hoods: string[]; url: string }[] = JSON.parse(root.dataset.sectionList!);
+  const place = (key: string) => introPlaces.find((p) => p.key === key)!;
+  const intros = (): IntroDef[] => (content.intros ??= introPlaces.map((p) => ({ slug: p.key, text: p.intro, status: 'live' as const })));
+  const sectionNames = (): SectionNameDef[] => (content.sectionNames ??= sectionList.map((x) => ({ slug: x.slug, name: x.name, status: 'live' as const })));
+  const introKind: Kind<IntroDef> = {
+    noun: 'intro', list: intros, setList: (l) => (content.intros = l), hoods: (x) => place(x.slug).hoods, own: () => [], name: (x) => `Intro: ${place(x.slug).name}`,
+    diff: (a, b) => (a.text === b.text ? '' : !a.text ? 'intro written' : !b.text ? 'intro cleared' : 'intro rewritten'),
+  };
+  const sectionKind: Kind<SectionNameDef> = {
+    noun: 'section name', list: sectionNames, setList: (l) => (content.sectionNames = l), removable: false,
+    hoods: (x) => sectionList.find((y) => y.slug === x.slug)!.hoods, own: () => [], name: (x) => `Section: ${x.name}`,
+    diff: (a, b) => (a.name === b.name ? '' : `"${a.name}" → "${b.name}"`),
+  };
+
+  // One card per item: current value, a text box, a reason, Save (or Propose, for stewards), and decisions.
+  function textCards<T extends Managed>(host: HTMLElement, k: Kind<T>, rows: { d: T; title: string; sub: string; value: string; input: (v: string) => string; extra?: string }[], read: (d: T, v: string) => T) {
+    host.querySelector('[data-text-items]')!.innerHTML = rows.map((r) => {
+      const dh = decisionHtml(r.d, k);
+      return `<article class="item card text-item" data-text="${esc(r.d.slug)}">
+        <div class="item-head">${dh.badge}<h3>${r.title}</h3><span class="muted small">${esc(r.sub)}</span></div>
+        ${dh.notes}
+        ${!r.d.pending && r.d.status !== 'proposed' ? `${r.input(r.value)}${r.extra ?? ''}
+          <label class="t-reason">Reason (required, goes in the log)<input data-t-reason maxlength="160"></label>
+          <div class="btn-row"><button type="button" class="btn btn-primary" data-t-save>Save</button>${dh.buttons}</div>` : `<div class="btn-row">${dh.buttons}</div>`}
+        ${dh.form}
+      </article>`;
+    }).join('');
+    for (const card of host.querySelectorAll<HTMLElement>('[data-text]')) {
+      const d = k.list().find((x) => x.slug === card.dataset.text)!;
+      const c = contentCheck(me(), k.hoods(d), []);
+      const save = card.querySelector<HTMLButtonElement>('[data-t-save]');
+      if (save) {
+        save.textContent = c.propose ? 'Propose' : 'Save';
+        save.addEventListener('click', async () => {
+          const v = card.querySelector<HTMLInputElement | HTMLTextAreaElement>('[data-t-value]')!.value.trim();
+          const ok = await saveManaged(k, false, d, read(d, v), card.querySelector<HTMLInputElement>('[data-t-reason]')!.value.trim(), card.querySelector<HTMLElement>('.result')!);
+          if (ok) render();
+        });
+      }
+      card.querySelector('[data-t-draft]')?.addEventListener('click', (e) => { card.querySelector<HTMLTextAreaElement>('[data-t-value]')!.value = (e.currentTarget as HTMLElement).dataset.tDraft!; });
+      wireDecisions(card, d, k, render);
+    }
+  }
+
+  function renderIntros() {
+    const host = $('[data-intro-host]');
+    host.innerHTML = `<div class="streets-head"><h2>Intro text</h2></div>
+      <p class="muted small">A few sentences under the summary line on each district and neighborhood page: what it's like to shop there. Each has a generated draft from its shops to start from; the words are yours. Edits show on shopper pages in this browser right away.</p>
+      <div class="items" data-text-items></div>
+      <p class="muted small export-line">To make intros permanent for everyone, <button type="button" class="linklike" data-intro-export>download intros.json</button> and replace <code>src/data/intros.json</code>.</p>`;
+    host.querySelector('[data-intro-export]')!.addEventListener('click', () => download('intros.json', exportIntros(intros())));
+    textCards(host, introKind, intros().map((d) => {
+      const p = place(d.slug);
+      return { d, title: `<a href="${p.url}">${esc(p.name)}</a>`, sub: p.kind, value: d.status === 'removed' ? '' : d.text,
+        input: (v) => `<textarea data-t-value rows="3" maxlength="400" placeholder="${esc(p.draft)}">${esc(v)}</textarea>`,
+        extra: `<p class="muted small t-draft">Generated draft: “${esc(p.draft)}” <button type="button" class="linklike" data-t-draft="${esc(p.draft)}">Use it</button></p>` };
+    }), (d, v) => ({ ...d, text: v, status: 'live' }) as IntroDef);
+  }
+
+  // ---- Content: districts and neighborhoods (decisions 0018, 0019) --------------------------------
+  // Districts first (optional: a layer between the city and its neighborhoods, for larger communities),
+  // then each district's neighborhoods, one per line. Region admins edit it; it applies at the next rebuild.
+  // Renamed districts carry their neighborhoods; renamed neighborhoods keep their old names as aliases.
+  const builtRegion: RegionDef = JSON.parse(root.dataset.region!);
+  const region = (): RegionDef => (content.region ??= structuredClone(builtRegion));
+  const nm = (h: string | { name: string }) => (typeof h === 'string' ? h : h.name);
+  const sl = (x: string) => x.toLowerCase().normalize('NFKD').replace(/[^\w\s-]/g, '').trim().replace(/[\s_]+/g, '-');
+  const lines = (t: string) => t.split('\n').map((x) => x.trim()).filter(Boolean);
+  const shopCount = (slug: string) => shops.filter((x) => x.hoodSlug === slug).length;
+  let regionDraft: { districts: string[]; hoods: Map<string, string> } | null = null; // hoods: district name → its neighborhoods, one per line
+  let selectedDistrict = '';
+  const draftFrom = (r: RegionDef) => ({ districts: r.sections.map((x) => x.name).filter(Boolean), hoods: new Map(r.sections.map((x) => [x.name, x.neighborhoods.map(nm).join('\n')])) });
+
+  function renderSectionNames() {
+    const host = $('[data-sections-host]');
+    const cur = region();
+    regionDraft ??= draftFrom(cur);
+    const before = new Map(cur.sections.flatMap((x) => x.neighborhoods.map((h) => [sl(nm(h)), { name: nm(h), district: x.name, h }] as const)));
+    const beforeDistricts = cur.sections.map((x) => x.name).filter(Boolean);
+    host.innerHTML = `<div class="streets-head"><h2>Districts and neighborhoods</h2></div>
+      <p class="muted small">How this community is organized. Districts are optional: a layer between the city and its neighborhoods for larger communities (Portland uses its district coalitions). Every neighborhood belongs to a district when there are districts. This decides which pages exist, so it applies when the site is rebuilt. Boundary files are optional (decision 0018).</p>
+      <div class="ed-grid">
+        <div class="ed-fields">
+          <label><span><strong>1. Districts</strong> <span class="muted">(optional; one per line)</span></span><textarea class="region-text districts-text" data-districts rows="5" spellcheck="false" placeholder="Leave empty if you don't need districts">${esc(regionDraft.districts.join('\n'))}</textarea></label>
+          <div data-district-renames></div>
+          <label><span><strong>2. Neighborhoods</strong> <span class="muted">in</span></span>
+            <select data-district-pick></select></label>
+          <label><span class="muted small">One neighborhood per line</span><textarea class="region-text" data-hoods rows="12" spellcheck="false"></textarea></label>
+          <div data-renames></div>
+          <label>Reason (required, goes in the log)<input data-region-reason maxlength="160"></label>
+          <div class="btn-row"><button type="button" class="btn btn-primary" data-region-save>Save districts and neighborhoods</button></div>
+          <div class="result" data-region-result aria-live="polite"></div>
+        </div>
+        <div class="ed-preview" data-region-preview aria-live="polite"></div>
+      </div>
+      <p class="muted small export-line">To apply changes, <button type="button" class="linklike" data-region-export>download neighborhoods.json</button>, replace <code>src/data/neighborhoods.json</code> and rebuild.</p>`;
+    const dTa = host.querySelector<HTMLTextAreaElement>('[data-districts]')!;
+    const pick = host.querySelector<HTMLSelectElement>('[data-district-pick]')!;
+    const hTa = host.querySelector<HTMLTextAreaElement>('[data-hoods]')!;
+    const dRenames = host.querySelector<HTMLElement>('[data-district-renames]')!;
+    const hRenames = host.querySelector<HTMLElement>('[data-renames]')!;
+    const d = regionDraft;
+
+    // Districts step. A district that still has neighborhoods but is no longer listed is "orphaned"; it can be
+    // marked as renamed to a listed district that has none yet, and its neighborhoods move across. With no
+    // districts at all, every neighborhood is listed together.
+    const has = (x: string) => lines(d.hoods.get(x) ?? '').length > 0;
+    const syncDistricts = () => {
+      const next = lines(dTa.value);
+      for (const sel of dRenames.querySelectorAll<HTMLSelectElement>('[data-drename]')) {
+        const from = sel.dataset.drename!, to = sel.value;
+        if (to && next.includes(to) && !has(to)) { d.hoods.set(to, d.hoods.get(from) ?? ''); d.hoods.delete(from); }
+      }
+      if (!next.length) {
+        const all = [...d.hoods.entries()].filter(([k]) => k).map(([, v]) => v);
+        if (all.length) { d.hoods.set('', [d.hoods.get('') ?? '', ...all].filter((x) => x.trim()).join('\n')); [...d.hoods.keys()].filter((k) => k).forEach((k) => d.hoods.delete(k)); }
+      } else if (has('')) {
+        // Moving from no districts to districts: the existing list goes to the first district.
+        d.hoods.set(next[0], [d.hoods.get(next[0]) ?? '', d.hoods.get('') ?? ''].filter((x) => x.trim()).join('\n')); d.hoods.delete('');
+      }
+      const orphans = [...d.hoods.keys()].filter((k) => k && !next.includes(k) && has(k));
+      const targets = next.filter((x) => !has(x));
+      dRenames.innerHTML = orphans.map((x) => `<label class="rename">District "${esc(x)}" (${lines(d.hoods.get(x) ?? '').length} neighborhoods) isn't listed anymore. ${targets.length ? `Was it renamed? <select data-drename="${esc(x)}"><option value="">(choose its new name)</option>${targets.map((t) => `<option>${esc(t)}</option>`).join('')}</select>` : 'Move its neighborhoods to another district first, or add its new name above.'}</label>`).join('');
+      dRenames.querySelectorAll('select').forEach((x) => x.addEventListener('change', syncDistricts));
+      [...d.hoods.keys()].filter((k) => k && !next.includes(k) && !has(k)).forEach((k) => d.hoods.delete(k));
+      d.districts = next;
+      const opts = next.length ? next : [''];
+      if (!opts.includes(selectedDistrict)) selectedDistrict = opts[0];
+      pick.innerHTML = opts.map((x) => `<option value="${esc(x)}" ${x === selectedDistrict ? 'selected' : ''}>${x ? esc(x) : 'All neighborhoods (no districts)'}</option>`).join('');
+      hTa.value = d.hoods.get(selectedDistrict) ?? '';
+      update();
+    };
+    pick.addEventListener('change', () => { d.hoods.set(selectedDistrict, hTa.value); selectedDistrict = pick.value; hTa.value = d.hoods.get(selectedDistrict) ?? ''; update(); });
+    hTa.addEventListener('input', () => { d.hoods.set(selectedDistrict, hTa.value); update(); });
+    dTa.addEventListener('input', syncDistricts);
+
+    const toRegion = (): { region: RegionDef; errs: string[] } => {
+      const errs: string[] = [];
+      const ds = lines(dTa.value);
+      const names = ds.length ? ds : [''];
+      const seen = new Map<string, string>();
+      const sections = names.map((dn) => ({ name: dn, official: cur.sections.find((x) => x.name === dn)?.official, neighborhoods: lines(d.hoods.get(dn) ?? '').filter((h) => {
+        const k = sl(h);
+        if (seen.has(k)) { errs.push(`"${h}" is listed in both ${seen.get(k) || 'the list'} and ${dn || 'the list'}; remove it from one.`); return false; }
+        seen.set(k, dn); return true;
+      }) }));
+      [...d.hoods.keys()].filter((k) => k && !ds.includes(k) && lines(d.hoods.get(k) ?? '').length).forEach((x) => errs.push(`District "${x}" isn't listed but still has neighborhoods: rename it or move them.`));
+      if (new Set(ds.map(sl)).size !== ds.length) errs.push('A district is listed twice.');
+      sections.filter((x) => x.name && !x.neighborhoods.length).forEach((x) => errs.push(`District "${x.name}" has no neighborhoods yet.`));
+      if (!sections.some((x) => x.neighborhoods.length)) errs.push('List at least one neighborhood.');
+      // Keep each neighborhood's aliases from before.
+      for (const sec of sections) sec.neighborhoods = sec.neighborhoods.map((h) => { const old = before.get(sl(nm(h))); return old && typeof old.h !== 'string' ? { ...old.h, name: nm(h) } : h; });
+      return { region: { sections: sections.filter((x) => x.neighborhoods.length) }, errs };
+    };
+
+    let diff: any;
+    function update() {
+      const { region: next, errs } = toRegion();
+      const after = new Map(next.sections.flatMap((x) => x.neighborhoods.map((h) => [sl(nm(h)), { name: nm(h), district: x.name }] as const)));
+      const added = [...after].filter(([k]) => !before.has(k)).map(([, v]) => v.name);
+      const removed = [...before].filter(([k]) => !after.has(k)).map(([k, v]) => ({ slug: k, name: v.name, n: shopCount(k) }));
+      const dAddedAll = next.sections.map((x) => x.name).filter((x) => x && !beforeDistricts.includes(x));
+      const dRemovedAll = beforeDistricts.filter((x) => !next.sections.some((y) => y.name === x));
+      // A removed district whose neighborhoods all went to one new district is a rename, reported once.
+      const dRenamed = new Map<string, string>();
+      for (const old of dRemovedAll) {
+        const went = new Set([...before].filter(([, v]) => v.district === old).map(([k]) => after.get(k)?.district).filter((x) => x !== undefined));
+        if (went.size === 1) { const to = [...went][0]!; if (dAddedAll.includes(to)) dRenamed.set(old, to); }
+      }
+      const dAdded = dAddedAll.filter((x) => ![...dRenamed.values()].includes(x));
+      const dRemoved = dRemovedAll.filter((x) => !dRenamed.has(x));
+      const moved = [...after].filter(([k, v]) => before.has(k) && before.get(k)!.district !== v.district && beforeDistricts.includes(before.get(k)!.district) && dRenamed.get(before.get(k)!.district) !== v.district).map(([, v]) => `${v.name} → ${v.district || 'no district'}`);
+      const keep = new Map([...hRenames.querySelectorAll<HTMLSelectElement>('[data-rename-from]')].map((x) => [x.dataset.renameFrom!, x.value]));
+      hRenames.innerHTML = removed.filter((r) => r.n && added.length).map((r) => `<label class="rename">Neighborhood "${esc(r.name)}" (${r.n} shops) was renamed to <select data-rename-from="${r.slug}"><option value="">(not renamed: its shops become unassigned)</option>${added.map((a) => `<option ${keep.get(r.slug) === a ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select></label>`).join('');
+      hRenames.querySelectorAll('select').forEach((x) => x.addEventListener('change', update));
+      const renamedTo = new Map([...hRenames.querySelectorAll<HTMLSelectElement>('[data-rename-from]')].filter((x) => x.value).map((x) => [x.dataset.renameFrom!, x.value]));
+      host.querySelector<HTMLElement>('[data-region-preview]')!.innerHTML = `
+        ${next.sections.map((sec) => `<p class="pv-head"><strong>${esc(sec.name || 'Neighborhoods (no districts)')}</strong> <span class="muted">· ${sec.neighborhoods.length} neighborhoods${sec.name && !beforeDistricts.includes(sec.name) ? ' · new district' : ''}</span></p>
+          <ul class="pv-list">${sec.neighborhoods.map((h) => { const k = sl(nm(h)); const from = [...renamedTo].filter(([, to]) => to === nm(h)).map(([f]) => f); const n = shopCount(k) + from.reduce((t, f) => t + shopCount(f), 0); return `<li>${esc(nm(h))} <span class="muted">· ${n} shop${n === 1 ? '' : 's'}${!before.has(k) ? ' · new' : ''}</span></li>`; }).join('')}</ul>`).join('')}
+        ${dAdded.length ? `<p class="pv-warn">New districts: ${esc(dAdded.join(', '))}</p>` : ''}
+        ${dRenamed.size ? `<p class="pv-warn">Districts renamed: ${esc([...dRenamed].map(([a, b]) => `${a} → ${b}`).join(', '))}</p>` : ''}
+        ${dRemoved.length ? `<p class="pv-warn">Districts removed: ${esc(dRemoved.join(', '))}</p>` : ''}
+        ${added.length ? `<p class="pv-warn">New neighborhoods: ${esc(added.join(', '))}</p>` : ''}
+        ${removed.length ? `<p class="pv-warn">Removed neighborhoods: ${esc(removed.map((r) => `${r.name}${r.n ? ` (${r.n} shops${renamedTo.has(r.slug) ? `, renamed to ${renamedTo.get(r.slug)}` : ', will be unassigned'})` : ''}`).join(', '))}</p>` : ''}
+        ${moved.length ? `<p class="pv-warn">Moved: ${esc(moved.join('; '))}</p>` : ''}
+        ${errs.map((e) => `<p class="pv-err">✗ ${esc(e)}</p>`).join('')}`;
+      const changed = JSON.stringify(next) !== JSON.stringify(cur);
+      host.querySelector<HTMLButtonElement>('[data-region-save]')!.disabled = errs.length > 0 || !changed;
+      diff = { next, added, removed, moved, renamedTo, dAdded, dRemoved, dRenamed };
+    }
+    syncDistricts();
+
+    host.querySelector('[data-region-save]')!.addEventListener('click', async () => {
+      update();
+      const result = host.querySelector<HTMLElement>('[data-region-result]')!;
+      const reason = host.querySelector<HTMLInputElement>('[data-region-reason]')!.value.trim();
+      if (!reason) { result.className = 'result blocked'; result.textContent = 'Add a reason; it goes in the log.'; return; }
+      if (me().role !== 'Region admin') {
+        await logContent(s, { action: 'Update districts and neighborhoods', target: 'neighborhoods', targetName: 'Districts and neighborhoods', before: '', after: 'Blocked', reason: `${me().role}s can't change districts and neighborhoods; a region admin can.`, kind: 'blocked' });
+        result.className = 'result blocked'; result.innerHTML = `<strong>Blocked.</strong> Districts and neighborhoods affect every page, so only region admins change them. The block is in the log.`;
+        renderCounts(); renderLog(); return;
+      }
+      const next: RegionDef = structuredClone(diff.next);
+      for (const sec of next.sections) sec.neighborhoods = sec.neighborhoods.map((h) => {
+        const name = nm(h);
+        const from = [...diff.renamedTo].filter(([, to]) => to === name).map(([f]) => f as string);
+        const aliases = [...new Set([...(typeof h === 'string' ? [] : h.aliases ?? []), ...from.flatMap((f) => { const o = before.get(f)!; return [o.name, ...(typeof o.h === 'string' ? [] : o.h.aliases ?? [])]; })])];
+        return aliases.length ? { name, aliases } : name;
+      });
+      const summary = [diff.dRenamed.size && `renamed districts ${[...diff.dRenamed].map(([a, b]: string[]) => `${a} → ${b}`).join(', ')}`, diff.dAdded.length && `new districts ${diff.dAdded.join(', ')}`, diff.dRemoved.length && `removed districts ${diff.dRemoved.join(', ')}`, diff.added.length && `new neighborhoods ${diff.added.join(', ')}`, diff.removed.length && `removed ${diff.removed.map((r: any) => r.name + (diff.renamedTo.has(r.slug) ? ` (renamed to ${diff.renamedTo.get(r.slug)})` : '')).join(', ')}`, diff.moved.length && `moved ${diff.moved.join('; ')}`].filter(Boolean).join('; ') || 'reordered';
+      content.region = next; regionDraft = null; persist();
+      await logContent(s, { action: 'Update districts and neighborhoods', target: 'neighborhoods', targetName: 'Districts and neighborhoods', before: `${cur.sections.filter((x) => x.name).length} districts, ${cur.sections.reduce((t, x) => t + x.neighborhoods.length, 0)} neighborhoods`, after: `${summary} (applies at rebuild)`, reason });
+      toast('Saved and logged. Export neighborhoods.json and rebuild to apply it.'); render();
+    });
+    host.querySelector('[data-region-export]')!.addEventListener('click', () => download('neighborhoods.json', exportRegion(region())));
+  }
+
+  // ---- Content: seed with an LLM (decision 0020) -------------------------------------------------
+  // 1. Describe the area → 2. copy a prompt for any LLM → 3. import its "browse-local-seed/1" files.
+  // Imported shops arrive unconfirmed; listing needs two sources or an admin's check. Everything is logged.
+  const doesntFit: [string, string][] = JSON.parse(root.dataset.doesnt!);
+  const seedOpts = { community: 'Portland', region: 'Oregon', area: '', known: '' };
+  let seedFiles: SeedFile[] = [];
+  let screened: ScreenedShop[] = [];
+  function renderSeed() {
+    const host = $('[data-seed-host]');
+    const pending = loadAdded().filter((x) => x.source === 'import' && x.status === 'pending');
+    host.innerHTML = `<div class="streets-head"><h2>Seed with an LLM</h2></div>
+      <p class="muted small">Finding a community's districts, neighborhoods and shops is a research job an LLM can do well, with people checking the results. Describe the area, copy the prompt into an LLM of your choice (one that can browse the web works best), and import the file it returns. Nothing goes live unchecked: imported shops arrive unconfirmed, and listing them needs two sources or an admin's check (decision 0020).</p>
+      <section class="card seed-step"><h3>1. Describe the area</h3>
+        <div class="ed-row"><label>Community<input data-so="community" value="${esc(seedOpts.community)}"></label><label>State or region<input data-so="region" value="${esc(seedOpts.region)}"></label></div>
+        <label>Area to cover<textarea data-so="area" rows="2" placeholder="e.g. the Woodstock, Sellwood-Moreland and Brooklyn neighborhoods of Southeast Portland">${esc(seedOpts.area)}</textarea></label>
+        <label>What you already know <span class="muted">(optional)</span><textarea data-so="known" rows="2" placeholder="e.g. The city publishes official neighborhood boundaries; districts follow the neighborhood coalitions. Skip downtown.">${esc(seedOpts.known)}</textarea></label>
+      </section>
+      <section class="card seed-step"><h3>2. Copy the prompt</h3>
+        <p class="muted small">Paste it into the LLM as is. It includes Browse Local's purpose, who it's for, the data rules (facts only, sources for everything, nothing copied from Google, Yelp or social media) and the file format to return.</p>
+        <textarea class="region-text prompt-text" data-prompt rows="14" readonly></textarea>
+        <div class="btn-row"><button type="button" class="btn btn-primary" data-copy-prompt>Copy prompt</button><button type="button" class="btn" data-dl-prompt>Download prompt.txt</button></div>
+      </section>
+      <section class="card seed-step"><h3>3. Import the results</h3>
+        <p class="muted small">Upload one or more files the LLM returned, or paste one. The format is <code>browse-local-seed/1</code>: <button type="button" class="linklike" data-dl-example>download an example</button>.</p>
+        <pre class="format-doc">${esc(FORMAT_DOC)}</pre>
+        <label>Files<input type="file" accept=".json,application/json,text/plain" multiple data-seed-files></label>
+        <label>Or paste a file<textarea class="region-text" data-seed-paste rows="5" placeholder='{"format": "browse-local-seed/1", ...}'></textarea></label>
+        <div class="btn-row"><button type="button" class="btn btn-primary" data-seed-check>Check the files</button></div>
+        <div data-seed-preview></div>
+      </section>
+      ${pending.length ? `<section class="card seed-step"><h3>Unconfirmed imports <span class="count">${pending.length}</span></h3>
+        <p class="muted small">Check each against its sources, then list it or dismiss it. Shops with two or more sources can be listed together.</p>
+        <div class="btn-row"><button type="button" class="btn" data-confirm-two>List all with 2+ sources (${pending.filter((x) => (x.sources?.length ?? 0) >= 2).length})</button></div>
+        <ul class="fix-list">${pending.map((x) => `<li><span><strong>${esc(x.name)}</strong> · ${esc(addressOf(x) || 'no address')} · ${esc(x.hood)} · ${x.sources?.length ?? 0} source${(x.sources?.length ?? 0) === 1 ? '' : 's'}${x.confidence ? ` · ${x.confidence} confidence` : ''}${x.note ? ` · <span class="muted">${esc(x.note)}</span>` : ''} ${(x.sources ?? []).map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener">source ${i + 1}</a>`).join(' ')}</span><span class="btn-row"><button type="button" class="btn small-btn" data-imp-ok="${esc(x.slug)}">List it</button><button type="button" class="btn small-btn" data-imp-no="${esc(x.slug)}">Dismiss</button></span></li>`).join('')}</ul>
+      </section>` : ''}`;
+    const prompt = host.querySelector<HTMLTextAreaElement>('[data-prompt]')!;
+    const refresh = () => { prompt.value = buildPrompt({ ...seedOpts, fits: chipList.map((c) => ({ label: c.label, carries: c.carries })), doesnt: doesntFit }); };
+    host.querySelectorAll<HTMLInputElement>('[data-so]').forEach((el) => el.addEventListener('input', () => { (seedOpts as any)[el.dataset.so!] = el.value; refresh(); }));
+    refresh();
+    host.querySelector('[data-copy-prompt]')!.addEventListener('click', () => navigator.clipboard?.writeText(prompt.value).then(() => toast('Prompt copied.'), () => { prompt.select(); toast('Select-all done: copy with your keyboard.'); }));
+    host.querySelector('[data-dl-prompt]')!.addEventListener('click', () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([prompt.value], { type: 'text/plain' })); a.download = 'browse-local-seed-prompt.txt'; a.click(); });
+    host.querySelector('[data-dl-example]')!.addEventListener('click', () => download('browse-local-seed-example.json', EXAMPLE));
+    host.querySelector('[data-seed-check]')!.addEventListener('click', async () => {
+      const texts: string[] = [];
+      for (const f of host.querySelector<HTMLInputElement>('[data-seed-files]')!.files ?? []) texts.push(await f.text());
+      const pasted = host.querySelector<HTMLTextAreaElement>('[data-seed-paste]')!.value.trim();
+      if (pasted) texts.push(pasted);
+      checkSeed(texts);
+    });
+    host.querySelector('[data-confirm-two]')?.addEventListener('click', () => confirmImports(pending.filter((x) => (x.sources?.length ?? 0) >= 2).map((x) => x.slug), 'Two or more independent sources'));
+    host.querySelectorAll<HTMLButtonElement>('[data-imp-ok]').forEach((b) => b.addEventListener('click', () => confirmImports([b.dataset.impOk!], 'Checked against its sources')));
+    host.querySelectorAll<HTMLButtonElement>('[data-imp-no]').forEach((b) => b.addEventListener('click', async () => {
+      setAddedStatus(b.dataset.impNo!, 'dismissed');
+      await logContent(s, { action: 'Dismiss imported shop', target: b.dataset.impNo!, targetName: loadAdded().find((x) => x.slug === b.dataset.impNo)?.name ?? '', before: 'Unconfirmed', after: 'Dismissed', reason: 'Not confirmed by its sources' });
+      toast('Dismissed and logged.'); render();
+    }));
+    if (seedFiles.length) renderSeedPreview();
+  }
+
+  function checkSeed(texts: string[]) {
+    const out = $('[data-seed-preview]');
+    if (!texts.length) { out.innerHTML = '<p class="pv-err">Choose a file or paste one first.</p>'; return; }
+    const errs: string[] = [];
+    seedFiles = [];
+    texts.forEach((t, i) => { const r = parseSeed(t); if (r.file) seedFiles.push(r.file); else errs.push(...r.errors.map((e) => `File ${i + 1}: ${e}`)); });
+    if (errs.length && !seedFiles.length) { out.innerHTML = errs.map((e) => `<p class="pv-err">✗ ${esc(e)}</p>`).join(''); return; }
+    renderSeedPreview(errs);
+  }
+
+  function renderSeedPreview(errs: string[] = []) {
+    const out = $('[data-seed-preview]');
+    const cur = region();
+    const curHoods = cur.sections.flatMap((x) => x.neighborhoods.map(nm));
+    const curDistricts = cur.sections.map((x) => x.name).filter(Boolean);
+    const merged: SeedFile = { format: seedFiles[0].format, community: seedFiles[0].community, districts: seedFiles.flatMap((f) => f.districts ?? []), neighborhoods: seedFiles.flatMap((f) => f.neighborhoods), shops: seedFiles.flatMap((f) => f.shops) };
+    const newDistricts = [...new Set(merged.districts!.map((d) => d.name).filter((n) => n && !curDistricts.some((c) => sl(c) === sl(n))))];
+    const newHoods = merged.neighborhoods.filter((n, i, l) => n.name && l.findIndex((m) => sl(m.name) === sl(n.name)) === i && !curHoods.some((c) => sl(c) === sl(n.name)));
+    const existing = [...fixShops.map((x) => ({ name: x.name, address: x.address })), ...loadAdded().filter((x) => x.status !== 'dismissed').map((x) => ({ name: x.name, address: addressOf(x) || null }))];
+    screened = screenShops(merged, curHoods, existing);
+    const groups: [ScreenedShop['status'], string][] = [['ready', 'Ready'], ['duplicate', 'Possible duplicates'], ['not-fit', 'Likely not a fit'], ['incomplete', 'Missing details']];
+    out.innerHTML = `${errs.map((e) => `<p class="pv-err">✗ ${esc(e)}</p>`).join('')}
+      <p class="pv-head"><strong>${esc(merged.community.name)}</strong>${merged.community.region ? `, ${esc(merged.community.region)}` : ''} · ${seedFiles.length} file${seedFiles.length === 1 ? '' : 's'} · ${merged.shops.length} shops${merged.community.notes ? ` · <span class="muted">${esc(merged.community.notes)}</span>` : ''}</p>
+      ${newDistricts.length || newHoods.length ? `<div class="seed-hoods"><p><strong>New to the list:</strong> ${newDistricts.length ? `districts ${esc(newDistricts.join(', '))}; ` : ''}${newHoods.length ? `neighborhoods ${esc(newHoods.map((n) => `${n.name}${n.district ? ` (${n.district})` : ''}`).join(', '))}` : ''}</p>
+        <div class="btn-row"><button type="button" class="btn" data-seed-hoods>Add them to Districts &amp; neighborhoods</button></div><p class="muted small">Region admins. Added to the list as a saved change (applies at rebuild), where you can still adjust it.</p></div>` : '<p class="muted small">Every district and neighborhood in the files is already on the list.</p>'}
+      ${groups.map(([st, label]) => { const rows = screened.filter((x) => x.status === st); return rows.length ? `<h4 class="seed-group">${label} <span class="count">${rows.length}</span></h4>
+        <div class="log-wrap"><table class="log seed-table"><thead><tr><th><input type="checkbox" data-seed-all="${st}" ${st === 'ready' ? 'checked' : ''} aria-label="Select all ${label}"></th><th>Shop</th><th>Where</th><th>Category</th><th>Sources</th><th>Confidence</th><th>Notes</th></tr></thead><tbody>
+        ${rows.map((r) => `<tr><td><input type="checkbox" data-seed-row="${r.index}" data-st="${st}" ${st === 'ready' ? 'checked' : ''} ${st === 'incomplete' ? 'disabled' : ''}></td><td><strong>${esc(r.shop.name ?? '')}</strong>${r.shop.kind ? `<br><span class="muted small">${esc(r.shop.kind)}</span>` : ''}</td><td>${esc(r.shop.address ?? r.shop.place ?? '')}<br><span class="muted small">${esc(r.shop.neighborhood ?? '')}</span></td><td>${esc(r.shop.category ?? '')}</td><td>${(r.shop.sources ?? []).map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener">${i + 1}</a>`).join(' ')}</td><td>${esc(r.shop.confidence ?? '')}</td><td>${esc([...r.issues, r.shop.notes ?? ''].filter(Boolean).join('; '))}</td></tr>`).join('')}
+        </tbody></table></div>` : ''; }).join('')}
+      <div class="btn-row seed-actions"><button type="button" class="btn btn-primary" data-seed-import="pending">Import selected as unconfirmed</button><button type="button" class="btn" data-seed-import="list">Import selected, listing those with 2+ sources</button></div>
+      <div class="result" data-seed-result aria-live="polite"></div>`;
+    out.querySelectorAll<HTMLInputElement>('[data-seed-all]').forEach((all) => all.addEventListener('change', () => out.querySelectorAll<HTMLInputElement>(`[data-seed-row][data-st="${all.dataset.seedAll}"]:not(:disabled)`).forEach((c) => (c.checked = all.checked))));
+    out.querySelector('[data-seed-hoods]')?.addEventListener('click', async () => {
+      const result = out.querySelector<HTMLElement>('[data-seed-result]')!;
+      if (me().role !== 'Region admin') { result.className = 'result blocked'; result.textContent = 'Only region admins change districts and neighborhoods.'; return; }
+      const r = region();
+      for (const dn of newDistricts) r.sections.push({ name: dn, neighborhoods: [] });
+      for (const n of newHoods) {
+        let sec = r.sections.find((x) => sl(x.name) === sl(n.district ?? '')) ?? (r.sections.some((x) => x.name) ? undefined : r.sections[0]);
+        if (!sec) { sec = { name: n.district ?? 'New neighborhoods', neighborhoods: [] }; r.sections.push(sec); }
+        sec.neighborhoods.push(n.name);
+      }
+      r.sections = r.sections.filter((x) => x.neighborhoods.length);
+      persist(); regionDraft = null;
+      await logContent(s, { action: 'Update districts and neighborhoods', target: 'neighborhoods', targetName: 'Districts and neighborhoods', before: '', after: `From an LLM import: ${[newDistricts.length && `${newDistricts.length} district${newDistricts.length === 1 ? '' : 's'}`, newHoods.length && `${newHoods.length} neighborhood${newHoods.length === 1 ? '' : 's'}`].filter(Boolean).join(', ')} added (applies at rebuild)`, reason: `Seed file for ${merged.community.name}` });
+      toast('Added to Districts & neighborhoods and logged.'); renderSeedPreview(); renderSectionNames();
+    });
+    out.querySelectorAll<HTMLButtonElement>('[data-seed-import]').forEach((b) => b.addEventListener('click', async () => {
+      const result = out.querySelector<HTMLElement>('[data-seed-result]')!;
+      if (me().role === 'Steward') { result.className = 'result blocked'; result.textContent = 'Stewards can review imports, but a moderator or region admin imports them.'; return; }
+      const chosen = [...out.querySelectorAll<HTMLInputElement>('[data-seed-row]:checked')].map((c) => screened.find((x) => x.index === Number(c.dataset.seedRow))!);
+      if (!chosen.length) { result.className = 'result blocked'; result.textContent = 'Select at least one shop.'; return; }
+      const list = b.dataset.seedImport === 'list';
+      const hoodName = (n: string) => region().sections.flatMap((x) => x.neighborhoods.map(nm)).find((x) => sl(x) === sl(n)) ?? n;
+      const centroid = (hs: string) => { const xs = fixShops.filter((x) => x.hoodSlug === hs); const base = xs.length ? xs : fixShops; return [base.reduce((t, x) => t + x.lat, 0) / base.length, base.reduce((t, x) => t + x.lon, 0) / base.length]; };
+      let listed = 0;
+      for (const { shop } of chosen) {
+        const m = shop.address?.match(/^(\d+)[A-Z]?\s+(.+)$/);
+        const hs = sl(shop.neighborhood);
+        const [lat, lon] = typeof shop.lat === 'number' && typeof shop.lon === 'number' ? [shop.lat, shop.lon] : centroid(hs);
+        const live = list && (shop.sources?.length ?? 0) >= 2;
+        if (live) listed++;
+        let slug = sl(shop.name); if (shops.some((x) => x.slug === slug)) slug = `${slug}-${hs}`;
+        upsertAdded({ id: `${slug}-${Date.now()}-${listed}`, slug, name: shop.name, source: 'import', status: live ? 'live' : 'pending', presence: shop.presence ?? 'storefront', number: m ? Number(m[1]) : null, street: m ? m[2] : null, place: m ? '' : (shop.address ?? shop.place ?? ''), city: shop.city, region: shop.region, postcode: shop.postcode, hours: shop.hours, kind: shop.kind, hoodSlug: hs, hood: hoodName(shop.neighborhood), chip: shop.category, phone: shop.phone ?? '', website: shop.website ?? '', lat, lon, claimed: false, note: [shop.fit_reason, shop.notes].filter(Boolean).join(' · '), confirmedBy: live ? `${me().name} (two sources)` : undefined, at: Date.now(), sources: shop.sources, confidence: shop.confidence });
+      }
+      await logContent(s, { action: 'Import shops from an LLM survey', target: 'import', targetName: `${merged.community.name} seed`, before: '', after: `${chosen.length} imported: ${listed} listed (2+ sources), ${chosen.length - listed} unconfirmed`, reason: `Seed file for ${merged.community.name}` });
+      seedFiles = []; screened = [];
+      toast(`Imported ${chosen.length}: ${listed} listed, ${chosen.length - listed} waiting to be confirmed. Logged.`); render();
+    }));
+  }
+
+  async function confirmImports(slugs: string[], why: string) {
+    if (me().role === 'Steward') { toast('Stewards can review imports, but a moderator or region admin lists them.'); return; }
+    for (const sg of slugs) setAddedStatus(sg, 'live', me().name);
+    await logContent(s, { action: 'List imported shops', target: slugs.length === 1 ? slugs[0] : 'import', targetName: slugs.length === 1 ? loadAdded().find((x) => x.slug === slugs[0])?.name ?? '' : `${slugs.length} imported shops`, before: 'Unconfirmed', after: 'Listed', reason: why });
+    toast(`${slugs.length} listed and logged. They show under "Just added" on their neighborhood pages.`); render();
+  }
+
   // Content sub-navigation
   root.querySelectorAll<HTMLButtonElement>('[data-cn]').forEach((b) => b.addEventListener('click', () => {
     root.querySelectorAll('[data-cn]').forEach((x) => x.setAttribute('aria-current', String(x === b)));
     root.querySelectorAll<HTMLElement>('[data-cpanel]').forEach((p) => (p.hidden = p.dataset.cpanel !== b.dataset.cn));
   }));
 
-  function renderCounts() {
-    $('[data-count="queue"]').textContent = String(s.items.filter((i) => i.status === 'open').length);
-    $('[data-count="pending"]').textContent = String(s.scheduled.length);
-    $('[data-count="log"]').textContent = String(s.log.length);
+  // ---- Governance (decision 0011, provisional) -----------------------------------------------
+  const regionOpts = () => [{ key: 'portland', label: 'Portland' }, ...places.areas.map((a) => ({ key: a.slug, label: `${a.name} (district)` })), ...places.hoods.filter((h) => h.hasPage).map((h) => ({ key: h.slug, label: h.name }))];
+  const regionLabel = (k: string) => regionOpts().find((r) => r.key === k)?.label ?? k;
+  const ROLES: Role[] = ['Steward', 'Moderator', 'Region admin'];
+  let govKind = 'add-admin';
+
+  function renderGovernance() {
+    const host = $('[data-governance]');
+    const list = s.governance ?? [];
+    const open = list.filter((g) => g.status === 'waiting' || g.status === 'objected');
+    const past = list.filter((g) => !open.includes(g)).slice(0, 8);
+    const setRow = (key: string, label: string, chain: string[]) => {
+      const own = s.regionSettings?.[key]?.stubsInHighlights;
+      const eff = regionSetting(s, chain).stubsInHighlights;
+      return `<tr><td>${esc(label)}</td><td>${own === undefined ? '<span class="muted">not set</span>' : own ? 'Allowed' : 'Not allowed'}</td><td>${eff === undefined ? '<span class="muted">prototype control</span>' : eff ? 'Allowed' : 'Not allowed'}</td></tr>`;
+    };
+    const opt = (xs: { key: string; label: string }[], name: string) => `<select name="${name}">${xs.map((x) => `<option value="${x.key}">${esc(x.label)}</option>`).join('')}</select>`;
+    const adminOpt = (name: string) => opt(ADMINS.map((a) => ({ key: a.id, label: `${a.name} · ${a.role}, ${a.regionLabel}` })), name);
+    const roleOpt = (name: string, blank = false) => `<select name="${name}">${blank ? '<option value="">(no change)</option>' : ''}${ROLES.map((r) => `<option>${r}</option>`).join('')}</select>`;
+    const regionOpt = (name: string, blank = false) => `<select name="${name}">${blank ? '<option value="">(no change)</option>' : ''}${regionOpts().map((r) => `<option value="${r.key}">${esc(r.label)}</option>`).join('')}</select>`;
+    const fields: Record<string, string> = {
+      'add-admin': `<label>Name<input name="name" maxlength="40" required></label><label>Role${roleOpt('role')}</label><label>Home area${regionOpt('region')}</label><label>Declared affiliations <span class="muted">(shop or organization, and how)</span><input name="aff" maxlength="120" placeholder="e.g. Rose City Comics, co-owner"></label>`,
+      'change-admin': `<label>Admin${adminOpt('adminId')}</label><label>New role${roleOpt('role', true)}</label><label>New home area${regionOpt('region', true)}</label>`,
+      'remove-admin': `<label>Admin${adminOpt('adminId')}</label>`,
+      'region-setting': `<label>Region${regionOpt('region')}</label><label>Unclaimed shops in Highlights<select name="stubs"><option value="0">Not allowed (pilot rule, decision 0002)</option><option value="1">Allowed</option></select></label>`,
+    };
+    host.innerHTML = `<h2 class="gov-h">Governance</h2>
+      <p class="muted small">Changes to who the admins are, and to region settings, aren't about one shop, so there's no owner to counter them. Under decision 0011's provisional rule, a moderator or region admin proposes one, all admins are told, and it takes effect after ${WAIT_DAYS} days unless an admin objects; an objection sends it to the home organization. Nobody can propose a change about themselves.</p>
+      <div class="gov-grid">
+        <form class="card gov-form" data-gov-form>
+          <h3>Propose a change</h3>
+          <label>Change<select data-gov-kind>${[['add-admin', 'Add an admin'], ['change-admin', "Change an admin's role or home area"], ['remove-admin', 'Remove an admin'], ['region-setting', 'Change a region setting']].map(([k, l]) => `<option value="${k}" ${k === govKind ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+          <div class="gov-fields">${fields[govKind]}</div>
+          <label>Reason (required, goes in the log)<input name="reason" maxlength="160" required></label>
+          <div class="btn-row"><button class="btn btn-primary">Propose</button></div>
+          <div class="result" aria-live="polite"></div>
+        </form>
+        <section class="card gov-settings"><h3>Region settings</h3><p class="muted small">Can unclaimed shops appear in Highlights? (C-18.) The most specific setting wins: neighborhood, then district, then Portland.</p>
+          <table class="reach"><thead><tr><th>Region</th><th>Set here</th><th>Applies</th></tr></thead><tbody>
+          ${setRow('portland', 'Portland', ['portland'])}
+          ${places.areas.map((a) => setRow(a.slug, a.name, [a.slug, 'portland'])).join('')}
+          ${places.hoods.filter((h) => h.hasPage).map((h) => setRow(h.slug, `· ${h.name}`, [h.slug, h.areaSlug, 'portland'])).join('')}
+          </tbody></table></section>
+      </div>
+      <h3>Waiting and objected <span class="count">${open.length}</span></h3>
+      <div class="items">${open.map((g) => `<article class="item card" data-gov="${g.id}">
+          <div class="item-head"><span class="kind ${g.status === 'objected' ? 'kind-drastic' : ''}">${g.status === 'objected' ? 'Objected' : 'Waiting'}</span><h3>${esc(g.summary)}</h3><span class="age muted">${g.status === 'waiting' ? `takes effect ${new Date(g.effectiveAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}` : 'with the home organization'}</span></div>
+          <p>Proposed by ${esc(g.byName)}: "${esc(g.reason)}"</p>
+          ${g.objections.map((o) => `<p class="routed">Objection from ${esc(o.byName)}: "${esc(o.reason)}"</p>`).join('')}
+          <div class="btn-row">
+            ${g.status === 'waiting' ? `<button type="button" class="btn" data-g="object">Object</button><button type="button" class="btn" data-g="wait">Simulate: ${WAIT_DAYS} days pass</button>` : `<button type="button" class="btn" data-g="approve">Simulate: home organization approves</button><button type="button" class="btn" data-g="decline">Simulate: home organization declines</button>`}
+            ${g.by === s.actor ? '<button type="button" class="btn linkish" data-g="withdraw">Withdraw</button>' : ''}
+          </div>
+          <form class="reason" hidden><label><span data-g-label>Reason</span><input required maxlength="160"></label><div class="btn-row"><button class="btn btn-primary">Confirm</button><button type="button" class="btn" data-cancel>Cancel</button></div></form>
+        </article>`).join('') || '<p class="muted">Nothing waiting.</p>'}</div>
+      ${past.length ? `<h3>Recent</h3><ul class="fix-list">${past.map((g) => `<li><span><strong>${esc(g.summary)}</strong> · ${g.status === 'done' ? 'took effect' : g.status}</span></li>`).join('')}</ul>` : ''}`;
+    const form = host.querySelector<HTMLFormElement>('[data-gov-form]')!;
+    form.querySelector('[data-gov-kind]')!.addEventListener('change', (e) => { govKind = (e.target as HTMLSelectElement).value; renderGovernance(); });
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const v = (n: string) => (form.elements.namedItem(n) as HTMLInputElement | null)?.value.trim() ?? '';
+      const result = form.querySelector<HTMLElement>('.result')!;
+      let payload: any, summary = '';
+      if (govKind === 'add-admin') {
+        const [shopOrOrg, rel] = v('aff').split(',').map((x) => x.trim());
+        payload = { adminId: slugOf(v('name')), name: v('name'), role: v('role'), region: v('region'), regionLabel: regionLabel(v('region')), affiliations: shopOrOrg ? [{ kind: 'org', name: shopOrOrg, relationship: rel || 'Affiliated' }] : [] };
+        summary = `Add ${v('name')} as ${v('role').toLowerCase()}, home area ${regionLabel(v('region'))}`;
+      } else if (govKind === 'change-admin') {
+        const a = ADMINS.find((x) => x.id === v('adminId'))!;
+        if (!v('role') && !v('region')) { result.className = 'result blocked'; result.textContent = 'Choose a new role or home area.'; return; }
+        payload = { adminId: a.id, role: v('role') || undefined, region: v('region') || undefined, regionLabel: v('region') ? regionLabel(v('region')) : undefined };
+        summary = `${a.name}: ${[v('role') && `role → ${v('role')}`, v('region') && `home area → ${regionLabel(v('region'))}`].filter(Boolean).join(', ')}`;
+      } else if (govKind === 'remove-admin') {
+        const a = ADMINS.find((x) => x.id === v('adminId'))!;
+        payload = { adminId: a.id }; summary = `Remove ${a.name} (${a.role}, ${a.regionLabel})`;
+      } else {
+        payload = { region: v('region'), settings: { stubsInHighlights: v('stubs') === '1' } };
+        summary = `${regionLabel(v('region'))}: unclaimed shops in Highlights ${v('stubs') === '1' ? 'allowed' : 'not allowed'}`;
+      }
+      const out = await proposeGov(s, govKind as any, payload, summary, v('reason'));
+      if (!out.ok) { result.className = 'result blocked'; result.innerHTML = `<strong>Can't propose.</strong> ${esc(out.message)}`; return; }
+      toast(out.message); render();
+    });
+    for (const card of host.querySelectorAll<HTMLElement>('[data-gov]')) {
+      const id = card.dataset.gov!;
+      const f = card.querySelector<HTMLFormElement>('form')!;
+      let mode = '';
+      card.querySelectorAll<HTMLButtonElement>('[data-g]').forEach((b) => b.addEventListener('click', async () => {
+        mode = b.dataset.g!;
+        if (mode === 'wait') { await govTakeEffect(s, id); toast('No objection in a week: it took effect. Logged.'); render(); return; }
+        if (mode === 'approve' || mode === 'decline') { await homeOrgDecide(s, id, mode === 'approve'); toast(`The home organization ${mode === 'approve' ? 'approved' : 'declined'} it. Logged.`); render(); return; }
+        f.querySelector<HTMLElement>('[data-g-label]')!.textContent = mode === 'object' ? 'Why do you object? (goes to the home organization and the log)' : 'Why withdraw it?';
+        f.hidden = false; f.querySelector('input')!.focus();
+      }));
+      f.querySelector('[data-cancel]')!.addEventListener('click', () => (f.hidden = true));
+      f.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const r = f.querySelector('input')!.value.trim();
+        if (mode === 'object') { await objectGov(s, id, r); toast('Objection recorded; sent to the home organization.'); }
+        else { await withdrawGov(s, id, r); toast('Withdrawn. Logged.'); }
+        render();
+      });
+    }
   }
 
-  function render() { renderActor(); renderQueue(); renderPending(); renderLog(); renderPeople(); renderSummary(); renderStreets(); renderCollections(); renderFixes(); renderCounts(); }
+  // ---- Flagged actions (decision 0014) ---------------------------------------------------------
+  // Nothing is blocked for who an admin is; instead, flagged log entries are gathered here so patterns are
+  // easy to spot in the periodic activity review: per admin, repeats on the same shop, and the entries.
+  const FLAG_KINDS: Record<string, { label: string; test: (f: string) => boolean }> = {
+    rival: { label: FLAG_RIVAL, test: (f) => f === FLAG_RIVAL },
+    own: { label: FLAG_OWN, test: (f) => f === FLAG_OWN },
+    merge: { label: FLAG_MERGE, test: (f) => f === FLAG_MERGE },
+  };
+  let flagFilter = { admin: '', kind: '' };
+  function renderFlagged() {
+    const host = $('[data-flagged]');
+    const acted = s.log.filter((e) => e.actor !== 'system' && e.role !== 'System' && e.role !== 'Owner' && e.kind !== 'blocked');
+    const flagged = acted.filter((e) => e.flag);
+    const people = [...new Set(acted.map((e) => e.actor))].map((id) => {
+      const mine = acted.filter((e) => e.actor === id), f = mine.filter((e) => e.flag);
+      return { id, name: mine[0].actorName, total: mine.length, flagged: f.length, by: Object.fromEntries(Object.entries(FLAG_KINDS).map(([k, d]) => [k, f.filter((e) => d.test(e.flag!)).length])) };
+    }).sort((a, b) => b.flagged - a.flagged);
+    // Repeats: the same admin, the same shop, two or more flagged actions.
+    const reps = new Map<string, { name: string; shop: string; n: number }>();
+    for (const e of flagged) { const k = `${e.actor}|${e.target}`; const r = reps.get(k) ?? { name: e.actorName, shop: e.targetName, n: 0 }; r.n++; reps.set(k, r); }
+    const repeats = [...reps.values()].filter((r) => r.n >= 2).sort((a, b) => b.n - a.n);
+    const shown = flagged.filter((e) => (!flagFilter.admin || e.actor === flagFilter.admin) && (!flagFilter.kind || FLAG_KINDS[flagFilter.kind].test(e.flag!))).reverse();
+    host.innerHTML = `
+      <p class="muted small">Only the most potentially damaging actions are flagged, so this stays short (decision 0014): a drastic action (closing, hiding, rejecting, transferring) on a nearby shop in the same category as the admin's own; ruling on their own shop's claim or eligibility; or a merge involving their own shop or a rival. Everyday actions aren't flagged. A flag isn't wrongdoing; a pattern is worth a conversation.</p>
+      <div class="flag-grid">
+        <section class="card flag-box"><h3>By admin</h3>
+          <table class="reach"><thead><tr><th>Admin</th><th>Actions</th><th>Flagged</th>${Object.values(FLAG_KINDS).map((d) => `<th>${esc(d.label)}</th>`).join('')}</tr></thead>
+          <tbody>${people.map((p) => `<tr class="${p.flagged ? 'flag-row' : ''}"><td><button type="button" class="linklike" data-flag-admin="${p.id}">${esc(p.name)}</button></td><td>${p.total}</td><td>${p.flagged}</td>${Object.keys(FLAG_KINDS).map((k) => `<td>${p.by[k]}</td>`).join('')}</tr>`).join('') || '<tr><td colspan="6" class="muted">No admin actions yet.</td></tr>'}</tbody></table></section>
+        <section class="card flag-box"><h3>Repeats on the same shop</h3>
+          ${repeats.length ? `<ul class="fix-list">${repeats.map((r) => `<li><span><strong>${esc(r.name)}</strong> · ${esc(r.shop)}</span><span class="count">${r.n} flagged</span></li>`).join('')}</ul>` : '<p class="muted small">None: no admin has more than one flagged action on the same shop.</p>'}</section>
+      </div>
+      <div class="flag-filters">
+        <label>Admin<select data-ff="admin"><option value="">Everyone</option>${people.map((p) => `<option value="${p.id}" ${flagFilter.admin === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
+        <label>Flag<select data-ff="kind"><option value="">Any</option>${Object.entries(FLAG_KINDS).map(([k, d]) => `<option value="${k}" ${flagFilter.kind === k ? 'selected' : ''}>${esc(d.label)}</option>`).join('')}</select></label>
+      </div>
+      <div class="log-wrap"><table class="log"><thead><tr><th>#</th><th>When</th><th>Who</th><th>Action</th><th>Shop or item</th><th>Before → after</th><th>Reason</th><th>Flag</th></tr></thead>
+      <tbody>${shown.map((e) => `<tr><td>${e.seq}</td><td class="nowrap">${when(e.at)}</td><td>${esc(e.actorName)}</td><td>${esc(e.action)}</td><td>${esc(e.targetName)}</td><td>${esc(e.before)} → <strong>${esc(e.after)}</strong></td><td>${esc(e.reason)}</td><td><span class="flag">⚑ ${esc(e.flag!)}</span></td></tr>`).join('') || '<tr><td colspan="8" class="muted">No flagged actions match.</td></tr>'}</tbody></table></div>`;
+    host.querySelectorAll<HTMLSelectElement>('[data-ff]').forEach((sel) => sel.addEventListener('change', () => { (flagFilter as any)[sel.dataset.ff!] = sel.value; renderFlagged(); }));
+    host.querySelectorAll<HTMLButtonElement>('[data-flag-admin]').forEach((b) => b.addEventListener('click', () => { flagFilter.admin = b.dataset.flagAdmin!; renderFlagged(); }));
+  }
+
+  function renderCounts() {
+    $('[data-count="queue"]').textContent = String(s.items.filter((i) => i.status === 'open' && isMine(i)).length);
+    $('[data-count="pending"]').textContent = String(s.scheduled.length);
+    $('[data-count="log"]').textContent = String(s.log.length);
+    $('[data-count="flagged"]').textContent = String(s.log.filter((e) => e.flag && e.kind !== 'blocked').length);
+  }
+
+  function render() { renderActor(); renderQueue(); renderPending(); renderLog(); renderFlagged(); renderPeople(); renderGovernance(); renderSummary(); renderStreets(); renderCollections(); renderFixes(); renderIntros(); renderSectionNames(); renderSeed(); renderCounts(); }
 
   // ---- Tabs, toast, reset ---------------------------------------------------------------
   for (const t of root.querySelectorAll<HTMLButtonElement>('[data-tab]')) t.addEventListener('click', () => {
@@ -939,7 +1569,7 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
     el.textContent = msg; el.hidden = false; setTimeout(() => (el.hidden = true), 4200);
   }
   let armed = false;
-  async function reset() { s = await seed(); resetContent(); content = loadContent(); editing = null; editingCol = null; fixing = null; actorSel.value = s.actor; render(); toast('Admin demo reset, including content edits.'); }
+  async function reset() { s = await seed(); resetContent(); content = loadContent(); editing = null; editingCol = null; fixing = null; regionDraft = null; actorSel.value = s.actor; render(); toast('Admin demo reset, including content edits.'); }
   $('[data-reset]').addEventListener('click', (e) => {
     const b = e.currentTarget as HTMLButtonElement;
     if (!armed) { armed = true; b.textContent = 'Click again to reset'; setTimeout(() => { armed = false; b.textContent = 'Reset the admin demo'; }, 4000); return; }
@@ -1029,6 +1659,8 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
   .ed-grid { display: grid; gap: 1rem; grid-template-columns: 1fr; }
   @media (min-width: 820px) { .ed-grid { grid-template-columns: 1.2fr 1fr; } }
   .ed-fields { display: grid; gap: .6rem; }
+  .ed-fields .btn-row { align-items: center; }
+  .ed-fields .btn-row .btn { flex: 0 0 auto; height: auto; }
   .ed-fields label { display: grid; gap: .25rem; font-weight: 600; font-size: .88rem; }
   .ed-row { display: grid; gap: .6rem; grid-template-columns: 1fr 1fr; }
   .ed-fields input, .ed-fields select, .ed-fields textarea { font: inherit; font-weight: 400; min-height: 42px; padding: .45rem .7rem; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); width: 100%; box-sizing: border-box; }
@@ -1052,6 +1684,45 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
   .reach th, .reach td { text-align: left; padding: .2rem .3rem; border-bottom: 1px solid var(--line); }
   .reach td:nth-child(n+2), .reach th:nth-child(n+2) { text-align: right; font-variant-numeric: tabular-nums; }
   .reach .ok-row td { font-weight: 700; color: var(--open); }
+  .text-item textarea, .text-item input { font: inherit; width: 100%; box-sizing: border-box; padding: .5rem .7rem; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); min-height: 42px; }
+  .t-reason, .t-name { display: grid; gap: .25rem; font-weight: 600; font-size: .88rem; }
+  .t-draft { margin: 0; }
+  .text-item .item-head h3 { flex: 1 1 auto; }
+  .gov-h { margin-top: 1.6rem; }
+  .gov-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); margin-bottom: 1rem; align-items: start; }
+  .gov-form, .gov-settings { padding: 1rem; display: grid; gap: .6rem; }
+  .gov-form h3, .gov-settings h3 { margin: 0; }
+  .gov-form label { display: grid; gap: .25rem; font-weight: 600; font-size: .88rem; }
+  .gov-fields { display: grid; gap: .6rem; }
+  .gov-form input, .gov-form select { font: inherit; font-weight: 400; min-height: 42px; padding: .4rem .7rem; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+  .add-shop { padding: .7rem 1rem; margin-bottom: 1rem; }
+  .add-shop h3 { margin: 0; }
+  .add-shop p { margin: .2rem 0 0; }
+  .add-shop-form { display: grid; gap: .3rem; margin-top: .7rem; }
+  .add-shop-form input, .add-shop-form select { font: inherit; min-height: 42px; padding: .4rem .7rem; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); flex: 1 1 9rem; min-width: 0; }
+  .queue-view { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .8rem; }
+  .flag-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); margin-bottom: 1rem; align-items: start; }
+  .flag-box { padding: 1rem; overflow-x: auto; }
+  .flag-box h3 { margin: 0 0 .5rem; }
+  .flag-row td { font-weight: 700; }
+  .flag-filters { display: flex; flex-wrap: wrap; gap: .8rem; margin-bottom: .6rem; }
+  .flag-filters label { display: grid; gap: .2rem; font-weight: 600; font-size: .85rem; }
+  .flag-filters select { font: inherit; min-height: 40px; padding: .3rem .6rem; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+  .districts-text { min-height: 7rem !important; }
+  .region-text { font-family: ui-monospace, Menlo, monospace !important; font-size: .9rem !important; line-height: 1.5; min-height: 22rem !important; }
+  .rename { display: block !important; font-weight: 400 !important; padding: .5rem .6rem; border-radius: 8px; background: color-mix(in srgb, var(--lit) 22%, transparent); }
+  .rename select { margin-left: .3rem; width: auto !important; }
+  .seed-step { padding: 1rem 1.1rem; margin-bottom: 1rem; display: grid; gap: .6rem; }
+  .seed-step h3 { margin: 0; }
+  .seed-step label { display: grid; gap: .25rem; font-weight: 600; font-size: .88rem; }
+  .seed-step input:not([type=checkbox]), .seed-step textarea { font: inherit; font-weight: 400; padding: .45rem .7rem; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); width: 100%; box-sizing: border-box; }
+  .prompt-text { min-height: 16rem !important; font-size: .82rem !important; }
+  .format-doc { max-height: 14rem; overflow: auto; font-size: .78rem; padding: .7rem; border-radius: 10px; background: var(--surface-2); white-space: pre-wrap; margin: 0; }
+  .seed-hoods { padding: .7rem .8rem; border-radius: 10px; background: color-mix(in srgb, var(--lit) 20%, transparent); margin: .5rem 0; }
+  .seed-hoods p { margin: 0 0 .4rem; }
+  .seed-group { margin: 1rem 0 .4rem; }
+  .seed-table { min-width: 760px; }
+  .seed-actions { margin-top: .8rem; }
   .fix-pick { display: grid; gap: .3rem; font-weight: 600; font-size: .9rem; max-width: 30rem; margin-bottom: 1rem; }
   .fix-pick input, .fix-editor input, .fix-editor select { font: inherit; font-weight: 400; min-height: 42px; padding: .4rem .7rem; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); min-width: 0; }
   .issue-grid { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }

@@ -1,0 +1,87 @@
+{
+  "_note": "The community's neighborhoods, grouped into optional sections, maintained by admins on the admin page (Content › Neighborhoods) as a newline-separated list. Boundaries are optional: src/data/neighborhoods.geojson, when a neighborhood's name matches, lets new shops be placed automatically and maps draw (decision 0018). aliases keep shops attached when a neighborhood is renamed. community: the place name used when looking up addresses.",
+  "community": {
+    "name": "Portland",
+    "region": "Oregon",
+    "country": "us"
+  },
+  "sections": [
+    {
+      "name": "East Portland",
+      "official": "East Portland Community Office",
+      "neighborhoods": [
+        "Argay Terrace",
+        "Centennial",
+        "Glenfair",
+        "Hazelwood",
+        "Lents",
+        "Mill Park",
+        "Parkrose",
+        "Parkrose Heights",
+        "Pleasant Valley",
+        "Powellhurst-Gilbert",
+        "Russell",
+        "Wilkes",
+        "Woodland Park"
+      ]
+    },
+    {
+      "name": "Central Northeast",
+      "official": "Central Northeast Neighbors",
+      "neighborhoods": [
+        "Beaumont-Wilshire",
+        "Cully",
+        "Grant Park",
+        "Hollywood",
+        "Madison South",
+        "Rose City Park",
+        "Roseway",
+        "Sumner",
+        "Sunderland"
+      ]
+    },
+    {
+      "name": "Southeast",
+      "official": "Southeast Uplift",
+      "neighborhoods": [
+        "Brentwood-Darlington",
+        "Foster-Powell",
+        "Montavilla",
+        "Mt. Scott-Arleta",
+        "Mt. Tabor",
+        "North Tabor",
+        "South Tabor",
+        "Ardenwald-Johnson Creek",
+        "Brooklyn",
+        "Buckman",
+        "Creston-Kenilworth",
+        "Eastmoreland",
+        "Hosford-Abernethy",
+        "Kerns",
+        "Laurelhurst",
+        "Reed",
+        "Richmond",
+        "Sellwood-Moreland",
+        "Sunnyside",
+        "Woodstock"
+      ]
+    },
+    {
+      "name": "Northeast",
+      "neighborhoods": [
+        "Alameda",
+        "Boise",
+        "Concordia",
+        "Eliot",
+        "Humboldt",
+        "Irvington",
+        "King",
+        "Lloyd",
+        "Sabin",
+        "Sullivan's Gulch",
+        "Vernon",
+        "Woodlawn"
+      ]
+    }
+  ]
+}

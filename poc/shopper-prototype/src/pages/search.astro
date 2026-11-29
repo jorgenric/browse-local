@@ -10,7 +10,7 @@ import { buildIndex } from '../lib/search-index';
 const index = buildIndex(shops);
 const scopes = [
   { value: '', label: 'All of Portland' },
-  ...areas.map((a) => ({ value: `a:${a.slug}`, label: `${a.name} (section)` })),
+  ...areas.map((a) => ({ value: `a:${a.slug}`, label: `${a.name} (district)` })),
   ...hoods.filter((h) => h.hasPage).map((h) => ({ value: h.slug, label: h.name })),
   ...corridors.map((c) => ({ value: `c:${c.slug}`, label: `${c.name} (featured street)` })),
 ];
@@ -94,8 +94,8 @@ const chipsForClient = Object.fromEntries(Object.entries(CHIPS).map(([k, v]) => 
 
     const all = search(index, q);
     const here = all.filter((r) => inScope(r.entry, scope));
-    const where = scope ? `on ${scopes.find((s) => s.value === scope)?.label.replace(/ \((walk|section|featured street)\)/, '')}` : 'across Portland';
-    const whereHood = scope && !scope.startsWith('c:') ? `in ${scopes.find((s) => s.value === scope)?.label.replace(' (section)', '')}` : where;
+    const where = scope ? `on ${scopes.find((s) => s.value === scope)?.label.replace(/ \((walk|district|featured street)\)/, '')}` : 'across Portland';
+    const whereHood = scope && !scope.startsWith('c:') ? `in ${scopes.find((s) => s.value === scope)?.label.replace(' (district)', '')}` : where;
     show(here.slice(0, 40));
     summary.textContent = here.length
       ? `${here.length} ${here.length === 1 ? 'shop' : 'shops'} ${whereHood} likely ${here.length === 1 ? 'carries' : 'carry'} "${q}"${here.length > 40 ? ' (showing the best 40)' : ''}.`

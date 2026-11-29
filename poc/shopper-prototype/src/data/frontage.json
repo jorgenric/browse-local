@@ -1,6 +1,6 @@
 {
   "source": "OpenStreetMap street centerlines (ODbL)",
-  "builtAt": "2026-11-27T08:03:19.243Z",
+  "builtAt": "2026-11-28T18:48:48.940Z",
   "frontage": {
     "osm-way-112438341": {
       "point": [
@@ -177,6 +177,14 @@
       ],
       "metres": 25,
       "street": "Southeast Stark Street"
+    },
+    "osm-node-6316597788": {
+      "point": [
+        45.518317,
+        -122.555063
+      ],
+      "metres": 130,
+      "street": "Southeast Washington Street"
     },
     "osm-way-461632807": {
       "point": [
@@ -441,6 +449,830 @@
       ],
       "metres": 27,
       "street": "Northeast Sandy Boulevard"
+    },
+    "osm-node-11687944631": {
+      "point": [
+        45.548301,
+        -122.620394
+      ],
+      "metres": 16,
+      "street": "Northeast Fremont Street"
+    },
+    "osm-node-3526784236": {
+      "point": [
+        45.548297,
+        -122.619094
+      ],
+      "metres": 21,
+      "street": "Northeast Fremont Street"
+    },
+    "osm-node-10824669974": {
+      "point": [
+        45.548301,
+        -122.619995
+      ],
+      "metres": 16,
+      "street": "Northeast Fremont Street"
+    },
+    "osm-node-10840039972": {
+      "point": [
+        45.548288,
+        -122.615953
+      ],
+      "metres": 20,
+      "street": "Northeast Fremont Street"
+    },
+    "osm-node-11682842119": {
+      "point": [
+        45.548301,
+        -122.620609
+      ],
+      "metres": 16,
+      "street": "Northeast Fremont Street"
+    },
+    "osm-node-14412996403": {
+      "point": [
+        45.548296,
+        -122.61874
+      ],
+      "metres": 15,
+      "street": "Northeast Fremont Street"
+    },
+    "osm-node-10824669976": {
+      "point": [
+        45.548301,
+        -122.620135
+      ],
+      "metres": 16,
+      "street": "Northeast Fremont Street"
+    },
+    "osm-node-3527079860": {
+      "point": [
+        45.471648,
+        -122.61
+      ],
+      "metres": 25,
+      "street": "Southeast 52nd Avenue"
+    },
+    "osm-node-6340065701": {
+      "point": [
+        45.473079,
+        -122.579072
+      ],
+      "metres": 21,
+      "street": "Southeast 82nd Avenue"
+    },
+    "osm-node-5299701226": {
+      "point": [
+        45.472148,
+        -122.609968
+      ],
+      "metres": 12,
+      "street": "Southeast 52nd Avenue"
+    },
+    "osm-node-6334244262": {
+      "point": [
+        45.467061,
+        -122.579052
+      ],
+      "metres": 22,
+      "street": "Southeast 82nd Avenue"
+    },
+    "osm-way-264823630": {
+      "point": [
+        45.504125,
+        -122.514975
+      ],
+      "metres": 76,
+      "street": "Southeast Division Street"
+    },
+    "osm-node-4878638133": {
+      "point": [
+        45.519154,
+        -122.498273
+      ],
+      "metres": 87,
+      "street": "Southeast Stark Street"
+    },
+    "osm-way-370996987": {
+      "point": [
+        45.50459,
+        -122.483829
+      ],
+      "metres": 70,
+      "street": "Southeast Division Street"
+    },
+    "osm-node-6321683560": {
+      "point": [
+        45.488866,
+        -122.594886
+      ],
+      "metres": 19,
+      "street": "Southeast Foster Road"
+    },
+    "osm-node-6321593747": {
+      "point": [
+        45.488385,
+        -122.593731
+      ],
+      "metres": 19,
+      "street": "Southeast Foster Road"
+    },
+    "osm-way-369152116": {
+      "point": [
+        45.497102,
+        -122.578728
+      ],
+      "metres": 25,
+      "street": "Southeast 82nd Avenue"
+    },
+    "osm-node-12729155956": {
+      "point": [
+        45.488759,
+        -122.594625
+      ],
+      "metres": 19,
+      "street": "Southeast Foster Road"
+    },
+    "osm-way-189610287": {
+      "point": [
+        45.494294,
+        -122.606123
+      ],
+      "metres": 25,
+      "street": "Southeast Foster Road"
+    },
+    "osm-node-3729031715": {
+      "point": [
+        45.497407,
+        -122.596581
+      ],
+      "metres": 25,
+      "street": "Southeast Powell Boulevard"
+    },
+    "osm-way-1105664118": {
+      "point": [
+        45.484169,
+        -122.578937
+      ],
+      "metres": 103,
+      "street": "Southeast 82nd Avenue"
+    },
+    "osm-way-369072968": {
+      "point": [
+        45.493699,
+        -122.604738
+      ],
+      "metres": 25,
+      "street": "Southeast Foster Road"
+    },
+    "osm-way-543786716": {
+      "point": [
+        45.492466,
+        -122.602467
+      ],
+      "metres": 21,
+      "street": "Southeast Foster Road"
+    },
+    "osm-way-1105664110": {
+      "point": [
+        45.484437,
+        -122.578927
+      ],
+      "metres": 76,
+      "street": "Southeast 82nd Avenue"
+    },
+    "osm-node-6169699364": {
+      "point": [
+        45.497231,
+        -122.60906
+      ],
+      "metres": 42,
+      "street": "Southeast 52nd Avenue"
+    },
+    "osm-way-1105664119": {
+      "point": [
+        45.48443,
+        -122.578927
+      ],
+      "metres": 103,
+      "street": "Southeast 82nd Avenue"
+    },
+    "osm-node-14361117815": {
+      "point": [
+        45.484946,
+        -122.584588
+      ],
+      "metres": 23,
+      "street": "Southeast Foster Road"
+    },
+    "osm-way-369073084": {
+      "point": [
+        45.493906,
+        -122.602786
+      ],
+      "metres": 17,
+      "street": "Southeast Center Street"
+    },
+    "osm-way-1105664120": {
+      "point": [
+        45.484439,
+        -122.578927
+      ],
+      "metres": 66,
+      "street": "Southeast 82nd Avenue"
+    },
+    "osm-node-5061140734": {
+      "point": [
+        45.488543,
+        -122.594101
+      ],
+      "metres": 19,
+      "street": "Southeast Foster Road"
+    },
+    "osm-node-14361117816": {
+      "point": [
+        45.483943,
+        -122.581881
+      ],
+      "metres": 16,
+      "street": "Southeast Foster Road"
+    },
+    "osm-way-369073548": {
+      "point": [
+        45.49409,
+        -122.603937
+      ],
+      "metres": 24,
+      "street": "Southeast Center Street"
+    },
+    "osm-way-368433814": {
+      "point": [
+        45.537773,
+        -122.618179
+      ],
+      "metres": 19,
+      "street": "Northeast Tillamook Street"
+    },
+    "osm-node-1947933646": {
+      "point": [
+        45.535164,
+        -122.636867
+      ],
+      "metres": 16,
+      "street": "Northeast Broadway"
+    },
+    "osm-node-3994443663": {
+      "point": [
+        45.535118,
+        -122.621853
+      ],
+      "metres": 22,
+      "street": "Northeast Broadway"
+    },
+    "osm-node-3994426755": {
+      "point": [
+        45.535306,
+        -122.619933
+      ],
+      "metres": 11,
+      "street": "Northeast 42nd Avenue"
+    },
+    "osm-node-2768351159": {
+      "point": [
+        45.537144,
+        -122.61993
+      ],
+      "metres": 16,
+      "street": "Northeast 42nd Avenue"
+    },
+    "osm-node-2768332141": {
+      "point": [
+        45.536661,
+        -122.620948
+      ],
+      "metres": 17,
+      "street": "Northeast 41st Avenue"
+    },
+    "osm-node-3702352294": {
+      "point": [
+        45.534488,
+        -122.625025
+      ],
+      "metres": 12,
+      "street": "Northeast 37th Avenue"
+    },
+    "osm-node-3994427567": {
+      "point": [
+        45.535251,
+        -122.61994
+      ],
+      "metres": 12,
+      "street": "Northeast 42nd Avenue"
+    },
+    "osm-node-4927359404": {
+      "point": [
+        45.537076,
+        -122.61993
+      ],
+      "metres": 24,
+      "street": "Northeast 42nd Avenue"
+    },
+    "osm-node-2611884029": {
+      "point": [
+        45.53606,
+        -122.622978
+      ],
+      "metres": 32,
+      "street": "Northeast César E. Chávez Boulevard"
+    },
+    "osm-node-3722684470": {
+      "point": [
+        45.537581,
+        -122.616693
+      ],
+      "metres": 16,
+      "street": "Northeast Sandy Boulevard"
+    },
+    "osm-node-4927359406": {
+      "point": [
+        45.537203,
+        -122.61993
+      ],
+      "metres": 24,
+      "street": "Northeast 42nd Avenue"
+    },
+    "osm-node-13324230299": {
+      "point": [
+        45.536942,
+        -122.61993
+      ],
+      "metres": 65,
+      "street": "Northeast 42nd Avenue"
+    },
+    "osm-node-3994427566": {
+      "point": [
+        45.535387,
+        -122.621635
+      ],
+      "metres": 15,
+      "street": "Northeast Sandy Boulevard"
+    },
+    "osm-node-13324230300": {
+      "point": [
+        45.53692,
+        -122.61993
+      ],
+      "metres": 49,
+      "street": "Northeast 42nd Avenue"
+    },
+    "osm-node-3657235168": {
+      "point": [
+        45.536506,
+        -122.618536
+      ],
+      "metres": 9,
+      "street": "Northeast Hancock Street"
+    },
+    "osm-node-4289258258": {
+      "point": [
+        45.535777,
+        -122.620698
+      ],
+      "metres": 15,
+      "street": "Northeast Sandy Boulevard"
+    },
+    "osm-node-13900388401": {
+      "point": [
+        45.476521,
+        -122.55319
+      ],
+      "metres": 20,
+      "street": "Southeast Henry Street"
+    },
+    "osm-node-12919659781": {
+      "point": [
+        45.487729,
+        -122.578813
+      ],
+      "metres": 14,
+      "street": "Southeast 82nd Avenue"
+    },
+    "osm-way-369761773": {
+      "point": [
+        45.489344,
+        -122.578823
+      ],
+      "metres": 42,
+      "street": "Southeast 82nd Avenue"
+    },
+    "osm-way-369733952": {
+      "point": [
+        45.476754,
+        -122.557218
+      ],
+      "metres": 39,
+      "street": "Southeast Foster Road"
+    },
+    "osm-node-6358993968": {
+      "point": [
+        45.496412,
+        -122.54988
+      ],
+      "metres": 46,
+      "street": "Southeast Powell Boulevard"
+    },
+    "osm-node-12290633207": {
+      "point": [
+        45.479917,
+        -122.568999
+      ],
+      "metres": 17,
+      "street": "Southeast Foster Road"
+    },
+    "osm-node-6323502907": {
+      "point": [
+        45.481063,
+        -122.572761
+      ],
+      "metres": 21,
+      "street": "Southeast Foster Road"
+    },
+    "osm-way-93791753": {
+      "point": [
+        45.484455,
+        -122.578926
+      ],
+      "metres": 67,
+      "street": "Southeast 82nd Avenue"
+    },
+    "osm-way-95182973": {
+      "point": [
+        45.466216,
+        -122.579051
+      ],
+      "metres": 88,
+      "street": "Southeast 82nd Avenue"
+    },
+    "osm-way-114884277": {
+      "point": [
+        45.485412,
+        -122.578907
+      ],
+      "metres": 53,
+      "street": "Southeast 82nd Avenue"
+    },
+    "osm-node-13323362015": {
+      "point": [
+        45.480188,
+        -122.568633
+      ],
+      "metres": 16,
+      "street": "Southeast 92nd Avenue"
+    },
+    "osm-node-8723162936": {
+      "point": [
+        45.478961,
+        -122.568632
+      ],
+      "metres": 15,
+      "street": "Southeast 92nd Avenue"
+    },
+    "osm-way-93665850": {
+      "point": [
+        45.489789,
+        -122.557738
+      ],
+      "metres": 36,
+      "street": "Southeast Holgate Boulevard"
+    },
+    "osm-node-6323407889": {
+      "point": [
+        45.483331,
+        -122.578954
+      ],
+      "metres": 107,
+      "street": "Southeast 82nd Avenue"
+    },
+    "osm-way-368974099": {
+      "point": [
+        45.504249,
+        -122.546946
+      ],
+      "metres": 18,
+      "street": "Southeast Division Street"
+    },
+    "osm-node-13477856001": {
+      "point": [
+        45.515501,
+        -122.537739
+      ],
+      "metres": 24,
+      "street": "Southeast 122nd Avenue"
+    },
+    "osm-node-6345516967": {
+      "point": [
+        45.48076,
+        -122.579064
+      ],
+      "metres": 25,
+      "street": "Southeast 82nd Avenue"
+    },
+    "osm-way-541786614": {
+      "point": [
+        45.483058,
+        -122.589743
+      ],
+      "metres": 16,
+      "street": "Southeast Harold Street"
+    },
+    "osm-node-14361117807": {
+      "point": [
+        45.489066,
+        -122.595366
+      ],
+      "metres": 17,
+      "street": "Southeast Foster Road"
+    },
+    "osm-node-6319237188": {
+      "point": [
+        45.489733,
+        -122.596967
+      ],
+      "metres": 19,
+      "street": "Southeast Foster Road"
+    },
+    "osm-node-14361117821": {
+      "point": [
+        45.485119,
+        -122.585102
+      ],
+      "metres": 19,
+      "street": "Southeast Foster Road"
+    },
+    "osm-way-1563694491": {
+      "point": [
+        45.482979,
+        -122.579367
+      ],
+      "metres": 38,
+      "street": "Southeast Foster Road"
+    },
+    "osm-way-115702138": {
+      "point": [
+        45.483027,
+        -122.579491
+      ],
+      "metres": 15,
+      "street": "Southeast Foster Road"
+    },
+    "osm-node-6334285232": {
+      "point": [
+        45.483096,
+        -122.579669
+      ],
+      "metres": 23,
+      "street": "Southeast Foster Road"
+    },
+    "osm-node-6340373418": {
+      "point": [
+        45.477243,
+        -122.579058
+      ],
+      "metres": 26,
+      "street": "Southeast 82nd Avenue"
+    },
+    "osm-way-369771019": {
+      "point": [
+        45.488686,
+        -122.594448
+      ],
+      "metres": 24,
+      "street": "Southeast Foster Road"
+    },
+    "osm-node-14361117804": {
+      "point": [
+        45.489552,
+        -122.59653
+      ],
+      "metres": 18,
+      "street": "Southeast Foster Road"
+    },
+    "osm-node-14256519240": {
+      "point": [
+        45.490046,
+        -122.59772
+      ],
+      "metres": 18,
+      "street": "Southeast Foster Road"
+    },
+    "osm-node-12459201332": {
+      "point": [
+        45.488943,
+        -122.59507
+      ],
+      "metres": 18,
+      "street": "Southeast Foster Road"
+    },
+    "osm-node-5061073388": {
+      "point": [
+        45.486587,
+        -122.589361
+      ],
+      "metres": 23,
+      "street": "Southeast Foster Road"
+    },
+    "osm-node-14361117803": {
+      "point": [
+        45.4896,
+        -122.596645
+      ],
+      "metres": 19,
+      "street": "Southeast Foster Road"
+    },
+    "osm-node-13329336001": {
+      "point": [
+        45.489347,
+        -122.596041
+      ],
+      "metres": 45,
+      "street": "Southeast Foster Road"
+    },
+    "osm-node-4795840195": {
+      "point": [
+        45.511843,
+        -122.611586
+      ],
+      "metres": 13,
+      "street": "Southeast 50th Avenue"
+    },
+    "osm-way-369156207": {
+      "point": [
+        45.503168,
+        -122.578636
+      ],
+      "metres": 28,
+      "street": "Southeast 82nd Avenue"
+    },
+    "osm-node-5879869958": {
+      "point": [
+        45.504473,
+        -122.574488
+      ],
+      "metres": 9,
+      "street": "Southeast Division Street"
+    },
+    "osm-way-369170799": {
+      "point": [
+        45.50404,
+        -122.536228
+      ],
+      "metres": 37,
+      "street": "Southeast Division Street"
+    },
+    "osm-node-3729709194": {
+      "point": [
+        45.497528,
+        -122.568697
+      ],
+      "metres": 36,
+      "street": "Southeast Powell Boulevard"
+    },
+    "osm-way-101927683": {
+      "point": [
+        45.504052,
+        -122.537312
+      ],
+      "metres": 20,
+      "street": "Southeast Division Street"
+    },
+    "osm-way-1550056695": {
+      "point": [
+        45.504055,
+        -122.522158
+      ],
+      "metres": 27,
+      "street": "Southeast Division Street"
+    },
+    "osm-way-369156590": {
+      "point": [
+        45.504638,
+        -122.577426
+      ],
+      "metres": 30,
+      "street": "Southeast Division Street"
+    },
+    "osm-node-3729750248": {
+      "point": [
+        45.497087,
+        -122.538433
+      ],
+      "metres": 17,
+      "street": "Southeast Powell Boulevard"
+    },
+    "osm-node-5899822006": {
+      "point": [
+        45.504323,
+        -122.559371
+      ],
+      "metres": 39,
+      "street": "Southeast Division Street"
+    },
+    "osm-way-498918639": {
+      "point": [
+        45.503415,
+        -122.537673
+      ],
+      "metres": 77,
+      "street": "Southeast 122nd Avenue"
+    },
+    "osm-node-6359455379": {
+      "point": [
+        45.497941,
+        -122.523219
+      ],
+      "metres": 24,
+      "street": "Southeast Powell Boulevard"
+    },
+    "osm-way-369170813": {
+      "point": [
+        45.504041,
+        -122.535925
+      ],
+      "metres": 23,
+      "street": "Southeast Division Street"
+    },
+    "osm-way-624756791": {
+      "point": [
+        45.504483,
+        -122.570436
+      ],
+      "metres": 33,
+      "street": "Southeast Division Street"
+    },
+    "osm-node-6359467368": {
+      "point": [
+        45.497171,
+        -122.535249
+      ],
+      "metres": 24,
+      "street": "Southeast Powell Boulevard"
+    },
+    "osm-way-369164026": {
+      "point": [
+        45.504195,
+        -122.551042
+      ],
+      "metres": 26,
+      "street": "Southeast Division Street"
+    },
+    "osm-way-439107273": {
+      "point": [
+        45.504608,
+        -122.577032
+      ],
+      "metres": 26,
+      "street": "Southeast Division Street"
+    },
+    "osm-node-5905021443": {
+      "point": [
+        45.504042,
+        -122.535506
+      ],
+      "metres": 24,
+      "street": "Southeast Division Street"
+    },
+    "osm-way-369074767": {
+      "point": [
+        45.501883,
+        -122.578706
+      ],
+      "metres": 33,
+      "street": "Southeast 82nd Avenue"
+    },
+    "osm-node-9168502433": {
+      "point": [
+        45.498963,
+        -122.578798
+      ],
+      "metres": 83,
+      "street": "Southeast 82nd Avenue"
+    },
+    "osm-node-6348334482": {
+      "point": [
+        45.497468,
+        -122.585057
+      ],
+      "metres": 19,
+      "street": "Southeast Powell Boulevard"
+    },
+    "osm-node-513109499": {
+      "point": [
+        45.497492,
+        -122.595262
+      ],
+      "metres": 26,
+      "street": "Southeast Powell Boulevard"
     },
     "osm-node-13244641601": {
       "point": [
@@ -793,6 +1625,582 @@
       ],
       "metres": 19,
       "street": "Northeast Sandy Boulevard"
+    },
+    "osm-node-6050436085": {
+      "point": [
+        45.548301,
+        -122.620234
+      ],
+      "metres": 16,
+      "street": "Northeast Fremont Street"
+    },
+    "osm-node-3720649523": {
+      "point": [
+        45.548301,
+        -122.620179
+      ],
+      "metres": 31,
+      "street": "Northeast Fremont Street"
+    },
+    "osm-node-3994290776": {
+      "point": [
+        45.548293,
+        -122.617175
+      ],
+      "metres": 13,
+      "street": "Northeast Fremont Street"
+    },
+    "osm-way-370100865": {
+      "point": [
+        45.468434,
+        -122.579052
+      ],
+      "metres": 31,
+      "street": "Southeast 82nd Avenue"
+    },
+    "osm-node-6173630871": {
+      "point": [
+        45.504099,
+        -122.496666
+      ],
+      "metres": 25,
+      "street": "Southeast 162nd Avenue"
+    },
+    "osm-way-588804242": {
+      "point": [
+        45.492988,
+        -122.487982
+      ],
+      "metres": 71,
+      "street": "Southeast Powell Boulevard"
+    },
+    "osm-node-3746622127": {
+      "point": [
+        45.494286,
+        -122.494283
+      ],
+      "metres": 22,
+      "street": "Southeast Powell Boulevard"
+    },
+    "osm-way-368878152": {
+      "point": [
+        45.504589,
+        -122.497765
+      ],
+      "metres": 21,
+      "street": "Southeast Division Street"
+    },
+    "osm-way-542630094": {
+      "point": [
+        45.494994,
+        -122.607662
+      ],
+      "metres": 37,
+      "street": "Southeast Foster Road"
+    },
+    "osm-way-115702143": {
+      "point": [
+        45.484289,
+        -122.578933
+      ],
+      "metres": 96,
+      "street": "Southeast 82nd Avenue"
+    },
+    "osm-node-6152827511": {
+      "point": [
+        45.496979,
+        -122.609059
+      ],
+      "metres": 32,
+      "street": "Southeast 52nd Avenue"
+    },
+    "osm-way-188985168": {
+      "point": [
+        45.492028,
+        -122.601677
+      ],
+      "metres": 38,
+      "street": "Southeast Foster Road"
+    },
+    "osm-way-286682795": {
+      "point": [
+        45.490502,
+        -122.598808
+      ],
+      "metres": 29,
+      "street": "Southeast Foster Road"
+    },
+    "osm-way-543389546": {
+      "point": [
+        45.494128,
+        -122.605735
+      ],
+      "metres": 25,
+      "street": "Southeast Foster Road"
+    },
+    "osm-way-188981874": {
+      "point": [
+        45.490434,
+        -122.597408
+      ],
+      "metres": 27,
+      "street": "Southeast 64th Avenue"
+    },
+    "osm-way-210897937": {
+      "point": [
+        45.497448,
+        -122.609466
+      ],
+      "metres": 19,
+      "street": "Southeast Powell Boulevard"
+    },
+    "osm-node-6235132746": {
+      "point": [
+        45.519148,
+        -122.510149
+      ],
+      "metres": 87,
+      "street": "Southeast Stark Street"
+    },
+    "osm-way-255497742": {
+      "point": [
+        45.535167,
+        -122.62561
+      ],
+      "metres": 22,
+      "street": "Northeast Broadway"
+    },
+    "osm-node-1950017387": {
+      "point": [
+        45.535165,
+        -122.637255
+      ],
+      "metres": 14,
+      "street": "Northeast Broadway"
+    },
+    "osm-way-346630715": {
+      "point": [
+        45.535153,
+        -122.629928
+      ],
+      "metres": 24,
+      "street": "Northeast Broadway"
+    },
+    "osm-node-3722684454": {
+      "point": [
+        45.537772,
+        -122.618544
+      ],
+      "metres": 14,
+      "street": "Northeast Tillamook Street"
+    },
+    "osm-way-255497868": {
+      "point": [
+        45.535156,
+        -122.627812
+      ],
+      "metres": 24,
+      "street": "Northeast Broadway"
+    },
+    "osm-node-4927359407": {
+      "point": [
+        45.537204,
+        -122.61993
+      ],
+      "metres": 33,
+      "street": "Northeast 42nd Avenue"
+    },
+    "osm-way-502174654": {
+      "point": [
+        45.536512,
+        -122.622207
+      ],
+      "metres": 25,
+      "street": "Northeast Hancock Street"
+    },
+    "osm-node-6097103985": {
+      "point": [
+        45.536513,
+        -122.617558
+      ],
+      "metres": 18,
+      "street": "Northeast Hancock Street"
+    },
+    "osm-node-6548515991": {
+      "point": [
+        45.537521,
+        -122.616831
+      ],
+      "metres": 22,
+      "street": "Northeast Sandy Boulevard"
+    },
+    "osm-node-4927359405": {
+      "point": [
+        45.537138,
+        -122.61993
+      ],
+      "metres": 25,
+      "street": "Northeast 42nd Avenue"
+    },
+    "osm-node-2611884289": {
+      "point": [
+        45.535682,
+        -122.622974
+      ],
+      "metres": 29,
+      "street": "Northeast César E. Chávez Boulevard"
+    },
+    "osm-node-3980755244": {
+      "point": [
+        45.535355,
+        -122.621713
+      ],
+      "metres": 15,
+      "street": "Northeast Sandy Boulevard"
+    },
+    "osm-way-368433826": {
+      "point": [
+        45.537651,
+        -122.616536
+      ],
+      "metres": 23,
+      "street": "Northeast Sandy Boulevard"
+    },
+    "osm-node-3722684460": {
+      "point": [
+        45.537489,
+        -122.616898
+      ],
+      "metres": 16,
+      "street": "Northeast Sandy Boulevard"
+    },
+    "osm-node-3978786821": {
+      "point": [
+        45.5359,
+        -122.620403
+      ],
+      "metres": 17,
+      "street": "Northeast Sandy Boulevard"
+    },
+    "osm-node-3994427563": {
+      "point": [
+        45.536313,
+        -122.619931
+      ],
+      "metres": 15,
+      "street": "Northeast 42nd Avenue"
+    },
+    "osm-way-541468167": {
+      "point": [
+        45.479229,
+        -122.570249
+      ],
+      "metres": 13,
+      "street": "Southeast Woodstock Boulevard"
+    },
+    "osm-node-6334238557": {
+      "point": [
+        45.482291,
+        -122.577582
+      ],
+      "metres": 13,
+      "street": "Southeast Foster Road"
+    },
+    "osm-way-115841558": {
+      "point": [
+        45.479288,
+        -122.572764
+      ],
+      "metres": 14,
+      "street": "Southeast Woodstock Boulevard"
+    },
+    "osm-way-115702134": {
+      "point": [
+        45.483548,
+        -122.577498
+      ],
+      "metres": 31,
+      "street": "Southeast Insley Street"
+    },
+    "osm-node-6323610356": {
+      "point": [
+        45.479695,
+        -122.568225
+      ],
+      "metres": 17,
+      "street": "Southeast Foster Road"
+    },
+    "osm-way-369158685": {
+      "point": [
+        45.490277,
+        -122.568584
+      ],
+      "metres": 31,
+      "street": "Southeast 92nd Avenue"
+    },
+    "osm-node-6235133577": {
+      "point": [
+        45.479232,
+        -122.570339
+      ],
+      "metres": 12,
+      "street": "Southeast Woodstock Boulevard"
+    },
+    "osm-way-115842685": {
+      "point": [
+        45.480995,
+        -122.578933
+      ],
+      "metres": 16,
+      "street": "Southeast 82nd Avenue"
+    },
+    "osm-node-6323554670": {
+      "point": [
+        45.480693,
+        -122.571511
+      ],
+      "metres": 22,
+      "street": "Southeast Foster Road"
+    },
+    "osm-node-6358980767": {
+      "point": [
+        45.49642,
+        -122.54978
+      ],
+      "metres": 65,
+      "street": "Southeast Powell Boulevard"
+    },
+    "osm-way-369764762": {
+      "point": [
+        45.482013,
+        -122.576516
+      ],
+      "metres": 30,
+      "street": "Southeast Foster Road"
+    },
+    "osm-node-6311239956": {
+      "point": [
+        45.519006,
+        -122.541588
+      ],
+      "metres": 18,
+      "street": "Southeast Stark Street"
+    },
+    "osm-way-369778552": {
+      "point": [
+        45.479559,
+        -122.588841
+      ],
+      "metres": 49,
+      "street": "Southeast Woodstock Boulevard"
+    },
+    "osm-node-6319605314": {
+      "point": [
+        45.487059,
+        -122.590542
+      ],
+      "metres": 22,
+      "street": "Southeast Foster Road"
+    },
+    "osm-node-5061105911": {
+      "point": [
+        45.490016,
+        -122.597648
+      ],
+      "metres": 17,
+      "street": "Southeast Foster Road"
+    },
+    "osm-way-1563694489": {
+      "point": [
+        45.483003,
+        -122.579428
+      ],
+      "metres": 30,
+      "street": "Southeast Foster Road"
+    },
+    "osm-node-6334360406": {
+      "point": [
+        45.483056,
+        -122.57999
+      ],
+      "metres": 12,
+      "street": "Southeast Harold Street"
+    },
+    "osm-way-369770055": {
+      "point": [
+        45.484578,
+        -122.583508
+      ],
+      "metres": 41,
+      "street": "Southeast Foster Road"
+    },
+    "osm-way-321183484": {
+      "point": [
+        45.508047,
+        -122.607264
+      ],
+      "metres": 19,
+      "street": "Southeast Lincoln Street"
+    },
+    "osm-way-223884722": {
+      "point": [
+        45.512018,
+        -122.610564
+      ],
+      "metres": 27,
+      "street": "Southeast Hawthorne Boulevard"
+    },
+    "osm-node-6333889794": {
+      "point": [
+        45.476725,
+        -122.530559
+      ],
+      "metres": 22,
+      "street": "Southeast Foster Road"
+    },
+    "osm-way-369708089": {
+      "point": [
+        45.476549,
+        -122.536639
+      ],
+      "metres": 30,
+      "street": "Southeast Foster Road"
+    },
+    "osm-node-3734770175": {
+      "point": [
+        45.476594,
+        -122.535163
+      ],
+      "metres": 23,
+      "street": "Southeast Foster Road"
+    },
+    "osm-node-4240180996": {
+      "point": [
+        45.49746,
+        -122.578417
+      ],
+      "metres": 41,
+      "street": "Southeast Powell Boulevard"
+    },
+    "osm-node-6359240036": {
+      "point": [
+        45.497209,
+        -122.534376
+      ],
+      "metres": 26,
+      "street": "Southeast Powell Boulevard"
+    },
+    "osm-node-5879790224": {
+      "point": [
+        45.504561,
+        -122.575271
+      ],
+      "metres": 13,
+      "street": "Southeast Division Street"
+    },
+    "osm-node-6350678524": {
+      "point": [
+        45.497458,
+        -122.577761
+      ],
+      "metres": 41,
+      "street": "Southeast Powell Boulevard"
+    },
+    "osm-node-3729709195": {
+      "point": [
+        45.497528,
+        -122.568697
+      ],
+      "metres": 31,
+      "street": "Southeast Powell Boulevard"
+    },
+    "osm-node-5899692000": {
+      "point": [
+        45.504417,
+        -122.567371
+      ],
+      "metres": 14,
+      "street": "Southeast Division Street"
+    },
+    "osm-node-6359449373": {
+      "point": [
+        45.498189,
+        -122.521581
+      ],
+      "metres": 19,
+      "street": "Southeast Powell Boulevard"
+    },
+    "osm-way-498918638": {
+      "point": [
+        45.503682,
+        -122.537675
+      ],
+      "metres": 63,
+      "street": "Southeast 122nd Avenue"
+    },
+    "osm-way-475430419": {
+      "point": [
+        45.502594,
+        -122.537668
+      ],
+      "metres": 45,
+      "street": "Southeast 122nd Avenue"
+    },
+    "osm-way-369170806": {
+      "point": [
+        45.497155,
+        -122.536229
+      ],
+      "metres": 17,
+      "street": "Southeast Powell Boulevard"
+    },
+    "osm-node-3729839843": {
+      "point": [
+        45.497062,
+        -122.53669
+      ],
+      "metres": 11,
+      "street": "Southeast Powell Boulevard"
+    },
+    "osm-way-369156568": {
+      "point": [
+        45.504732,
+        -122.578279
+      ],
+      "metres": 44,
+      "street": "Southeast Division Street"
+    },
+    "osm-node-4188234490": {
+      "point": [
+        45.476146,
+        -122.548462
+      ],
+      "metres": 40,
+      "street": "Southeast Foster Road"
+    },
+    "osm-way-677751323": {
+      "point": [
+        45.500344,
+        -122.578713
+      ],
+      "metres": 32,
+      "street": "Southeast 82nd Avenue"
+    },
+    "osm-node-9168502435": {
+      "point": [
+        45.498961,
+        -122.578798
+      ],
+      "metres": 66,
+      "street": "Southeast 82nd Avenue"
+    },
+    "osm-way-369010624": {
+      "point": [
+        45.505365,
+        -122.599201
+      ],
+      "metres": 30,
+      "street": "Southeast Division Street"
     }
   }
 }

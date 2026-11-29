@@ -1,4 +1,4 @@
-# Window Walk to-do list
+# Browse Local to-do list
 
 The single list of open work for the project. Updated November 26, 2026.
 
@@ -20,16 +20,16 @@ Product and policy questions to settle. Most end in a [decision record](docs/dec
   - **NE Halsey St, Gateway** (about 102nd to 122nd): 6 / 10. Gateway Area Business Association is active, and it's the closest to Parkrose.
   - Parkrose's own stretch of NE Sandy has only 3, too few for a pilot on its own.
 
-  Next: walk each shortlisted neighborhood's main streets (O-07), talk to owners (O-05), and gauge each business association's interest (O-03).
+  Next: visit each shortlisted neighborhood's main streets (O-07), talk to owners (O-05), and gauge each business association's interest (O-03).
 - [ ] **C-07** Decide whether growth beyond Portland happens in one shared service, separate instances, or both [P3]. *Working assumption:* one shared Oregon service, with the software self-hostable for anyone who prefers their own. This decides who governs regions outside Portland, how costs are shared, and whether a statewide home organization is needed.
-- [ ] **C-10** Decide who appoints the first admins, and the balance between shop owners, business groups and residents [P0]. Terms, inactivity and removal are set by default in [decision 0004](docs/decisions/0004-administration-defaults.md). Depends on O-03, because the home organization's governance will shape this. With competitor blocking replaced by a heads-up (decision 0007), shop-owner admins can handle most work in their neighborhood; a couple of unaffiliated admins per region are still needed for items about admins' own shops and for second approvals.
-- [ ] **C-19** Confirm the section names and their source [P1]. Shoppers see this level as "sections." [Decision 0009](docs/decisions/0009-areas-from-district-coalitions.md) uses Portland's seven district coalitions as areas, under plain names (East Portland, Central Northeast, Southeast, Northeast, North, Northwest & Downtown, Southwest). Check:
+- [ ] **C-10** Decide who appoints the first admins, and the balance between shop owners, business groups and residents [P0]. Terms, inactivity and removal are set by default in [decision 0004](docs/decisions/0004-administration-defaults.md). Depends on O-03, because the home organization's governance will shape this. With competitor blocking replaced by a heads-up (decision 0007), shop-owner admins can handle most work in their neighborhood; a couple of unaffiliated admins per region are still needed for items about admins' own shops and for second approvals. Governance actions (adding, changing or removing admins; region settings) currently follow a provisional rule in [decision 0011](docs/decisions/0011-home-areas-and-countered-actions.md): 7-day wait, all admins told, an objection goes to the home organization. The admin prototype implements it.
+- [ ] **C-19** Confirm the district names and their source [P1]. Shoppers see this level as "districts" ([decision 0019](docs/decisions/0019-districts.md)). Names can be confirmed or renamed on the admin page (Content › Districts & neighborhoods). [Decision 0009](docs/decisions/0009-areas-from-district-coalitions.md) uses Portland's seven district coalitions as areas, under plain names (East Portland, Central Northeast, Southeast, Northeast, North, Northwest & Downtown, Southwest). Check:
   - whether residents and the coalitions recognize these names; "Northwest & Downtown" is a guess
-  - the coalitions' current status, since city funding for them has been changing; if they're restructured, keep the boundaries as Window Walk's own
+  - the coalitions' current status, since city funding for them has been changing; if they're restructured, keep the boundaries as Browse Local's own
   - whether a sextant filter (NE, SE and so on) is worth building, for neighborhoods like Montavilla that straddle Burnside
-- [ ] **C-18** Decide whether unclaimed pages may fill the wildcard slot during the pilot [P1]. With [decision 0002](docs/decisions/0002-independence-stub-pages-and-claims.md) applied strictly, region pages with few claimed shops have nearly empty featured slots. The prototype controls let you compare both.
+- [ ] **C-18** Decide whether unclaimed pages may fill the wildcard slot during the pilot [P1]. The admin prototype can now set this per region (neighborhood, section or Portland) as a governance change. With [decision 0002](docs/decisions/0002-independence-stub-pages-and-claims.md) applied strictly, region pages with few claimed shops have nearly empty featured slots. The prototype controls let you compare both.
 - [ ] **C-16** Review the default values after three months of pilot data [P1]:
-  - the five-location independence limit and the Oregon/SW Washington rule ([0002](docs/decisions/0002-independence-stub-pages-and-claims.md))
+  - the five-location independence limit ([0002](docs/decisions/0002-independence-stub-pages-and-claims.md); the Oregon/SW Washington ownership rule was dropped in [0021](docs/decisions/0021-no-regional-ownership-rule.md))
   - the five-shop region minimum ([0003](docs/decisions/0003-region-defaults.md))
   - the share of admin actions flagged by the same-category heads-up, and whether patterns appear ([0007](docs/decisions/0007-competitor-heads-up-not-block.md))
   - favorites thresholds and cooldowns ([0005](docs/decisions/0005-featuring-and-freshness-parameters.md))
@@ -50,7 +50,7 @@ Partners, people, legal and outreach.
 
 - [ ] **O-05** Talk to five to ten shop owners in the leading neighborhood about the storefront builder [P0]
 - [ ] **O-06** Recruit the first admins and stewards, and record their affiliations (depends on C-10) [P0]
-- [ ] **O-07** Walk the shortlisted neighborhoods' main streets to confirm shops, catch closures and unmapped shops, and gauge interest; then plan the first storefront day and recruit volunteers [P0]
+- [ ] **O-07** Visit the shortlisted neighborhoods' main streets to confirm shops, catch closures and unmapped shops, and gauge interest; then plan the first storefront day and recruit volunteers [P0]
 - [ ] **O-08** Choose who holds the outside copy of the admin action log. Likely the home organization, so this depends on O-03 [P1]
 - [ ] **O-12** Ask business associations and Prosper Portland whether they will vouch for shop owners, using the vouch method in [decision 0002](docs/decisions/0002-independence-stub-pages-and-claims.md) [P1]
 
@@ -58,7 +58,7 @@ Partners, people, legal and outreach.
 
 **Legal and naming**
 
-- [ ] **O-09** Check domains, USPTO trademarks and the Oregon business registry for Window Walk [P0]
+- [ ] **O-09** Check domains, USPTO trademarks and the Oregon business registry for Browse Local (renamed from Window Walk, [decision 0015](docs/decisions/0015-rename-browse-local.md)). A first web search found no service by that name [P0]
 - [ ] **O-10** Get a quick open-data licensing opinion: ODbL obligations, PortlandMaps boundary data terms, and any data-sharing agreements [P1]
 
 ## Technical
@@ -111,6 +111,17 @@ Proofs of concept, stack choices and build setup. PoCs go in [poc/](poc/).
 **Completed**
 
 - [x] Replace per-shop follow with "Stay in touch" links to the shop's own channels; keep region digests (2026-11-27)
+- [x] Independence no longer depends on where owners live (not a chain or franchise, independently owned, five or fewer locations): [decision 0021](docs/decisions/0021-no-regional-ownership-rule.md). Seed files now carry full addresses (street, city, region, postcode) (2026-11-28)
+- [x] Seed a community with an LLM of the admins' choosing: a generated prompt, the `browse-local-seed/1` format, and a screened import where shops arrive unconfirmed: [decision 0020](docs/decisions/0020-llm-assisted-seeding.md) (2026-11-28)
+- [ ] Consider other LLM-suited admin tasks in the same pattern: eligibility triage, category suggestions, closure checks, intro drafts [P2]
+- [x] "Districts" for the layer between city and neighborhood, set up districts first, then their neighborhoods: [decision 0019](docs/decisions/0019-districts.md) (2026-11-28)
+- [x] Each community maintains its own neighborhood list (newline-separated, optional sections); boundaries are optional: [decision 0018](docs/decisions/0018-communities-maintain-neighborhoods.md) (2026-11-28)
+- [x] Nonprofits that provide goods are listed; Browse Local serves shoppers and the community as well as businesses: [decision 0017](docs/decisions/0017-nonprofits-and-community-benefit.md). Categories renamed "Clothing & accessories" and "Health & beauty" (beauty moved from clothing) (2026-11-28)
+- [x] Project-based businesses (kitchen remodeling, cabinetry, countertops, custom blinds, HVAC, flooring installation) aren't listed: [decision 0016](docs/decisions/0016-project-based-businesses-out.md) (2026-11-28)
+- [x] Renamed to Browse Local, with interface wording that doesn't assume walking: [decision 0015](docs/decisions/0015-rename-browse-local.md) (2026-11-28)
+- [x] Nothing blocked for who an admin is; only the most damaging actions are flagged (drastic action on a nearby rival, ruling on own shop, merges involving either), with a Flagged view and a targeted "your queue": [decision 0014](docs/decisions/0014-own-shop-flagged-not-blocked.md) (2026-11-28)
+- [x] Adding shops after launch: owners add their own (live once verified), shoppers suggest (a steward confirms with a second source), admins add directly: [decision 0013](docs/decisions/0013-adding-shops-after-launch.md) (2026-11-27)
+- [ ] Consider regular OpenStreetMap re-imports to surface new candidates and possible closures in the admin queue [P2]
 - [x] Owners set their own shop status (closed for a while, closing for good, moved), undoable at any time: [decision 0012](docs/decisions/0012-owners-set-shop-status.md) (2026-11-27)
 - [x] Home areas instead of region limits, and drastic actions that wait for an owner or community counter instead of a second admin: [decision 0011](docs/decisions/0011-home-areas-and-countered-actions.md) (2026-11-27)
 - [x] Admin regions can be Portland, a section or a neighborhood: [decision 0010](docs/decisions/0010-admin-regions.md) (2026-11-27)

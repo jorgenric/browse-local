@@ -6,13 +6,18 @@ import { hoods, areas, url, type Hood, type Shop, type Corridor } from '../lib/d
 // frame: several neighborhoods to fit and highlight together (a featured street running through them).
 interface Props { focus?: Hood; frame?: Hood[]; shops: Shop[]; corridors?: Corridor[]; showAll?: boolean; label: string }
 const { focus, frame, shops, corridors = [], showAll = false, label } = Astro.props;
-const focusSet: Hood[] = frame?.length ? frame : focus ? [focus] : [];
+const focusSet: Hood[] = (frame?.length ? frame : focus ? [focus] : []).filter((h) => h.geometry);
+// Boundaries are optional (decision 0018): neighborhoods without one aren't drawn, and with none at all there's no map.
+const mapped = hoods.filter((h) => h.geometry);
+// Asked to focus on neighborhoods that have no boundary: show the wider map with their shops, and say so.
+const unmapped = (frame?.length ? frame : focus ? [focus] : []).filter((h) => !h.geometry);
 
 const polysOf = (g: any): number[][][] => (g.type === 'Polygon' ? [g.coordinates[0]] : g.coordinates.map((p: any) => p[0]));
-const shown = showAll || !focusSet.length ? hoods : [...hoods.filter((h) => !focusSet.includes(h)), ...focusSet];
-const frameHoods = showAll || !focusSet.length ? hoods : focusSet;
+const shown = showAll || !focusSet.length ? mapped : [...mapped.filter((h) => !focusSet.includes(h)), ...focusSet];
+const frameHoods = showAll || !focusSet.length ? mapped : focusSet;
 
 const pts = frameHoods.flatMap((h) => polysOf(h.geometry).flat());
+const noMap = pts.length === 0;
 const minX = Math.min(...pts.map((p) => p[0])), maxX = Math.max(...pts.map((p) => p[0]));
 const minY = Math.min(...pts.map((p) => p[1])), maxY = Math.max(...pts.map((p) => p[1]));
 const k = Math.cos((45.53 * Math.PI) / 180);
@@ -28,6 +33,7 @@ const AREA_TINTS = ['#c98b4a', '#5f8fb0', '#8a6fb0', '#5f9b6a', '#b0605f', '#9b8
 const tintOf = (h: Hood) => AREA_TINTS[Math.max(0, areas.findIndex((a) => a.slug === h.areaSlug)) % AREA_TINTS.length];
 const corridorIds = new Set(corridors.flatMap((c) => c.shops.map((s) => s.id)));
 ---
+{noMap ? <p class="muted no-map">No neighborhood boundaries are on file here, so there's no map yet. Shops are placed by their neighborhood instead.</p> : (
 <figure class="minimap">
   <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
     {shown.map((h) => {
@@ -39,20 +45,22 @@ const corridorIds = new Set(corridors.flatMap((c) => c.shops.map((s) => s.id)));
     {shops.map((s) => (
       <circle cx={X(s.lon)} cy={Y(s.lat)} r={corridorIds.has(s.id) ? 4.5 : 3} class:list={['dot', { corridor: corridorIds.has(s.id), lit: s.claimed }]} />
     ))}
-    {showAll && hoods.map((h) => {
+    {showAll && mapped.map((h) => {
       const [cx, cy] = centroid(h.geometry);
       return <text x={X(cx)} y={Y(cy)} text-anchor="middle" class="hood-label">{h.name}</text>;
     })}
   </svg>
   <ul class="legend" aria-label="Map key">
     {showAll && areas.map((a, i) => <li><i class="k-area-tint" style={`--tint:${AREA_TINTS[i % AREA_TINTS.length]}`}></i><a href={url.area(a.slug)}>{a.name}</a></li>)}
-    {(focus || frame?.length) && <li><i class="k-area"></i>{focusSet.length > 1 ? 'Neighborhoods it runs through' : focus?.name}</li>}
+    {focusSet.length > 0 && <li><i class="k-area"></i>{focusSet.length > 1 ? 'Neighborhoods it runs through' : focus?.name}</li>}
     <li><i class="k-dot"></i>Shop</li>
     {corridors.length > 0 && <li><i class="k-dot k-corridor"></i>On a featured street</li>}
     {shops.some((s) => s.claimed) && <li><i class="k-dot k-lit"></i>Owner page</li>}
   </ul>
+  {unmapped.length > 0 && <p class="muted no-boundary">{unmapped.map((h) => h.name).join(', ')} {unmapped.length === 1 ? 'has' : 'have'} no boundary on file, so the map shows {unmapped.length === 1 ? 'its' : 'their'} shops across the area.</p>}
   <figcaption class="muted">{label}. Boundaries: City of Portland (PortlandMaps open data). Shop locations: © OpenStreetMap contributors.</figcaption>
 </figure>
+)}
 
 <style>
   .minimap { margin: 0; }
@@ -69,6 +77,7 @@ const corridorIds = new Set(corridors.flatMap((c) => c.shops.map((s) => s.id)));
   .dot.lit { fill: #e9b949; stroke: var(--ink); }
   .hood-label { font-size: 11px; fill: var(--ink-2); pointer-events: none; font-family: var(--sans); }
   figcaption { font-size: .75rem; margin-top: .3rem; }
+  .no-boundary, .no-map { font-size: .82rem; margin: .4rem 0 0; }
   .legend { list-style: none; margin: .4rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: .3rem 1rem; font-size: .78rem; color: var(--ink-2); }
   .legend li { display: inline-flex; align-items: center; gap: .35rem; }
   .legend i { display: inline-block; }

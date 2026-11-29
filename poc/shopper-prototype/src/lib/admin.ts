@@ -1,11 +1,12 @@
 // Admin and accountability prototype (decision 0004, concept: Administration and accountability).
 // Everything lives in this browser's localStorage. People are fictional; shops are real.
 //
-// Every admin action goes through act(), which checks the action's role permission and that the admin
-// isn't affiliated with the shop itself; if not, the item is routed to another admin. Otherwise the action
+// Every admin action goes through act(), which checks the action's role permission; if the role can't take
+// it, the item is routed to another admin. Acting on your own shop isn't blocked (decision 0014): it's flagged. Otherwise the action
 // applies, except drastic actions, which are scheduled: they take effect after WAIT_DAYS unless the owner
-// (or, for a closure, any shopper) counters (decision 0011). Soft flags, not blocks, mark acting on a nearby
-// same-category shop (decision 0007) or outside your home area (decision 0011). Every outcome is written to
+// (or, for a closure, any shopper) counters (decision 0011). Nothing is blocked for who an admin is; only the
+// most potentially damaging actions are flagged (decision 0014): a drastic action on a nearby rival, or ruling
+// on your own shop's claim or eligibility. The admin page's Flagged tab gathers them for review. Every outcome is written to
 // an append-only log whose entries are chained with SHA-256 hashes.
 
 export interface ShopLite { slug: string; name: string; chip: string; chipLabel: string; hood: string; hoodSlug: string; lat: number; lon: number; url: string }
@@ -21,11 +22,16 @@ export const ADMINS: Admin[] = [
   { id: 'sam', name: 'Sam Reyes', role: 'Moderator', region: 'montavilla', regionLabel: 'Montavilla', affiliations: [{ kind: 'shop', slug: 'bonejax', name: 'BoneJax', relationship: 'Co-owner' }] },
   { id: 'priya', name: 'Priya Natarajan', role: 'Steward', region: 'hazelwood', regionLabel: 'Hazelwood', affiliations: [{ kind: 'shop', slug: 'gateway-hardware', name: 'Gateway Hardware', relationship: 'Employee' }] },
   { id: 'lee', name: 'Lee Kim', role: 'Moderator', region: 'portland', regionLabel: 'Portland', affiliations: [{ kind: 'org', name: 'City small-business program (fictional)', relationship: 'Staff' }] },
-  { id: 'tomas', name: 'Tomás Vega', role: 'Moderator', region: 'east-portland', regionLabel: 'East Portland (section)', affiliations: [{ kind: 'org', name: 'Gateway-area merchants group (fictional)', relationship: 'Volunteer coordinator' }] },
+  { id: 'tomas', name: 'Tomás Vega', role: 'Moderator', region: 'east-portland', regionLabel: 'East Portland (district)', affiliations: [{ kind: 'org', name: 'Gateway-area merchants group (fictional)', relationship: 'Volunteer coordinator' }] },
 ];
+// The roster changes through governance actions; ADMINS is kept in step with the saved state's roster.
+const SEED_ADMINS: Admin[] = structuredClone(ADMINS);
+const syncRoster = (s: State) => { if (!s.roster) s.roster = structuredClone(ADMINS); ADMINS.splice(0, ADMINS.length, ...s.roster); };
+
+import { setAddedStatus, setDetailsStatus } from './added-shops';
 
 // ---- Actions ----------------------------------------------------------------------
-export type ActionId = 'send-to-owner' | 'mark-fixed' | 'dismiss' | 'mark-closed' | 'confirm-open' | 'hide-listing' | 'approve-claim' | 'reject-claim' | 'decide-dispute'
+export type ActionId = 'send-to-owner' | 'mark-fixed' | 'dismiss' | 'mark-closed' | 'confirm-open' | 'hide-listing' | 'hide-update' | 'add-stub' | 'approve-claim' | 'reject-claim' | 'decide-dispute'
   | 'approve-eligibility' | 'reject-eligibility' | 'approve-content' | 'hide-photo' | 'hide-all-photos';
 export const WAIT_DAYS = 7; // drastic actions wait this long for a counter before taking effect
 
@@ -34,6 +40,8 @@ export const ACTIONS: Record<ActionId, { label: string; roles: Role[]; drastic: 
   'mark-fixed':          { label: 'Mark fixed',              roles: ['Steward', 'Moderator', 'Region admin'], drastic: false, after: 'Fixed' },
   'dismiss':             { label: 'Dismiss',                 roles: ['Steward', 'Moderator', 'Region admin'], drastic: false, after: 'Dismissed' },
   'mark-closed':         { label: 'Mark permanently closed', roles: ['Moderator', 'Region admin'], drastic: true, after: 'Closed' },
+  'add-stub':            { label: 'Confirm and list it',     roles: ['Steward', 'Moderator', 'Region admin'], drastic: false, after: 'Listed' },
+  'hide-update':         { label: 'Hide update',             roles: ['Steward', 'Moderator', 'Region admin'], drastic: false, after: 'Update hidden' },
   'hide-listing':        { label: 'Hide from listings',      roles: ['Moderator', 'Region admin'], drastic: true, after: 'Hidden' },
   'confirm-open':        { label: "Confirm it's open",       roles: ['Steward', 'Moderator', 'Region admin'], drastic: false, after: 'Confirmed open' },
   'approve-claim':       { label: 'Approve claim',           roles: ['Moderator', 'Region admin'], drastic: false, after: 'Claimed' },
@@ -47,7 +55,7 @@ export const ACTIONS: Record<ActionId, { label: string; roles: Role[]; drastic: 
 };
 
 // ---- Queue items -------------------------------------------------------------------
-export type ItemKind = 'report' | 'claim' | 'dispute' | 'eligibility' | 'content' | 'countered' | 'fix';
+export type ItemKind = 'report' | 'claim' | 'dispute' | 'eligibility' | 'content' | 'countered' | 'fix' | 'new-shop' | 'suggestion';
 export interface Item {
   id: string; kind: ItemKind; slug: string; title: string; detail: string; ageDays: number;
   actions: ActionId[]; status: 'open' | 'scheduled' | 'done'; outcome?: string; routedTo?: string;
@@ -83,6 +91,19 @@ export interface State {
   closed: string[];        // closures that took effect
   uncertain: string[];     // closures countered: "Call ahead to confirm hours and availability" until an admin settles it
   hidden: Record<string, 'hidden' | 'not-fit'>; // left out of listings after the wait (hide, or rejected eligibility)
+  hiddenUpdates?: string[]; // owner updates an admin hid
+  roster?: Admin[];         // the admins, as changed by governance actions
+  governance?: Governance[];
+  regionSettings?: Record<string, RegionSettings>; // keyed 'portland', a section slug or a neighborhood slug
+}
+export interface RegionSettings { stubsInHighlights?: boolean }
+// Governance actions (decision 0011, provisional): proposed by a moderator or region admin, announced to the
+// admins, and effective after WAIT_DAYS unless an admin objects; an objection sends it to the home organization.
+export type GovKind = 'add-admin' | 'change-admin' | 'remove-admin' | 'region-setting';
+export interface Governance {
+  id: string; kind: GovKind; summary: string; payload: any; by: string; byName: string; reason: string; at: string; effectiveAt: string;
+  status: 'waiting' | 'objected' | 'done' | 'declined' | 'withdrawn';
+  objections: { by: string; byName: string; reason: string; at: string }[];
 }
 const KEY = 'ww:admin';
 const VERSION = 6; // bumped when the rules change, so the demo restarts cleanly
@@ -112,13 +133,14 @@ export async function verifyChain(log: LogEntry[]): Promise<{ ok: boolean; broke
 }
 
 export function load(): State | null {
-  try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); return s?.version === VERSION ? s : null; } catch { return null; }
+  try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s?.version !== VERSION) return null; syncRoster(s); return s; } catch { return null; }
 }
 export function save(s: State) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} }
 
 // A fresh demo state, with a little history so the log isn't empty.
 export async function seed(): Promise<State> {
-  const s: State = { version: VERSION, actor: 'dana', items: structuredClone(SEED_ITEMS), log: [], scheduled: [], reported: [], closed: [], uncertain: [], hidden: {} };
+  ADMINS.splice(0, ADMINS.length, ...structuredClone(SEED_ADMINS));
+  const s: State = { roster: structuredClone(SEED_ADMINS), governance: [], regionSettings: {}, version: VERSION, actor: 'dana', items: structuredClone(SEED_ITEMS), log: [], scheduled: [], reported: [], closed: [], uncertain: [], hidden: {} };
   const daysAgo = (d: number) => new Date(Date.now() - d * 864e5).toISOString();
   const hist: Array<[number, string, string, string, string, string, string]> = [
     [21, 'dana', 'Approve region', 'se-stark', 'SE Stark Street', 'Proposed', 'Corridor of Montavilla; 13 eligible storefronts'],
@@ -155,9 +177,6 @@ export interface Check { ok: boolean; reason?: string; rule?: 'role' | 'own-shop
 export function check(admin: Admin, action: ActionId, shop: ShopLite, shops: ShopLite[]): Check {
   const def = ACTIONS[action];
   if (!def.roles.includes(admin.role)) return { ok: false, rule: 'role', reason: `${admin.role}s can't ${def.label.toLowerCase()}. That needs a ${def.roles.filter((r) => r !== 'Steward').join(' or ').toLowerCase()}.` };
-  for (const af of admin.affiliations.filter((f) => f.kind === 'shop')) {
-    if (af.slug === shop.slug) return { ok: false, rule: 'own-shop', reason: `${admin.name} is affiliated with ${shop.name} (${af.relationship.toLowerCase()}). Admins manage their own shop through the owner tools, like any other owner.` };
-  }
   return { ok: true };
 }
 
@@ -166,14 +185,33 @@ export function check(admin: Admin, action: ActionId, shop: ShopLite, shops: Sho
 export function headsUp(admin: Admin, shop: ShopLite, shops: ShopLite[]): string | null {
   for (const af of admin.affiliations.filter((f) => f.kind === 'shop')) {
     const own = shops.find((x) => x.slug === af.slug);
-    if (own && competes(own, shop)) return `You're affiliated with ${own.name} (${af.relationship.toLowerCase()}), a ${shop.chipLabel.toLowerCase()} shop ${own.hoodSlug === shop.hoodSlug ? `also in ${shop.hood}` : 'nearby'}. You can go ahead; this entry will be flagged in the log. Or recuse and pass it to another admin.`;
+    if (own && competes(own, shop)) return `You're affiliated with ${own.name} (${af.relationship.toLowerCase()}), a ${shop.chipLabel.toLowerCase()} shop ${own.hoodSlug === shop.hoodSlug ? `also in ${shop.hood}` : 'nearby'}.`;
   }
   return null;
 }
 
-// Soft flag: acting outside your home area is allowed, and noted in the log.
+export const ownShop = (a: Admin, slug: string) => { const f = a.affiliations.find((x) => x.kind === 'shop' && x.slug === slug); return f ? `Own shop (${f.relationship.toLowerCase()})` : undefined; };
+
+// Flags (decision 0014): only the most potentially damaging actions, so the review stays short.
+//   - a drastic action (closing, hiding, rejecting, transferring…) on a nearby shop in the same category as
+//     the admin's own shop
+//   - ruling on your own shop: approving its claim or eligibility, or deciding a dispute over it
+export const FLAG_RIVAL = 'Drastic action on a nearby rival';
+export const FLAG_OWN = 'Ruling on own shop';
+export const FLAG_MERGE = 'Merge involving own shop or a rival';
+const SELF_SERVING: ActionId[] = ['approve-claim', 'decide-dispute', 'approve-eligibility', 'reject-claim'];
+export function damagingFlag(a: Admin, action: ActionId, shop: ShopLite, shops: ShopLite[]): string | undefined {
+  if (ownShop(a, shop.slug) && SELF_SERVING.includes(action)) return FLAG_OWN;
+  if (ACTIONS[action].drastic && headsUp(a, shop, shops)) return FLAG_RIVAL;
+  return undefined;
+}
+export function damagingHeadsUp(a: Admin, action: ActionId, shop: ShopLite, shops: ShopLite[]): string | null {
+  const f = damagingFlag(a, action, shop, shops);
+  if (f === FLAG_OWN) return `This is your own shop. Ruling on its ${action.includes('eligibility') ? 'eligibility' : 'claim'} will be flagged for review. You can go ahead, or recuse and pass it on.`;
+  if (f === FLAG_RIVAL) return `${headsUp(a, shop, shops)} Because this is a drastic action, it will be flagged for review.`;
+  return null;
+}
 export const outsideHome = (a: Admin, hoods: string[]) => (coversHoods(a, hoods) ? undefined : `Outside home area (${a.regionLabel})`);
-const flags = (...f: (string | null | undefined)[]) => f.filter(Boolean).join(' · ') || undefined;
 
 // Who an item goes to: an allowed, unconflicted admin whose home area covers it, smallest area first;
 // failing that, anyone allowed.
@@ -208,7 +246,7 @@ export async function act(s: State, itemId: string, action: ActionId, reason: st
     return { type: 'blocked', message: c.reason!, routedTo: to, rule: c.rule };
   }
 
-  const flag = flags(headsUp(admin, shop, shops) ? 'Nearby same-category shop' : null, outsideHome(admin, [shop.hoodSlug]));
+  const flag = damagingFlag(admin, action, shop, shops);
   if (def.drastic) {
     const effectiveAt = new Date(Date.now() + WAIT_DAYS * 864e5).toISOString();
     s.scheduled.push({ id: `${itemId}-${Date.now()}`, itemId, slug: shop.slug, action, by: admin.id, byName: admin.name, reason, at: base.at, effectiveAt });
@@ -223,6 +261,13 @@ export async function act(s: State, itemId: string, action: ActionId, reason: st
 
   item.status = 'done'; item.outcome = def.after;
   if (action === 'confirm-open') s.uncertain = s.uncertain.filter((x) => x !== shop.slug);
+  if (action === 'hide-update') (s.hiddenUpdates ??= []).push(item.id.replace(/^upd-/, ''));
+  // Shopper suggestions (decision 0013): confirming lists the shop as an unclaimed stub; dismissing closes it.
+  if ((item.kind === 'suggestion' || item.kind === 'new-shop') && action === 'add-stub') setAddedStatus(item.slug, 'live', admin.name);
+  if ((item.kind === 'suggestion' || item.kind === 'new-shop') && action === 'dismiss') setAddedStatus(item.slug, 'dismissed');
+  // An owner's full page setup (decision 0023): approving shows it; sending it back tells the owner why.
+  if (item.id.startsWith('det-') && action === 'approve-content') setDetailsStatus(item.slug, 'confirmed');
+  if (item.id.startsWith('det-') && action === 'send-to-owner') setDetailsStatus(item.slug, 'returned', reason);
   await append(s, { ...base, after: def.after, kind: 'action', flag });
   save(s);
   return { type: 'done', message: `${def.after}. Logged${flag ? ` (flagged: ${flag})` : ''}.` };
@@ -349,8 +394,8 @@ export interface ContentCheck { ok: boolean; propose?: boolean; reason?: string;
 
 // hoods: the neighborhoods the content touches. ownShops: shops it would feature or change.
 export function contentCheck(admin: Admin, hoods: string[], ownShops: string[] = []): ContentCheck {
-  const mine = admin.affiliations.filter((f) => f.kind === 'shop' && ownShops.includes(f.slug!)).map((f) => f.name);
-  const flag = flags(mine.length ? `Includes own shop (${mine.join(', ')})` : null, outsideHome(admin, [...new Set(hoods)]));
+  // Content edits (featured streets, collections, intros, names) aren't flagged: they can't harm a shop (decision 0014).
+  void hoods; void ownShops; const flag = undefined;
   if (admin.role === 'Steward') return { ok: true, propose: true, flag, reason: 'Stewards propose; a moderator or region admin approves.' };
   return { ok: true, flag };
 }
@@ -380,6 +425,73 @@ export async function scheduleShopFix(s: State, slug: string, action: 'hide-list
 export async function unhideShop(s: State, slug: string, shopName: string, reason: string) {
   const was = s.hidden[slug];
   delete s.hidden[slug];
-  await logContent(s, { action: 'Restore listing', target: slug, targetName: shopName, before: was === 'not-fit' ? 'Not a fit' : 'Hidden', after: 'Listed', reason });
+  await logContent(s, { action: 'Restore listing', target: slug, targetName: shopName, before: was === 'not-fit' ? 'Not a fit' : 'Hidden', after: 'Listed', reason, flag: ownShop(me_(s), slug) ? FLAG_OWN : undefined });
+}
+
+// ---- Governance -------------------------------------------------------------------------------
+const gov = (s: State) => (s.governance ??= []);
+const me_ = (s: State) => ADMINS.find((a) => a.id === s.actor)!;
+async function govLog(s: State, g: Governance, e: Partial<LogEntry> & { action: string; after: string; reason: string; kind: LogEntry['kind'] }) {
+  const a = me_(s);
+  await append(s, { at: new Date().toISOString(), actor: a.id, actorName: a.name, role: a.role, region: a.regionLabel, target: g.payload.adminId ?? g.payload.region ?? '', targetName: g.summary, before: g.status, ...e } as any);
+}
+export async function proposeGov(s: State, kind: GovKind, payload: any, summary: string, reason: string): Promise<{ ok: boolean; message: string }> {
+  const a = me_(s);
+  if (a.role === 'Steward') return { ok: false, message: "Stewards can't propose governance changes; a moderator or region admin can." };
+  if (payload.adminId && payload.adminId === a.id) return { ok: false, message: 'Nobody can propose a change about themselves. Ask another admin.' };
+  const effectiveAt = new Date(Date.now() + WAIT_DAYS * 864e5).toISOString();
+  const g: Governance = { id: `gov-${Date.now()}`, kind, summary, payload, by: a.id, byName: a.name, reason, at: new Date().toISOString(), effectiveAt, status: 'waiting', objections: [] };
+  gov(s).unshift(g);
+  await govLog(s, g, { action: 'Propose governance change', before: 'None', after: `Scheduled: takes effect ${fmtDate(effectiveAt)} unless an admin objects`, reason, kind: 'scheduled' });
+  await append(s, { at: new Date().toISOString(), actor: 'system', actorName: 'System', role: 'System', region: '', action: 'Announce to admins', target: '', targetName: summary, before: '', after: 'Notice sent', reason: `All ${ADMINS.length} admins told; any can object until ${fmtDate(effectiveAt)}.`, kind: 'notice' });
+  save(s);
+  return { ok: true, message: `Proposed. It takes effect ${fmtDate(effectiveAt)} unless an admin objects; all admins have been told.` };
+}
+function applyGov(s: State, g: Governance) {
+  const p = g.payload;
+  if (g.kind === 'add-admin') s.roster!.push({ id: p.adminId, name: p.name, role: p.role, region: p.region, regionLabel: p.regionLabel, affiliations: p.affiliations ?? [] });
+  if (g.kind === 'change-admin') { const x = s.roster!.find((r) => r.id === p.adminId); if (x) Object.assign(x, { role: p.role ?? x.role, region: p.region ?? x.region, regionLabel: p.regionLabel ?? x.regionLabel }); }
+  if (g.kind === 'remove-admin') { s.roster = s.roster!.filter((r) => r.id !== p.adminId); if (s.actor === p.adminId) s.actor = s.roster[0].id; }
+  if (g.kind === 'region-setting') (s.regionSettings ??= {})[p.region] = { ...(s.regionSettings?.[p.region] ?? {}), ...p.settings };
+  syncRoster(s);
+}
+export async function objectGov(s: State, id: string, reason: string) {
+  const g = gov(s).find((x) => x.id === id)!;
+  g.objections.push({ by: s.actor, byName: me_(s).name, reason, at: new Date().toISOString() });
+  await govLog(s, g, { action: 'Object to governance change', after: 'Sent to the home organization', reason, kind: 'countered' });
+  g.status = 'objected';
+  save(s);
+}
+export async function withdrawGov(s: State, id: string, reason: string) {
+  const g = gov(s).find((x) => x.id === id)!;
+  await govLog(s, g, { action: 'Withdraw governance change', after: 'Withdrawn', reason, kind: 'withdrawn' });
+  g.status = 'withdrawn';
+  save(s);
+}
+// Prototype: the week passes with no objection, or the home organization decides an objected change.
+export async function govTakeEffect(s: State, id: string) {
+  const g = gov(s).find((x) => x.id === id)!;
+  applyGov(s, g); g.status = 'done';
+  await append(s, { at: new Date().toISOString(), actor: 'system', actorName: 'System', role: 'System', region: '', action: 'Took effect: governance change', target: '', targetName: g.summary, before: 'Scheduled', after: 'Done', reason: `No objection in ${WAIT_DAYS} days (proposed by ${g.byName}: "${g.reason}")`, kind: 'took-effect' });
+  save(s);
+}
+export async function homeOrgDecide(s: State, id: string, approve: boolean) {
+  const g = gov(s).find((x) => x.id === id)!;
+  if (approve) applyGov(s, g);
+  g.status = approve ? 'done' : 'declined';
+  await append(s, { at: new Date().toISOString(), actor: 'home-org', actorName: 'Home organization', role: 'System', region: '', action: `Home organization ${approve ? 'approves' : 'declines'} governance change`, target: '', targetName: g.summary, before: 'Objected', after: approve ? 'Done' : 'Declined', reason: 'Decided after an objection', kind: approve ? 'took-effect' : 'withdrawn' });
+  save(s);
+}
+// The setting that applies to a page: the most specific region first (neighborhood, section, Portland).
+export function regionSetting(s: State | null, keys: string[]): RegionSettings {
+  for (const k of keys) { const v = s?.regionSettings?.[k]; if (v && v.stubsInHighlights !== undefined) return v; }
+  return {};
+}
+
+// A shop added by its owner, or suggested by a shopper (decision 0013), written to the log.
+export async function logAddition(slug: string, shopName: string, who: 'owner' | 'shopper', after: string, reason: string) {
+  const s = load() ?? (await seed());
+  await append(s, { at: new Date().toISOString(), actor: who, actorName: who === 'owner' ? 'Shop owner' : 'A shopper', role: who === 'owner' ? 'Owner' : 'System', region: '', action: who === 'owner' ? 'Add shop' : 'Suggest shop', target: slug, targetName: shopName, before: 'Not listed', after, reason, kind: 'action' });
+  save(s);
 }
 

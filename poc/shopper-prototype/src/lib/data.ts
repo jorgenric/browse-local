@@ -8,6 +8,10 @@ import sceneData from '../data/street-scenes.json';
 import frontageData from '../data/frontage.json';
 import corridorData from '../data/corridors.json';
 import fixData from '../data/shop-fixes.json';
+import introData from '../data/intros.json';
+import regionData from '../data/neighborhoods.json';
+import addedData from '../data/added-shops.json';
+import { KIND } from './search';
 
 // Point on each shop's own street in front of it (scripts/fetch-frontage.mjs), used to aim Street View.
 export const FRONTAGE = ((frontageData as any).frontage ?? {}) as Record<string, { point: [number, number]; metres: number; street: string }>;
@@ -66,6 +70,7 @@ export interface Shop {
   social: string[];          // links to the shop's own social accounts, found on its website
   carries: string[];         // product-category labels from the shop's website menus (rough)
   updated: string | null;    // last known check of the shop's details (ISO date), for "recently updated"
+  ownerDetails?: { tagline: string; knownFor: string; story: string; access: string; gettingThere: string }; // from Add your shop, once an admin confirmed them (decision 0023)
 }
 
 // Featured streets (optional): a stretch of street an admin or owner chose to highlight
@@ -90,11 +95,12 @@ export interface Hood {
   slug: string;
   name: string;
   areaSlug: string;          // the area (district coalition) it belongs to
+  intro: string;             // admin-written intro (src/data/intros.json), or ''
   shops: Shop[];
   corridors: Corridor[];     // featured streets that include this neighborhood
   walk: WalkGroup[];         // the neighborhood street view, grouped by street
   hasPage: boolean;          // decision 0003: own page at five or more published shops
-  geometry: { type: string; coordinates: any };
+  geometry: { type: string; coordinates: any } | null; // optional boundary (decision 0018)
 }
 
 // Areas: the level between city and neighborhood (decision 0009), shown to shoppers as "sections". Portland's seven district coalitions
@@ -104,20 +110,33 @@ export interface Area {
   slug: string;
   name: string;
   official: string;          // the coalition's own name
+  intro: string;
   hoods: Hood[];             // busiest first
   shops: Shop[];
   corridors: Corridor[];
   walk: WalkGroup[];         // neighborhood by neighborhood, then street by street
 }
-const AREA_NAMES: Record<string, { slug: string; name: string; official: string }> = {
-  EPCO: { slug: 'east-portland', name: 'East Portland', official: 'East Portland Community Office' },
-  CNN:  { slug: 'central-northeast', name: 'Central Northeast', official: 'Central Northeast Neighbors' },
-  SEUL: { slug: 'southeast', name: 'Southeast', official: 'Southeast Uplift' },
-  NECN: { slug: 'northeast', name: 'Northeast', official: 'Northeast Coalition of Neighborhoods' },
-  NPNS: { slug: 'north', name: 'North', official: 'North Portland Neighborhood Services' },
-  NWNW: { slug: 'northwest-downtown', name: 'Northwest & Downtown', official: 'Neighbors West-Northwest' },
-  SWNI: { slug: 'southwest', name: 'Southwest', official: 'Southwest Neighborhoods, Inc.' },
-};
+// The community's neighborhoods and sections (decision 0018): src/data/neighborhoods.json, maintained by
+// admins as a newline-separated list. Each neighborhood can carry aliases (old names), so shops stay attached
+// when it's renamed. Boundaries are optional (src/data/neighborhoods.geojson, matched by name).
+type RegionHood = string | { name: string; aliases?: string[] };
+const REGION = ((regionData as any).sections ?? []) as { name: string; official?: string; neighborhoods: RegionHood[] }[];
+// The community's place name, used when looking up shop addresses (src/lib/geocode.ts).
+export const COMMUNITY = ((regionData as any).community ?? { name: 'Portland', region: 'Oregon', country: 'us' }) as { name: string; region: string; country: string };
+const hoodName = (h: RegionHood) => (typeof h === 'string' ? h : h.name);
+// Any name a shop's data might use (current or old) → the neighborhood's slug.
+const HOOD_ALIAS = new Map<string, string>();
+for (const sec of REGION) for (const h of sec.neighborhoods) {
+  const slug = slugifyName(hoodName(h));
+  HOOD_ALIAS.set(slug, slug);
+  if (typeof h !== 'string') for (const a of h.aliases ?? []) HOOD_ALIAS.set(slugifyName(a), slug);
+}
+const HOOD_NAMES = new Map(REGION.flatMap((sec) => sec.neighborhoods.map((h) => [slugifyName(hoodName(h)), hoodName(h)] as [string, string])));
+function slugifyName(x: string) { return x.toLowerCase().normalize('NFKD').replace(/[^\w\s-]/g, '').trim().replace(/[\s_]+/g, '-'); }
+
+// Sections the prototype covers only partly, for now (shown on the section page).
+// Empty since the inner east was added (2026-11-28); kept for the next partial expansion.
+export const PARTIAL_SECTIONS: Record<string, string> = {};
 
 export const MIN_SHOPS_FOR_PAGE = 5;
 export const ATTRIBUTION: string = (seed as any).attribution;
@@ -136,7 +155,7 @@ const ADDRESS_FIXES: Record<string, { number: number; street: string }> = {
 
 // Admin fixes (src/data/shop-fixes.json), exported from the admin page's Shop fixes: category, address,
 // map position, merges and removals.
-export interface ShopFix { category?: string; number?: number; street?: string; lat?: number; lon?: number; mergeInto?: string; hidden?: boolean; notFit?: boolean }
+export interface ShopFix { neighborhood?: string; category?: string; number?: number; street?: string; lat?: number; lon?: number; mergeInto?: string; hidden?: boolean; notFit?: boolean }
 export const SHOP_FIXES = ((fixData as any).fixes ?? {}) as Record<string, ShopFix>;
 
 const raw = (seed as any).shops as any[];
@@ -163,8 +182,10 @@ export const shops: Shop[] = raw
       websiteWarning: s.websiteWarning ?? null,
       category: s.category,
       chip: (af?.category && af.category in CHIPS ? af.category : s.chip && s.chip in CHIPS ? s.chip : 'home') as ChipKey,
-      neighborhood: s.neighborhood,
-      hoodSlug: slugify(s.neighborhood),
+      // The neighborhood comes from the seed data (official boundaries), an admin fix, or an alias; shops whose
+      // neighborhood isn't on the community's list are "unassigned" until an admin places them.
+      neighborhood: HOOD_NAMES.get(HOOD_ALIAS.get(af?.neighborhood ?? slugify(s.neighborhood)) ?? '') ?? s.neighborhood,
+      hoodSlug: HOOD_ALIAS.get(af?.neighborhood ?? slugify(s.neighborhood)) ?? 'unassigned',
       sharedArea: s.sharedArea,
       address: fix ? `${fix.number} ${fix.street}` : s.address,
       number: fix ? fix.number : m ? Number(m[1]) : null,
@@ -185,7 +206,32 @@ export const shops: Shop[] = raw
       updated: sample ? new Date(Date.now() - 21 * 864e5).toISOString().slice(0, 10) : ((s.hoursCheckDate || s.websiteCheckedAt || '').slice(0, 10) || null),
     };
   })
+  .concat(addedShops())
   .filter((s) => { const f = SHOP_FIXES[s.slug]; return !(f?.hidden || f?.notFit || f?.mergeInto); });
+
+// Shops added after seeding (decision 0013), from src/data/added-shops.json.
+function isOsmHours(h: unknown) { return /^(Mo|Tu|We|Th|Fr|Sa|Su|PH|24\/7)\b/.test(String(h ?? '')); }
+// "yarn shop" → wool, so search treats an added shop like a mapped one; else fall back to its category.
+var kindToOsm: Map<string, string> | undefined; // var and function declarations (not const), so they are ready when addedShops() runs during module setup
+function osmOf(a: any) { kindToOsm ??= new Map(Object.entries(KIND).map(([k, v]) => [v.toLowerCase(), k])); return kindToOsm.get(String(a.kind ?? '').toLowerCase()) ?? a.chip; }
+function addedShops(): Shop[] {
+  const names = new Map<string, string>((JSON.parse(hoodsGeo).features as any[]).map((f) => [f.properties.slug, f.properties.name]));
+  return (((addedData as any).shops ?? []) as any[]).filter((a) => !usedSlugs.has(a.slug)).map((a) => {
+    usedSlugs.add(a.slug);
+    return {
+      id: `added-${a.slug}`, photos: [], name: a.name, slug: a.slug, fit: 'core', fitReason: null, websiteWarning: null,
+      category: `shop=${osmOf(a)}`, chip: (a.chip in CHIPS ? a.chip : 'home') as ChipKey,
+      neighborhood: HOOD_NAMES.get(HOOD_ALIAS.get(a.hoodSlug) ?? '') ?? names.get(a.hoodSlug) ?? a.hoodSlug, hoodSlug: HOOD_ALIAS.get(a.hoodSlug) ?? 'unassigned', sharedArea: false,
+      address: a.number && a.street ? `${a.number} ${a.street}` : a.place || null, number: a.number ?? null, street: a.street ?? null,
+      // Hours in OpenStreetMap's format ("Mo-Sa 10:00-18:00") drive the open-now badge; anything else is shown as text.
+      lat: a.lat, lon: a.lon, openingHours: isOsmHours(a.hours) ? a.hours : null, hoursText: a.hours && !isOsmHours(a.hours) ? a.hours : null, phone: a.phone || null, website: a.website || null,
+      claimed: Boolean(a.claimed), sample: undefined, osmUrl: '', osmValue: osmOf(a), wheelchair: a.details?.stepFree === 'yes' ? 'yes' : a.details?.stepFree === 'no' ? 'no' : null,
+      social: a.details?.links ?? [], carries: a.details?.carries ?? [],
+      ownerDetails: a.details ? { tagline: a.details.tagline ?? '', knownFor: a.details.knownFor ?? '', story: a.details.story ?? '', access: [a.details.stepFree === 'yes' ? 'Step-free entrance' : a.details.stepFree === 'no' ? 'Not step-free' : '', a.details.access].filter(Boolean).join('. '), gettingThere: a.details.gettingThere ?? '' } : undefined,
+      updated: null,
+    } as unknown as Shop;
+  });
+}
 
 export const shopBySlug = new Map(shops.map((s) => [s.slug, s]));
 
@@ -221,33 +267,49 @@ const shortStreetName = (n: string) => n
 const geo = JSON.parse(hoodsGeo);
 const geoBySlug = new Map<string, any>();
 for (const f of geo.features) if (!f.properties.sharedArea) geoBySlug.set(f.properties.slug, f.geometry);
-const areaOf = (coalition: string) => AREA_NAMES[coalition] ?? { slug: coalition.toLowerCase(), name: coalition, official: coalition };
+const INTROS = ((introData as any).intros ?? {}) as Record<string, string>;
+export const sectionSlug = (name: string) => slugifyName(name || 'Neighborhoods');
 
-export const hoods: Hood[] = [...geoBySlug.entries()].map(([slug, geometry]) => {
-  const feature = geo.features.find((f: any) => f.properties.slug === slug);
+export const hoods: Hood[] = REGION.flatMap((sec) => sec.neighborhoods.map((h) => {
+  const name = hoodName(h);
+  const slug = slugifyName(name);
   const hoodShops = shops.filter((s) => s.hoodSlug === slug).sort((a, b) => a.name.localeCompare(b.name));
   return {
     slug,
-    name: feature.properties.name,
-    areaSlug: areaOf(feature.properties.coalition).slug,
+    name,
+    areaSlug: sectionSlug(sec.name),
+    intro: INTROS[`hood:${slug}`] ?? '',
     shops: hoodShops,
     corridors: corridors.filter((c) => c.hoodSlug === slug || c.alsoIn.includes(slug)),
-    walk: walkGroups(hoodShops, `Elsewhere in ${feature.properties.name}`),
+    walk: walkGroups(hoodShops, `Elsewhere in ${name}`),
     hasPage: hoodShops.length >= MIN_SHOPS_FOR_PAGE,
-    geometry,
+    // A boundary matched by the current name or any alias (old name), so renaming keeps the map.
+    geometry: geoBySlug.get(slug) ?? (typeof h === 'string' ? [] : h.aliases ?? []).map((x) => geoBySlug.get(slugifyName(x))).find(Boolean) ?? null,
   };
-}).sort((a, b) => b.shops.length - a.shops.length || a.name.localeCompare(b.name));
+})).sort((a, b) => b.shops.length - a.shops.length || a.name.localeCompare(b.name));
+
+// Shops whose neighborhood isn't on the list (for admins to place, in Shop fixes).
+export const unassignedShops = shops.filter((s) => s.hoodSlug === 'unassigned');
 
 export const hoodBySlug = new Map(hoods.map((h) => [h.slug, h]));
+// Rough center of a neighborhood: its outline's points when there's a boundary, else its shops, else all
+// shops. A new shop's map position until refined.
+export function hoodCentroid(h: Hood): [number, number] {
+  const avg = (pts: [number, number][]): [number, number] => [pts.reduce((t, p) => t + p[0], 0) / pts.length, pts.reduce((t, p) => t + p[1], 0) / pts.length];
+  if (h.geometry) { const ring: number[][] = h.geometry.type === 'Polygon' ? h.geometry.coordinates[0] : h.geometry.coordinates[0][0]; return avg(ring.map((p) => [p[1], p[0]])); }
+  const pts = (h.shops.length ? h.shops : shops).map((s) => [s.lat, s.lon] as [number, number]);
+  return avg(pts);
+}
 
 // ---- Areas ----------------------------------------------------------------------
-export const areas: Area[] = [...new Set(geo.features.filter((f: any) => !f.properties.sharedArea).map((f: any) => f.properties.coalition as string))]
-  .map((code) => {
-    const a = areaOf(code);
-    const inArea = hoods.filter((h) => h.areaSlug === a.slug);
+export const areas: Area[] = REGION
+  .map((sec) => {
+    const slug = sectionSlug(sec.name);
+    const inArea = hoods.filter((h) => h.areaSlug === slug);
     const areaShops = inArea.flatMap((h) => h.shops).sort((x, y) => x.name.localeCompare(y.name));
     return {
-      ...a,
+      slug, name: sec.name || 'Neighborhoods', official: sec.official ?? '',
+      intro: INTROS[`area:${slug}`] ?? '',
       hoods: inArea,
       shops: areaShops,
       corridors: corridors.filter((c) => [c.hoodSlug, ...c.alsoIn].some((h) => inArea.some((x) => x.slug === h))),
@@ -268,7 +330,7 @@ export const url = {
   shop: (s: Shop) => `/shop/${s.slug}/`,
 };
 
-export interface Crumb { label: string; href?: string; level: string }
+export interface Crumb { label: string; href?: string; level: string; c?: string } // c: content key for live renames
 
 export function crumbsFor(level: 'state' | 'city' | 'area' | 'hood' | 'corridor' | 'shop', opts: { area?: Area; hood?: Hood; corridor?: Corridor; shop?: Shop } = {}): Crumb[] {
   const c: Crumb[] = [{ label: 'Oregon', href: url.state(), level: 'State' }];
@@ -277,7 +339,7 @@ export function crumbsFor(level: 'state' | 'city' | 'area' | 'hood' | 'corridor'
   if (level === 'city') return c;
   const hood = opts.hood ?? (opts.shop ? hoodBySlug.get(opts.shop.hoodSlug) : undefined);
   const area = opts.area ?? (hood ? areaBySlug.get(hood.areaSlug) : undefined);
-  if (area) c.push({ label: area.name, href: url.area(area.slug), level: 'Section' });
+  if (area) c.push({ label: area.name, href: url.area(area.slug), level: 'District', c: `section.${area.slug}.name` });
   if (hood) c.push({ label: hood.name, href: url.hood(hood.slug), level: 'Neighborhood' });
   if (opts.corridor) c.push({ label: opts.corridor.short, href: url.corridor(opts.corridor), level: 'Featured street' });
   if (level === 'shop' && opts.shop) c.push({ label: opts.shop.name, level: 'Shop' });

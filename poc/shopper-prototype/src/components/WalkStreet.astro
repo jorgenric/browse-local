@@ -10,7 +10,7 @@ import { url, shortAddress, crossStreet, type WalkGroup } from '../lib/data';
 import { CHIPS, chipColor } from '../lib/chips';
 
 interface Props { groups: WalkGroup[]; title: string; id?: string; allLabel?: string }
-const { groups, title, id = 'walk', allLabel = 'All streets' } = Astro.props;
+const { groups, title, id = 'browse', allLabel = 'All streets' } = Astro.props;
 
 // East-west streets: estimate the cross street from the house number ("8040" -> "SE 80th Ave").
 // North-south avenues: just show the block, since cross-street names can't be guessed from the number.
@@ -44,7 +44,7 @@ const blockText = (s: (typeof flat)[number]['s'], g: WalkGroup) => (g.street && 
     <div class="on-street">
       <label class="on-label" for={`${id}-street`}>On</label>
       {groups.length > 1
-        ? <span class="street-pick"><select id={`${id}-street`} data-street-select aria-label="Choose a street to walk">
+        ? <span class="street-pick"><select id={`${id}-street`} data-street-select aria-label="Choose a street to browse">
             <option value="all" data-short={allLabel}>{allLabel} ({flat.length})</option>
             {sections.length
               ? sections.map((sec) => (
@@ -69,12 +69,12 @@ const blockText = (s: (typeof flat)[number]['s'], g: WalkGroup) => (g.street && 
     <span data-walk-filter-text></span>
     <button type="button" class="wf-clear" data-walk-clear>Show everything</button>
   </p>
-  <div class="street" tabindex="0" aria-label="Storefronts. Use left and right arrow keys to walk.">
+  <div class="street" tabindex="0" aria-label="Storefronts. Use left and right arrow keys to browse.">
     <div class="strip">
       {items.map((it) => it.kind === 'section'
-        ? <button type="button" class="hood-sign" data-section-jump={it.label} aria-label={`Walk ${it.label}`} title={`Walk just ${it.label}`}><span class="hood-board"><span class="hood-kicker">Neighborhood</span>{it.label}</span><span class="sign-post"></span></button>
+        ? <button type="button" class="hood-sign" data-section-jump={it.label} aria-label={`Browse ${it.label}`} title={`Browse just ${it.label}`}><span class="hood-board"><span class="hood-kicker">Neighborhood</span>{it.label}</span><span class="sign-post"></span></button>
         : it.kind === 'street'
-        ? <button type="button" class="street-sign" data-group-jump={it.group} aria-label={`Walk ${it.label}`} title={`Walk just ${it.label}`}><span class="sign-board">{it.label}</span><span class="sign-post"></span></button>
+        ? <button type="button" class="street-sign" data-group-jump={it.group} aria-label={`Browse ${it.label}`} title={`Browse just ${it.label}`}><span class="sign-board">{it.label}</span><span class="sign-post"></span></button>
         : it.kind === 'block'
         ? <div class="cross" aria-hidden="true"><span class="post"></span><span class="sign">{it.label}</span></div>
         : (() => {
@@ -108,7 +108,7 @@ const blockText = (s: (typeof flat)[number]['s'], g: WalkGroup) => (g.street && 
             {s.photos[0] && <p class="photo-credit muted">Photo: {s.photos[0].author}, {s.photos[0].license}, via Wikimedia Commons</p>}
           </div>
           <div class="btn-row">
-            <a class="btn btn-primary" href={url.shop(s)}>Step inside</a>
+            <a class="btn btn-primary" href={url.shop(s)}>See the shop</a>
             {s.phone && <a class="btn" href={`tel:${s.phone.replace(/[^\d+]/g, '')}`}>Call</a>}
           </div>
         </article>

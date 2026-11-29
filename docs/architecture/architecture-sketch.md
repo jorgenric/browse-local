@@ -8,7 +8,7 @@ Choices are the defaults from [decision 0006](../decisions/0006-stack-and-licens
 
 | Component | Role | Choice |
 | --- | --- | --- |
-| Public site | Shop pages, region pages, walk-a-street, themes, featured-item feeds | Astro static pages, CDN-cached, rebuilt when data changes |
+| Public site | Shop pages, region pages, the street view, themes, featured-item feeds | Astro static pages, CDN-cached, rebuilt when data changes |
 | Storefront builder | Owner interview, photo upload, claim flow | Same Astro app: server-rendered routes (Node adapter) with small interactive components; phone-first, autosave |
 | Admin console | Moderation, eligibility, report queue, curation, exposure dashboard, admin log browser | Same Astro app, role-gated |
 | API | Shops, products, reports, votes, follows, feeds, admin actions | Fastify + TypeScript on Render |
@@ -41,7 +41,7 @@ Choices are the defaults from [decision 0006](../decisions/0006-stack-and-licens
 
 ## Key flows
 
-1. **Seeding:** a job imports OSM shop tags for a neighborhood, cross-checks the Oregon registry, and creates unclaimed stub shops for volunteer review.
+1. **Seeding:** a job imports OSM shop tags for a neighborhood, cross-checks the Oregon registry, and creates unclaimed stub shops for volunteer review. After launch, shops are also added by owners (live once verified), from confirmed shopper suggestions, or by admins, each with a duplicate check ([decision 0013](../decisions/0013-adding-shops-after-launch.md)).
 2. **Claiming:** an owner requests a claim, gets a code by mail, phone or association vouch, and gains edit rights.
 3. **Publishing:** saving a page triggers jobs that resize photos, tag images, refresh embeddings, rebuild the page and feeds, and queue newly featured items for the next region digest.
 4. **Discovery:** each region page request picks shops per slot by the rotation rules for that region, logging exposure against it.
@@ -54,6 +54,8 @@ Choices are the defaults from [decision 0006](../decisions/0006-stack-and-licens
 
 - **Tree storage:** each region stores its parent and a materialized path, such as `or.portland.alberta-arts.alberta-st`, so "this region and everything below it" is one indexed query (Postgres `ltree`).
 - **Boundary sources:** Portland neighborhoods from PortlandMaps `Public/Boundaries` layer 1 and city limits from layer 13, with OSM administrative boundaries elsewhere ([decision 0003](../decisions/0003-region-defaults.md)). Portland's shared-area polygons ("A/B") give a shop membership in both neighborhoods, with the first-named as primary. A working import is in [poc/parkrose-seed-data](../../poc/parkrose-seed-data/).
+- **Neighborhood list:** each community's admins maintain its neighborhoods and sections as a list (decision 0018). Boundary files are optional; when present and matched by name, they place new shops automatically and draw maps.
+- **Neighborhood from address:** when a storefront address is entered on Add your shop, Suggest a shop or an admin's Add a shop, it's geocoded once and checked against the boundaries, pre-selecting the neighborhood and keeping the real map point (decision 0022). Use the city's address service or a self-hosted geocoder (Nominatim, Pelias, Photon); the prototype uses public Nominatim within its usage policy. Studio and home addresses are never geocoded.
 - **Activation:** a region gets its own page, slots and digest at five published shops; below that, the parent region's page shows its shops as a section.
 - **Geometry:** region boundaries and shop points live in PostGIS. Membership is a point-in-polygon check, cached in the region membership table so page and search queries don't redo the geometry.
 - **Roll-up:** a shop's primary region is the smallest place that contains it. Ancestor regions include it through the path, not through duplicate rows.
@@ -105,4 +107,4 @@ Featuring, voting and freshness values from [decision 0005](../decisions/0005-fe
 
 ## Phase 1 build scope
 
-Shop, region (with the full place tree seeded for Oregon, Portland, the pilot neighborhood), featured streets, user, claim, admin role, affiliation, admin action, photo, shelf item and report entities; region links and filters, builder, claim flow, shop pages, walk-a-street, wildcard and curated slots, report queue, the admin action service with conflict checks and the log browser, region digest sign-up, schema.org markup, and the QR poster generator. Search, voting, digests, syncs and open region registration wait for Phases 2 and 3.
+Shop, region (with the full place tree seeded for Oregon, Portland, the pilot neighborhood), featured streets, user, claim, admin role, affiliation, admin action, photo, shelf item and report entities; region links and filters, builder, claim flow, shop pages, the street view, wildcard and curated slots, report queue, the admin action service with conflict checks and the log browser, region digest sign-up, schema.org markup, and the QR poster generator. Search, voting, digests, syncs and open region registration wait for Phases 2 and 3.

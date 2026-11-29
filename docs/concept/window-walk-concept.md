@@ -1,10 +1,10 @@
-# Window Walk: Concept
+# Browse Local: Concept
 
 Draft as of Nov 26, 2026 · @Eric. Default values for open questions are recorded in [decisions 0002 to 0006](../decisions/).
 
 ## Purpose and principles
 
-Window Walk is a community-run service that helps residents discover, connect with and keep supporting local businesses that sell goods, starting in one Portland neighborhood. It is a civic project, not a business: success means more local spending and stronger shop-customer relationships, not revenue for the service.
+Browse Local is a community-run service that helps residents discover, connect with and keep supporting local businesses that sell goods, starting in one Portland neighborhood. It is a civic project, not a business: success means more local spending and stronger shop-customer relationships, not revenue for the service.
 
 Guiding principles:
 
@@ -34,11 +34,11 @@ Guiding principles:
 | Pure services (salons, contractors, consultants), restaurants, cafes | Out | Already inherently local and well served by Google Maps and Yelp |
 | Chains and franchises, cannabis | Out | Not independent, or not sold online |
 
-**Independent and local** means not a franchise or chain location, owners based in Oregon or SW Washington, and no more than five retail locations. Co-op members such as True Value stores, and local nonprofit shops, count. Owners attest when they claim, and a moderator checks the state business registry ([decision 0002](../decisions/0002-independence-stub-pages-and-claims.md)).
+**Independent and local** means not a franchise or chain location, independently owned (not part of a larger company), and no more than five retail locations ([decision 0021](../decisions/0021-no-regional-ownership-rule.md)). Co-op members such as True Value stores, and local nonprofit shops, count. Owners attest when they claim, and a moderator checks the business registry ([decision 0002](../decisions/0002-independence-stub-pages-and-claims.md)).
 
 Physical storefronts are not required. Each page has a **"how to find us"** type:
 
-- **Storefront:** address, hours, and a place in the walk-a-street view
+- **Storefront:** address, hours, and a place in the neighborhood street view
 - **Market or pop-up:** where and when they appear
 - **Studio or home-based:** neighborhood only, never a home address, with "call or message to arrange"
 - **Online-first:** website plus local pickup or the shops that stock them
@@ -55,7 +55,7 @@ The application is regional at its core. Every page, list, feed and featured slo
 | --- | --- | --- |
 | State | Oregon | Statewide themes and seasonal collections; entry point to cities |
 | City or town | Portland | City-wide browsing, search and digests |
-| Section (optional) | Southeast | A group of whole neighborhoods; in Portland, the seven district coalitions under plain names ([decision 0009](../decisions/0009-areas-from-district-coalitions.md)) |
+| District (optional) | Southeast | A group of whole neighborhoods, set up by each community's admins ([decision 0019](../decisions/0019-districts.md)); in Portland, the seven district coalitions under plain names ([decision 0009](../decisions/0009-areas-from-district-coalitions.md)) |
 | Neighborhood | Alberta Arts | The everyday "my area" view |
 | Featured street (optional) | NE Alberta St, 15th to 33rd | A destination alongside neighborhoods, set by owners or admins: its own page, story, street view and follow list. It sits beside the tree rather than in it, so it can run through several neighborhoods |
 
@@ -65,7 +65,7 @@ The levels are not fixed. Optional metro or county and district levels are avail
 
 **Two kinds of region**
 
-- **Places:** the main nested tree of state, city, section (where a city has them) and neighborhood. Each place has one parent, so breadcrumbs and URLs are always clear.
+- **Places:** the main nested tree of state, city, district (where a community has them) and neighborhood. Each place has one parent, so breadcrumbs and URLs are always clear.
 - **Community areas:** extra regions that can overlap the tree, such as a business district crossing neighborhood lines or a market's vendor area. They show up as views and filters without breaking the main hierarchy.
 
 **How it works for shoppers**
@@ -117,7 +117,7 @@ Browsing should feel like window shopping: quick to follow an interest, full of 
 
 **Ways to wander**
 
-- **Walk a neighborhood:** swipe storefront to storefront, grouped by street and in house-number order, with a sign showing which street you're on; then step inside a shop page. It's an introduction to the shops, not an exact map. Owners or admins can also highlight a featured street
+- **Browse a neighborhood:** swipe storefront to storefront, grouped by street and in house-number order, with a sign showing which street you're on; then step inside a shop page. It's an introduction to the shops, not an exact map. Owners or admins can also highlight a featured street
 - **Interest chips:** books, plants, tools, vintage, kids, kitchen, crafts; picked on first visit and stored only in the browser
 - **Surprise me:** a shuffle button that jumps to a random shop or block
 - **Next door and shops like this:** every page leads to two or three more, so browsing never dead-ends
@@ -192,7 +192,7 @@ Interview steps (each skippable; the page looks good half-finished):
 
 Design choices:
 
-- A fixed structure with a few themes, so every page works in search, maps and walk-a-street
+- A fixed structure with a few themes, so every page works in search, maps and the street view
 - Phone-first, with autosave and a progress meter ("your storefront is 60% complete")
 - **Volunteer-assisted setup:** helpers can draft a page during a storefront day for the owner to review and claim
 - **Claiming and verification:** any one of a postcard code mailed to the shop, a call or text to the shop's public number, an email at the shop website's domain, a vouch from a business association or market organizer, or meeting a steward in person. Each page has one primary owner who can invite up to five editors. Disputed claims lock the page while two unconflicted admins decide, and a new owner takes over after the previous owner has 14 days to object ([decision 0002](../decisions/0002-independence-stub-pages-and-claims.md)).
@@ -258,9 +258,8 @@ Every admin action is written to a permanent log that every admin can always rea
 
 **Conflict-of-interest rules**
 
-- **No action on your own shop.** Admins can't moderate, feature, curate or resolve reports about a shop they're affiliated with. They manage it through the normal owner tools, like any other owner.
-- **A heads-up near competitors.** Admins can act on nearby shops in the same category as one they're affiliated with, but they see a heads-up first and can recuse, and the log entry is flagged so patterns stand out ([decision 0007](../decisions/0007-competitor-heads-up-not-block.md)).
-- **Home areas and routing.** Each admin has a home area (Portland, a section or a neighborhood). Items land first in the queue of the admin whose home area covers them; any admin can act anywhere, and acting outside your home area is flagged in the log. When the own-shop rule applies, the item goes to another admin. Admins can also recuse themselves from any item.
+- **Flags, not blocks.** Nothing is blocked for who an admin is. Only the most potentially damaging actions are flagged, with a heads-up and an option to recuse: a drastic action on a nearby rival, ruling on their own shop's claim or eligibility, or a merge involving either. A Flagged view gathers them for the periodic activity review, and each admin's queue holds only their own area's items ([decision 0014](../decisions/0014-own-shop-flagged-not-blocked.md)).
+- **Home areas and routing.** Each admin has a home area (Portland, a section or a neighborhood). Items land first in the queue of the admin whose home area covers them; any admin can act anywhere. Admins can also recuse themselves from any item.
 - **Drastic actions wait for a counter.** These are scheduled 7 days ahead, and the owner is told right away and can counter; for a closure, any shopper can too. A counter sends the item back to the queue ([decision 0011](../decisions/0011-home-areas-and-countered-actions.md)):
   - marking a shop closed
   - removing or hiding a listing
@@ -293,6 +292,10 @@ Seeding process:
 3. Publish unclaimed stub pages with a clear "Is this your shop? Claim it" invitation. Stubs are only for eligible storefronts confirmed open by a volunteer or two independent sources. They show facts only, with a placeholder instead of photos, stay out of featured slots, and come down within 7 days if the owner asks.
 4. Contribute corrections back to OSM.
 
+Communities can also seed themselves with an LLM of their choosing: the admin page generates a research prompt and imports the results, with every shop checked before it's listed ([decision 0020](../decisions/0020-llm-assisted-seeding.md)).
+
+After seeding, shops are added three ways ([decision 0013](../decisions/0013-adding-shops-after-launch.md)): an owner adds their own shop and it goes live once verified, which is also the way in for market, studio and home-based sellers; a shopper suggests one, which a steward confirms with a second source or a visit before it's listed; or an admin adds one directly, saying how it was confirmed open. Every addition is checked for duplicates and logged.
+
 The ODbL obligations and any data-sharing agreement should get a quick review from someone experienced in open-data licensing before launch.
 
 ## Operating model
@@ -311,7 +314,7 @@ The service is run at the city or neighborhood level as a community project, wit
 Start with one neighborhood done well, then widen features and geography only once it is lively and maintained. The regional structure and admin accountability are built from the start, even while only one neighborhood is active.
 
 1. **Phase 0, groundwork:** pick the pilot neighborhood, find a home organization, confirm eligibility rules and the first admins and their affiliations, talk to ShopSmallPDX, LocalFirst PDX and the local business association. *Gate:* a partner and 10 or more interested shops.
-2. **Phase 1, pilot neighborhood:** the nested region tree (Oregon, Portland, the pilot neighborhood), optional featured streets, region links and filters, storefront builder, shop pages, links out, schema.org markup, walk-a-street, wildcard and curated slots, private feedback, the admin action log and conflict-of-interest checks, QR window posters, region digest sign-up. Seed from OSM plus a storefront day. *Gate:* 25 or more claimed storefronts and steady visits.
+2. **Phase 1, pilot neighborhood:** the nested region tree (Oregon, Portland, the pilot neighborhood), optional featured streets, region links and filters, storefront builder, shop pages, links out, schema.org markup, the street view, wildcard and curated slots, private feedback, the admin action log and conflict-of-interest checks, QR window posters, region digest sign-up. Seed from OSM plus a storefront day. *Gate:* 25 or more claimed storefronts and steady visits.
 3. **Phase 2, engagement:** community favorites with voting gates, owner updates and digests, interest chips, neighborhood passport, image tagging and "what we carry" search, exposure dashboard. *Gate:* owners updating pages without prompting.
 4. **Phase 3, reach and sync:** Google Business Profile sync, calendar and RSS feeds, OSM contribution pipeline, embeddable widgets, community region registration open to outside groups, more neighborhoods and featured streets.
 5. **Phase 4, regional growth:** more Oregon cities as regions in the same service, plus a packaged playbook and software for places that want their own instance.

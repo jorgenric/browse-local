@@ -1,9 +1,19 @@
-// Study area for the seed data, built in rings out from Parkrose using the city's official
+// Study area for the seed data, built in rings out from Parkrose (rings 0-2), then extended to the outer east (ring 3) using the city's official
 // neighborhood layer (adjacency checked from the geometry with adjacent.mjs on 2026-11-26).
 export const RINGS = {
   0: ['PARKROSE'],
   1: ['PARKROSE HEIGHTS', 'ARGAY TERRACE', 'SUMNER', 'MADISON SOUTH'],
   2: ['HAZELWOOD', 'MONTAVILLA', 'ROSE CITY PARK', 'ROSEWAY', 'CULLY', 'RUSSELL', 'WILKES', 'WOODLAND PARK', 'NORTH TABOR'],
+  // Ring 3 (2026-11-28): the rest of the outer east. All of East Portland and Central Northeast, and the
+  // Southeast Uplift neighborhoods east of about SE 50th. Woodstock and the inner east wait for a later pass.
+  3: ['LENTS', 'MILL PARK', 'POWELLHURST-GILBERT', 'PLEASANT VALLEY', 'GLENFAIR', 'CENTENNIAL',
+      'HOLLYWOOD', 'GRANT PARK', 'BEAUMONT-WILSHIRE', 'SUNDERLAND',
+      'MT. TABOR', 'SOUTH TABOR', 'FOSTER-POWELL', 'MT. SCOTT-ARLETA', 'BRENTWOOD-DARLINGTON'],
+  // Ring 4 (2026-11-28): the inner east, researched for the LLM seeding feature (decision 0020). The rest of
+  // Southeast Uplift (Woodstock and closer in) and the Northeast Coalition of Neighborhoods.
+  4: ['WOODSTOCK', 'REED', 'EASTMORELAND', 'ARDENWALD-JOHNSON CREEK', 'SELLWOOD-MORELAND', 'BROOKLYN', 'HOSFORD-ABERNETHY',
+      'BUCKMAN', 'KERNS', 'LAURELHURST', 'SUNNYSIDE', 'RICHMOND', 'CRESTON-KENILWORTH',
+      'BOISE', 'HUMBOLDT', 'ELIOT', 'LLOYD', 'KING', 'WOODLAWN', 'VERNON', 'SABIN', 'IRVINGTON', "SULLIVAN'S GULCH", 'ALAMEDA', 'CONCORDIA'],
 };
 export const STUDY_AREA = Object.values(RINGS).flat();
 export const ringOf = (name) => Number(Object.keys(RINGS).find((r) => RINGS[r].includes(name)));

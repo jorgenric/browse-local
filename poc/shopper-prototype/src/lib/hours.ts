@@ -1,3 +1,5 @@
+import instance from '../data/instance.json';
+const TIME_ZONE: string = (instance as any).timeZone ?? 'America/Los_Angeles';
 // A small parser for the common subset of OSM opening_hours used by the seed data:
 //   "Mo-Fr 09:00-17:00; Sa 10:00-16:00; Su off", "Mo,We 10:00-14:00,15:00-18:00", "24/7".
 // Anything it can't read returns null, and the page falls back to showing the raw text.
@@ -48,9 +50,9 @@ const fmt = (min: number) => {
 export const formatDay = (ranges: Array<[number, number]>) =>
   ranges.length ? ranges.map(([a, b]) => `${fmt(a)}–${fmt(b)}`).join(', ') : 'Closed';
 
-// Status for a moment in Portland time.
+// Status for a moment in the instance's local time (src/data/instance.json).
 export function openStatus(week: Week, now = new Date()): { open: boolean; label: string } {
-  const pt = new Date(now.toLocaleString('en-US', { timeZone: 'America/Los_Angeles' }));
+  const pt = new Date(now.toLocaleString('en-US', { timeZone: TIME_ZONE }));
   const day = (pt.getDay() + 6) % 7; // Monday = 0
   const minute = pt.getHours() * 60 + pt.getMinutes();
   const prev = (day + 6) % 7;

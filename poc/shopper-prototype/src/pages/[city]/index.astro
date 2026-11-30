@@ -1,12 +1,17 @@
 ---
-import Base from '../../../layouts/Base.astro';
-import Slots from '../../../components/Slots.astro';
-import MiniMap from '../../../components/MiniMap.astro';
-import Storefront from '../../../components/Storefront.astro';
-import FindShops from '../../../components/FindShops.astro';
-import HoodCard from '../../../components/HoodCard.astro';
-import StreetCard from '../../../components/StreetCard.astro';
-import { shops, hoods, areas, corridors, crumbsFor, url, hoodBySlug } from '../../../lib/data';
+import Base from '../../layouts/Base.astro';
+import Slots from '../../components/Slots.astro';
+import MiniMap from '../../components/MiniMap.astro';
+import Storefront from '../../components/Storefront.astro';
+import FindShops from '../../components/FindShops.astro';
+import HoodCard from '../../components/HoodCard.astro';
+import StreetCard from '../../components/StreetCard.astro';
+import { shops, hoods, areas, corridors, crumbsFor, url, hoodBySlug, CITY, STATE, shows } from '../../lib/data';
+
+// The city page exists only when the city is where shoppers start (decision 0025).
+export function getStaticPaths() {
+  return shows('city') ? [{ params: { city: CITY.slug } }] : [];
+}
 
 const withPages = hoods.filter((h) => h.hasPage);
 // A spread of storefronts across an area's neighborhoods for its card: the first from each, then the next.
@@ -16,33 +21,35 @@ const sampleOf = (a: (typeof areas)[number]) => {
   for (let i = 0; out.length < 6 && i < 6; i++) for (const l of lists) if (l[i] && out.length < 6) out.push(l[i]);
   return out;
 };
+// Without districts (or with only one), neighborhoods are listed directly (decision 0025).
+const districts = shows('district');
 ---
-<Base title="Portland" crumbs={crumbsFor('city')} description="Window shopping for independent local shops in Portland.">
+<Base title={CITY.name} crumbs={crumbsFor('city')} description={`Window shopping for independent local shops in ${CITY.name}.`}>
   <div class="intro">
     <div>
-      <p class="eyebrow">City · Oregon</p>
-      <h1>Window shopping, Portland</h1>
-      <p class="lede">{shops.length} independent shops, each one an alternative to ordering online. Explore by district, neighborhood or featured street.</p>
+      <p class="eyebrow">City · {STATE.name}</p>
+      <h1>Window shopping, {CITY.name}</h1>
+      <p class="lede">{shops.length} independent shops, each one an alternative to ordering online. Explore by {districts ? 'district, neighborhood' : 'neighborhood'}{corridors.length ? ' or featured street' : ''}.</p>
       <p class="muted small">This prototype covers Portland's east side, from the Willamette to the city's eastern edge: {hoods.length} neighborhoods in {areas.length} districts. The west side, North Portland and downtown come later.</p>
       <div class="btn-row">
-        <a class="btn btn-primary" href="#districts">Districts ↓</a>
-        <a class="btn" href="#hoods">Neighborhoods ↓</a>
-        <a class="btn" href="#streets">Featured streets ↓</a>
+        {districts && <a class="btn btn-primary" href="#districts">Districts ↓</a>}
+        <a class={districts ? 'btn' : 'btn btn-primary'} href="#hoods">Neighborhoods ↓</a>
+        {corridors.length > 0 && <a class="btn" href="#streets">Featured streets ↓</a>}
       </div>
     </div>
     <MiniMap shops={shops} corridors={corridors} showAll label="Neighborhoods in this prototype, colored by district, with shops" />
   </div>
 
   <section class="explore" aria-labelledby="explore-h">
-    <h2 id="explore-h">Explore Portland</h2>
+    <h2 id="explore-h">Explore {CITY.name}</h2>
     <div class="explore-tabs" role="tablist" aria-label="Explore by">
-      <button type="button" role="tab" id="tab-districts" aria-controls="districts" aria-selected="true" data-tab="districts">Districts <span class="n">{areas.length}</span></button>
+      {districts && <button type="button" role="tab" id="tab-districts" aria-controls="districts" aria-selected="true" data-tab="districts">Districts <span class="n">{areas.length}</span></button>}
       <button type="button" role="tab" id="tab-hoods" aria-controls="hoods" aria-selected="false" data-tab="hoods">Neighborhoods <span class="n">{hoods.filter((h) => h.shops.length).length}</span></button>
-      <button type="button" role="tab" id="tab-streets" aria-controls="streets" aria-selected="false" data-tab="streets">Featured streets <span class="n">{corridors.length}</span></button>
+      {corridors.length > 0 && <button type="button" role="tab" id="tab-streets" aria-controls="streets" aria-selected="false" data-tab="streets">Featured streets <span class="n">{corridors.length}</span></button>}
     </div>
 
-    <div class="panel" id="districts" role="tabpanel" aria-labelledby="tab-districts">
-      <p class="muted">Portland's neighborhoods, grouped into districts.</p>
+    {districts && <div class="panel" id="districts" role="tabpanel" aria-labelledby="tab-districts">
+      <p class="muted">{CITY.name}'s neighborhoods, grouped into districts.</p>
       <div class="dest">
         {areas.map((a) => (
           <a class="corridor card" href={url.area(a.slug)}>
@@ -56,13 +63,13 @@ const sampleOf = (a: (typeof areas)[number]) => {
           </a>
         ))}
       </div>
-    </div>
+    </div>}
 
     <div class="panel" id="hoods" role="tabpanel" aria-labelledby="tab-hoods">
-      <p class="muted">Every shop in a neighborhood, with a street view of its shopping streets.</p>
+      <p class="muted">Each neighborhood, with its main street and the kinds of shop it has most of. Pick one to browse its shops storefront by storefront.</p>
       {areas.map((a) => (
         <div class="area-group">
-          <h3 class="area-h"><a href={url.area(a.slug)} data-c={`section.${a.slug}.name`}>{a.name}</a></h3>
+          {districts && <h3 class="area-h"><a href={url.area(a.slug)} data-c={`section.${a.slug}.name`}>{a.name}</a></h3>}
           <div class="dest hood-dest">
             {a.hoods.filter((h) => h.shops.length).map((h) => <HoodCard hood={h} />)}
           </div>
@@ -78,10 +85,10 @@ const sampleOf = (a: (typeof areas)[number]) => {
     </div>
   </section>
 
-  <Slots shops={shops} regionName="Portland" />
+  <Slots shops={shops} regionName={CITY.name} />
 
 
-  <FindShops shops={shops.slice().sort((a, b) => a.name.localeCompare(b.name))} regionName="Portland" showHood />
+  <FindShops shops={shops.slice().sort((a, b) => a.name.localeCompare(b.name))} regionName={CITY.name} showHood />
 </Base>
 
 <script>
@@ -108,7 +115,7 @@ const sampleOf = (a: (typeof areas)[number]) => {
   });
   const fromHash = () => { if (pick(location.hash.slice(1))) document.querySelector('.explore')!.scrollIntoView({ block: 'start' }); };
   addEventListener('hashchange', fromHash);
-  if (!pick(location.hash.slice(1))) pick('districts'); else fromHash();
+  if (!pick(location.hash.slice(1))) pick(tabs[0]?.dataset.tab ?? 'hoods'); else fromHash();
 
 </script>
 

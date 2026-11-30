@@ -6,7 +6,7 @@ import Storefront from '../components/Storefront.astro';
 import ShopCard from '../components/ShopCard.astro';
 import Carousel from '../components/Carousel.astro';
 import FitGuide from '../components/FitGuide.astro';
-import { shops, hoods, areas, corridors, url, hoodBySlug, type Shop } from '../lib/data';
+import { shops, hoods, areas, corridors, url, hoodBySlug, CITY, ROOT, ROOT_NAME, shows, type Shop } from '../lib/data';
 import { CHIPS } from '../lib/chips';
 
 // A spread of storefronts for the opening row: one per category first, then more, across neighborhoods.
@@ -19,25 +19,31 @@ for (let i = 0; spread.length < 18 && i < 6; i++) for (const list of byChip.valu
 const meet: Shop[] = shops.filter((s) => s.claimed);
 for (const list of byChip.values()) { const pick = list.find((s) => s.photos.length && !meet.includes(s)) ?? list.find((s) => !meet.includes(s)); if (pick && meet.length < 14) meet.push(pick); }
 
-const withPages = hoods.filter((h) => h.hasPage);
+const withPages = shows('neighborhood') ? hoods.filter((h) => h.hasPage) : [];
 const places = [
-  ...areas.map((a) => ({ kind: 'District', name: a.name, href: url.area(a.slug), line: `${a.shops.length} shops in ${a.hoods.filter((h) => h.shops.length).length} neighborhoods`, text: a.intro || a.hoods.filter((h) => h.shops.length).map((h) => h.name).join(', '), strip: [...a.hoods.flatMap((h) => h.walk.flatMap((g) => g.shops).slice(0, 2)), ...a.walk.flatMap((g) => g.shops)].filter((x, i, l) => l.indexOf(x) === i).slice(0, 5) })),
+  ...areas.filter(() => shows('district')).map((a) => ({ kind: 'District', name: a.name, href: url.area(a.slug), line: `${a.shops.length} shops in ${a.hoods.filter((h) => h.shops.length).length} neighborhoods`, text: a.intro || a.hoods.filter((h) => h.shops.length).map((h) => h.name).join(', '), strip: [...a.hoods.flatMap((h) => h.walk.flatMap((g) => g.shops).slice(0, 2)), ...a.walk.flatMap((g) => g.shops)].filter((x, i, l) => l.indexOf(x) === i).slice(0, 5) })),
   ...corridors.map((c) => ({ kind: 'Featured street', name: c.name, href: url.corridor(c), line: `${c.shops.length} shops · ${[c.hoodSlug, ...c.alsoIn].map((x) => hoodBySlug.get(x)?.name).filter(Boolean).join(', ')}`, text: c.blurb, strip: c.shops.slice(0, 5) })),
   ...withPages.map((h) => ({ kind: 'Neighborhood', name: h.name, href: url.hood(h.slug), line: `${h.shops.length} shops${h.walk[0]?.street ? ` · mostly on ${h.walk[0].short}` : ''}`, text: h.intro || `Browse ${h.name} street by street, in house-number order.`, strip: h.walk.flatMap((g) => g.shops).slice(0, 5) })),
 ];
 const categories = [...byChip.keys()].length;
+// The counts line and the places intro follow what this instance has (decision 0025).
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+const counts = [plural(shops.length, 'shop', 'shops'), withPages.length && plural(withPages.length, 'neighborhood', 'neighborhoods'), shows('district') && areas.length && plural(areas.length, 'district', 'districts'), corridors.length && plural(corridors.length, 'featured street', 'featured streets'), plural(categories, 'kind of shop', 'kinds of shop')].filter(Boolean).join(' · ');
+const placesIntro = ROOT.level === 'street' ? `Browse Local here covers ${ROOT_NAME}, storefront by storefront.`
+  : shows('district') ? `${ROOT_NAME} is organized into districts, then neighborhoods. Featured streets are stretches worth a look that can cross neighborhood lines.`
+  : `${ROOT_NAME} is organized into neighborhoods.${corridors.length ? ' Featured streets are stretches worth a look that can cross neighborhood lines.' : ''}`;
 ---
 <Base title="Independent shops near you" description="A community-run way to discover the independent shops near you, before you order it online.">
   <section class="hero">
     <div class="hero-text">
-      <p class="eyebrow">A community project · Portland prototype</p>
+      <p class="eyebrow">A community project · {CITY.name} prototype</p>
       <h1>Browse the independent shops near you</h1>
       <p class="lede">Browse Local helps you find the independent local shops near you that sell the things you'd otherwise order online: hardware, books, furniture, groceries, gifts, gear. Browse a neighborhood storefront by storefront, see what each shop is like, and get in touch or drop by, before you click "buy now."</p>
       <div class="btn-row">
-        <a class="btn btn-primary" href="/or/portland/">Start browsing Portland</a>
+        <a class="btn btn-primary" href={url.root()}>Start browsing {ROOT_NAME}</a>
         <a class="btn" href="/add/">Add your shop</a>
       </div>
-      <p class="muted small">{shops.length} shops · {withPages.length} neighborhoods · {areas.length} districts · {corridors.length} featured streets · {categories} kinds of shop</p>
+      <p class="muted small">{counts}</p>
     </div>
     <div class="ribbon" aria-hidden="true">
       <div class="ribbon-track">
@@ -61,7 +67,7 @@ const categories = [...byChip.keys()].length;
 
   <section>
     <h2>Places to browse</h2>
-    <p class="muted">Portland is organized into districts, then neighborhoods. Featured streets are stretches worth a look that can cross neighborhood lines.</p>
+    <p class="muted">{placesIntro}</p>
     <Carousel label="Places to browse" auto>
       {places.map((p) => (
         <a class="place card" href={p.href}>
@@ -132,7 +138,7 @@ const categories = [...byChip.keys()].length;
   <section class="start">
     <h2>Where to start</h2>
     <div class="start-grid">
-      <a class="card start-card" href="/or/portland/"><strong>Pick a neighborhood</strong><span class="muted">Browse its shops street by street.</span></a>
+      <a class="card start-card" href={url.root()}>{ROOT.level === 'street' || ROOT.level === 'neighborhood' ? <><strong>Browse {ROOT_NAME}</strong><span class="muted">Its shops, storefront by storefront.</span></> : <><strong>Pick a neighborhood</strong><span class="muted">Browse its shops street by street.</span></>}</a>
       <a class="card start-card" href="/search/"><strong>Search for a thing</strong><span class="muted">Find who likely carries it nearby.</span></a>
       <a class="card start-card" href="/add/"><strong>Add your shop</strong><span class="muted">Free, and up as soon as it's confirmed.</span></a>
       <a class="card start-card" href="/suggest/"><strong>Suggest a shop</strong><span class="muted">Tell us who we're missing.</span></a>

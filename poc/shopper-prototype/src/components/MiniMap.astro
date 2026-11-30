@@ -1,7 +1,7 @@
 ---
 // A small SVG map drawn from the official neighborhood boundaries, with shop dots.
 // No map tiles: it shows shape and spread, not streets.
-import { hoods, areas, url, type Hood, type Shop, type Corridor } from '../lib/data';
+import { hoods, areas, url, INSTANCE, type Hood, type Shop, type Corridor } from '../lib/data';
 
 // frame: several neighborhoods to fit and highlight together (a featured street running through them).
 interface Props { focus?: Hood; frame?: Hood[]; shops: Shop[]; corridors?: Corridor[]; showAll?: boolean; label: string }
@@ -58,7 +58,7 @@ const corridorIds = new Set(corridors.flatMap((c) => c.shops.map((s) => s.id)));
     {shops.some((s) => s.claimed) && <li><i class="k-dot k-lit"></i>Owner page</li>}
   </ul>
   {unmapped.length > 0 && <p class="muted no-boundary">{unmapped.map((h) => h.name).join(', ')} {unmapped.length === 1 ? 'has' : 'have'} no boundary on file, so the map shows {unmapped.length === 1 ? 'its' : 'their'} shops across the area.</p>}
-  <figcaption class="muted">{label}. Boundaries: City of Portland (PortlandMaps open data). Shop locations: © OpenStreetMap contributors.</figcaption>
+  <figcaption class="muted">{label}. Boundaries: {INSTANCE.boundarySource}. Shop locations: © OpenStreetMap contributors.</figcaption>
 </figure>
 )}
 

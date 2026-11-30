@@ -2,34 +2,40 @@
 // "What we carry" search across the prototype's shops. See src/lib/search.ts for how matching works.
 import Base from '../layouts/Base.astro';
 import ShopCard from '../components/ShopCard.astro';
-import { shops, hoods, areas, corridors, crumbsFor } from '../lib/data';
+import { shops, hoods, areas, corridors, crumbsFor, ROOT_NAME, shows } from '../lib/data';
 import { CHIPS } from '../lib/chips';
 import { SUGGESTIONS } from '../lib/search';
 import { buildIndex } from '../lib/search-index';
 
 const index = buildIndex(shops);
 const scopes = [
-  { value: '', label: 'All of Portland' },
-  ...areas.map((a) => ({ value: `a:${a.slug}`, label: `${a.name} (district)` })),
-  ...hoods.filter((h) => h.hasPage).map((h) => ({ value: h.slug, label: h.name })),
+  { value: '', label: `All of ${ROOT_NAME}` },
+  ...areas.filter(() => shows('district')).map((a) => ({ value: `a:${a.slug}`, label: `${a.name} (district)` })),
+  ...hoods.filter((h) => h.shops.length && shows('neighborhood')).map((h) => ({ value: h.slug, label: h.name })),
   ...corridors.map((c) => ({ value: `c:${c.slug}`, label: `${c.name} (featured street)` })),
 ];
+// Where to search, as separate filters (decision 0025: only the levels this instance shows). Choosing a district
+// narrows the neighborhood list; a featured street is its own choice, since it can cross neighborhood lines.
+const districtOpts = shows('district') ? areas.filter((a) => a.shops.length).map((a) => ({ slug: a.slug, name: a.name })) : [];
+const hoodOpts = shows('neighborhood') ? hoods.filter((h) => h.shops.length).map((h) => ({ slug: h.slug, name: h.name, district: h.areaSlug })).sort((a, b) => a.name.localeCompare(b.name)) : [];
+const streetOpts = corridors.map((c) => ({ slug: c.slug, name: c.name }));
 const chipsForClient = Object.fromEntries(Object.entries(CHIPS).map(([k, v]) => [k, v.label]));
 ---
-<Base title="Search" crumbs={crumbsFor('city')} description="Find independent shops that likely carry what you're looking for.">
-  <div class="search-page" data-search data-index={JSON.stringify(index)} data-scopes={JSON.stringify(scopes)} data-chips={JSON.stringify(chipsForClient)}>
-    <p class="eyebrow">Search what shops carry</p>
+<Base title="Search" crumbs={crumbsFor('city')} description="Find an independent shop by name, or find the shops that likely carry what you're looking for.">
+  <div class="search-page" data-search data-index={JSON.stringify(index)} data-scopes={JSON.stringify(scopes)} data-everywhere={ROOT_NAME} data-chips={JSON.stringify(chipsForClient)}>
+    <p class="eyebrow">Search shops and what they carry</p>
     <h1>Who might have it?</h1>
-    <p class="lede">Search for a thing, not a store. Results are shops that <strong>likely carry</strong> it, with the reason. Small shops can't list live stock, so call or stop by to check.</p>
+    <p class="lede">Type a shop's name, or a thing you need. Shops whose name matches come first; after them, shops that <strong>likely carry</strong> it, with the reason. Small shops can't list live stock, so call or stop by to check.</p>
 
     <form class="search-form" role="search" onsubmit="return false">
       <label class="sr" for="q">Search</label>
-      <input id="q" name="q" type="search" placeholder="Canning jars, a vintage lamp, Korean groceries…" autocomplete="off" enterkeyhint="search" autofocus />
-      <label class="sr" for="in">Where</label>
-      <select id="in" name="in">
-        {scopes.map((s) => <option value={s.value}>{s.label}</option>)}
-      </select>
+      <input id="q" name="q" type="search" placeholder="A shop's name, or a thing: canning jars, a vintage lamp…" autocomplete="off" enterkeyhint="search" autofocus />
     </form>
+    <div class="where" role="group" aria-label="Where to search">
+      {districtOpts.length > 1 && <label>District<select data-where="district" title="Search one district"><option value="">All districts</option>{districtOpts.map((d) => <option value={d.slug}>{d.name}</option>)}</select></label>}
+      {hoodOpts.length > 1 && <label>Neighborhood<select data-where="hood" title="Search one neighborhood"><option value="">All neighborhoods</option>{hoodOpts.map((h) => <option value={h.slug} data-district={h.district}>{h.name}</option>)}</select></label>}
+      {streetOpts.length > 0 && <label>Featured street<select data-where="street" title="Search one featured street; it can cross neighborhood lines"><option value="">Any street</option>{streetOpts.map((c) => <option value={c.slug}>{c.name}</option>)}</select></label>}
+    </div>
 
     <div class="suggest" aria-label="Example searches">
       {SUGGESTIONS.map((s) => <button type="button" class="chip" data-suggest={s}>{s}</button>)}
@@ -47,15 +53,36 @@ const chipsForClient = Object.fromEntries(Object.entries(CHIPS).map(([k, v]) => 
 </Base>
 
 <script>
-  import { search, type IndexEntry, type Result } from '../lib/search';
+  import { search, whyHtml, type IndexEntry, type Result } from '../lib/search';
   import { mergeOwnerDrafts } from '../lib/search-owner';
 
   const root = document.querySelector<HTMLElement>('[data-search]')!;
   const index: IndexEntry[] = JSON.parse(root.dataset.index!);
   const scopes: { value: string; label: string }[] = JSON.parse(root.dataset.scopes!);
+  const everywhere = root.dataset.everywhere ?? '';
   const chipLabels: Record<string, string> = JSON.parse(root.dataset.chips!);
   const input = root.querySelector<HTMLInputElement>('#q')!;
-  const select = root.querySelector<HTMLSelectElement>('#in')!;
+  // The where-filters combine into one scope: a street, else a neighborhood, else a district, else everywhere.
+  const dSel = root.querySelector<HTMLSelectElement>('[data-where="district"]');
+  const hSel = root.querySelector<HTMLSelectElement>('[data-where="hood"]');
+  const cSel = root.querySelector<HTMLSelectElement>('[data-where="street"]');
+  const scopeValue = () => (cSel?.value ? `c:${cSel.value}` : hSel?.value ? hSel.value : dSel?.value ? `a:${dSel.value}` : '');
+  const syncHoods = () => {
+    if (!hSel) return;
+    for (const o of hSel.options) if (o.value) o.hidden = !!dSel?.value && o.dataset.district !== dSel.value;
+    if (hSel.selectedOptions[0]?.hidden) hSel.value = '';
+  };
+  const setScope = (v: string) => {
+    if (dSel) dSel.value = v.startsWith('a:') ? v.slice(2) : '';
+    if (hSel) { hSel.value = v && !v.includes(':') ? v : ''; const d = hSel.selectedOptions[0]?.dataset.district; if (d && dSel) dSel.value = d; }
+    if (cSel) cSel.value = v.startsWith('c:') ? v.slice(2) : '';
+    syncHoods();
+  };
+  const scopeLabel = (v: string) => {
+    if (v.startsWith('c:')) return cSel?.selectedOptions[0]?.textContent ?? '';
+    if (v.startsWith('a:')) return dSel?.selectedOptions[0]?.textContent ?? '';
+    return hSel?.selectedOptions[0]?.textContent ?? '';
+  };
   const results = root.querySelector<HTMLElement>('[data-results]')!;
   const pool = root.querySelector<HTMLElement>('[data-pool]')!;
   const summary = root.querySelector<HTMLElement>('[data-summary]')!;
@@ -76,7 +103,7 @@ const chipsForClient = Object.fromEntries(Object.entries(CHIPS).map(([k, v]) => 
       const c = card(r.entry.slug); if (!c) continue;
       const why = document.createElement('p');
       why.className = 'why';
-      why.innerHTML = `<span class="likely">Likely carries</span> ${r.reasons.map(esc).join(' · ')}`;
+      why.innerHTML = whyHtml(r, esc);
       c.querySelector('.body')!.append(why);
       results.append(c);
     }
@@ -84,7 +111,7 @@ const chipsForClient = Object.fromEntries(Object.entries(CHIPS).map(([k, v]) => 
   }
 
   function run() {
-    const q = input.value.trim(), scope = select.value;
+    const q = input.value.trim(), scope = scopeValue();
     const url = new URL(location.href);
     q ? url.searchParams.set('q', q) : url.searchParams.delete('q');
     scope ? url.searchParams.set('in', scope) : url.searchParams.delete('in');
@@ -94,34 +121,40 @@ const chipsForClient = Object.fromEntries(Object.entries(CHIPS).map(([k, v]) => 
 
     const all = search(index, q);
     const here = all.filter((r) => inScope(r.entry, scope));
-    const where = scope ? `on ${scopes.find((s) => s.value === scope)?.label.replace(/ \((walk|district|featured street)\)/, '')}` : 'across Portland';
-    const whereHood = scope && !scope.startsWith('c:') ? `in ${scopes.find((s) => s.value === scope)?.label.replace(' (district)', '')}` : where;
+    const where = scope ? `on ${scopeLabel(scope)}` : `across ${everywhere}`;
+    const whereHood = scope && !scope.startsWith('c:') ? `in ${scopeLabel(scope)}` : where;
     show(here.slice(0, 40));
-    summary.textContent = here.length
-      ? `${here.length} ${here.length === 1 ? 'shop' : 'shops'} ${whereHood} likely ${here.length === 1 ? 'carries' : 'carry'} "${q}"${here.length > 40 ? ' (showing the best 40)' : ''}.`
-      : '';
+    // Name matches and "likely carries" matches are counted separately, since they mean different things.
+    const named = here.filter((r) => r.nameMatch).length, carry = here.length - named;
+    const parts = [
+      named && `${named} ${named === 1 ? 'shop' : 'shops'} ${whereHood} with "${q}" in the name`,
+      carry && `${carry} ${named ? 'more' : `${carry === 1 ? 'shop' : 'shops'} ${whereHood}`} likely ${carry === 1 ? 'carries' : 'carry'} "${q}"`,
+    ].filter(Boolean);
+    summary.textContent = parts.length ? `${parts.join('; ')}${here.length > 40 ? ' (showing the best 40)' : ''}.` : '';
 
     const elsewhere = all.length - here.length;
     if (scope && elsewhere > 0) {
       widen.hidden = false;
-      widen.innerHTML = `<p>${here.length ? 'Also' : 'None here, but'} ${elsewhere} more across Portland. <button type="button" class="btn" data-everywhere>Search all of Portland</button></p>`;
-      widen.querySelector('[data-everywhere]')!.addEventListener('click', () => { select.value = ''; run(); });
+      widen.innerHTML = `<p>${here.length ? 'Also' : 'None here, but'} ${elsewhere} more across ${everywhere}. <button type="button" class="btn" data-everywhere>Search all of ${everywhere}</button></p>`;
+      widen.querySelector('[data-everywhere]')!.addEventListener('click', () => { setScope(''); run(); });
     }
     if (!all.length) {
       empty.hidden = false;
-      empty.innerHTML = `<h2>No shop pages mention "${esc(q)}" yet</h2>
-        <p>Try a broader word (for example "kitchen" instead of a brand), or one of the searches below. When owners describe what they carry, more searches like this will find them.</p>`;
+      empty.innerHTML = `<h2>No shop names or pages mention "${esc(q)}" yet</h2>
+        <p>Check the spelling of a shop's name, or try a broader word (for example "kitchen" instead of a brand), or one of the searches below. When owners describe what they carry, more searches like this will find them.</p>`;
     }
   }
 
   let t: number | undefined;
   input.addEventListener('input', () => { clearTimeout(t); t = window.setTimeout(run, 150); });
-  select.addEventListener('change', run);
+  dSel?.addEventListener('change', () => { if (hSel) hSel.value = ''; if (cSel) cSel.value = ''; syncHoods(); run(); });
+  hSel?.addEventListener('change', () => { if (cSel) cSel.value = ''; const d = hSel.selectedOptions[0]?.dataset.district; if (d && dSel) dSel.value = d; syncHoods(); run(); });
+  cSel?.addEventListener('change', () => { if (cSel.value) { if (dSel) dSel.value = ''; if (hSel) hSel.value = ''; syncHoods(); } run(); });
   for (const b of root.querySelectorAll<HTMLButtonElement>('[data-suggest]')) b.addEventListener('click', () => { input.value = b.dataset.suggest!; run(); input.focus(); });
 
   const params = new URLSearchParams(location.search);
   input.value = params.get('q') ?? '';
-  if (params.get('in') && scopes.some((s) => s.value === params.get('in'))) select.value = params.get('in')!;
+  if (params.get('in') && scopes.some((s) => s.value === params.get('in'))) setScope(params.get('in')!);
   run();
 </script>
 
@@ -129,7 +162,10 @@ const chipsForClient = Object.fromEntries(Object.entries(CHIPS).map(([k, v]) => 
   .search-form { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1.2rem 0 .8rem; }
   .search-form input { flex: 1 1 18rem; min-width: 0; min-height: 52px; padding: .6rem 1.1rem; border-radius: 999px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 1.1rem; }
   .search-form input:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
-  .search-form select { flex: 0 1 auto; min-height: 52px; padding: .5rem 1rem; border-radius: 999px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; }
+  .where { display: flex; flex-wrap: wrap; gap: .6rem 1rem; margin: -.2rem 0 1rem; }
+  .where label { display: grid; gap: .2rem; font-size: .82rem; font-weight: 600; color: var(--ink-2); }
+  /* Our own arrow, inset from the rounded edge (the browser's sits against it). */
+  .where select { min-height: 44px; padding: .4rem .9rem; border-radius: 999px; border: 1.5px solid var(--line); background-color: var(--surface); color: var(--ink); font: inherit; font-size: .95rem; max-width: 100%; appearance: none; -webkit-appearance: none; padding-right: 2.4rem; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23777' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 1rem center; background-size: 12px 8px; }
   .suggest { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: 1.2rem; }
   .chip { font: inherit; font-size: .88rem; min-height: 38px; padding: .3rem .85rem; border-radius: 999px; border: 1px dashed var(--line); background: transparent; color: var(--ink); cursor: pointer; }
   .chip:hover { border-style: solid; }

@@ -30,12 +30,23 @@ const crumbs = [...crumbsFor('shop', { shop }).slice(0, -1), { label: shop.name,
       <p class="muted small">A short note for shoppers: something new on the shelf, an event, seasonal hours. It shows at the top of your page under Store updates and, for 30 days, in "Fresh from owners" on your neighborhood's page. No prices: they go stale fast.</p>
       <form class="post" data-post>
         <label>Update <span class="muted" data-count>0/200</span><textarea name="text" rows="3" maxlength="200" required placeholder="e.g. A truckload of mid-century chairs just arrived."></textarea></label>
-        <label>Tag <span class="muted">(optional)</span><select name="tag">{UPDATE_TAGS.map((t) => <option value={t}>{t || 'None'}</option>)}</select></label>
+        <label>Tag <span class="muted">(optional)</span><span class="hint">A label shown with the update, so shoppers can tell an event from new stock at a glance</span><select name="tag">{UPDATE_TAGS.map((t) => <option value={t}>{t || 'None'}</option>)}</select></label>
         <div class="btn-row"><button class="btn btn-primary">Post update</button></div>
         <p class="result" data-post-result aria-live="polite"></p>
       </form>
       <h3>Your updates</h3>
       <ul class="my-updates" data-mine></ul>
+    </section>
+
+    <section class="card block" aria-labelledby="team-h">
+      <h2 id="team-h">Editors</h2>
+      <p class="muted small">You're the primary owner. You can invite up to five editors: they can edit your page, post updates and set your shop status, but can't add or remove people, hand over the page, or remove it.</p>
+      <ul class="team" data-team></ul>
+      <form class="post" data-invite>
+        <label>Invite an editor<span class="hint">They get an email with a sign-in link, good for 7 days. They need to sign in with this address.</span><input type="email" required maxlength="120" placeholder="e.g. sam@yourshop.com" autocomplete="off"></label>
+        <div class="btn-row"><button class="btn">Send invite</button></div>
+      </form>
+      <p class="result" data-team-result aria-live="polite"></p>
     </section>
 
     <section class="card block links">
@@ -50,7 +61,8 @@ const crumbs = [...crumbsFor('shop', { shop }).slice(0, -1), { label: shop.name,
 </Base>
 
 <script>
-  import { load, counter, ACTIONS, type ShopLite } from '../../../lib/admin';
+  import { load, counter, ACTIONS, logAddition, appeal, canAppeal, type ShopLite } from '../../../lib/admin';
+  import { loadTeam, saveTeam, MAX_EDITORS } from '../../../lib/claims';
   import { loadUpdates, saveUpdates, visibleUpdates, daysAgo, agoText } from '../../../lib/owner-updates';
 
   const root = document.querySelector<HTMLElement>('[data-owner-tools]')!;
@@ -64,14 +76,38 @@ const crumbs = [...crumbsFor('shop', { shop }).slice(0, -1), { label: shop.name,
     const s = load();
     const host = root.querySelector<HTMLElement>('[data-notices]')!;
     const pending = s?.scheduled.filter((x) => x.slug === shop.slug) ?? [];
+    // Independence not confirmed (decision 0024): the reason and who to follow up with, for the owner only.
+    const ind = s?.notices?.[shop.slug];
+    const indHtml = ind && ind.status !== 'resolved' ? `<article class="notice ind-notice">
+        <p><strong>${ind.status === 'hidden' ? 'Your shop is hidden from shoppers' : 'Your shop will be hidden from shoppers unless this is sorted out'}: a local admin couldn't confirm it's independent.</strong></p>
+        <p>Their note: "${esc(ind.note)}"</p>
+        <p><strong>Follow up with:</strong> ${esc(ind.contact || 'a local admin')}. Once they can confirm the business is independently owned, with five or fewer locations, your page comes back. ${ind.status === 'hidden' ? 'You can still see and edit it.' : 'You can also reply below to stop the hide while you sort it out.'}</p>
+        <p class="muted small">Only you can see this notice. ${esc(ind.by)}, ${new Date(ind.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}.</p>
+      </article>` : '';
     const history = (s?.log ?? []).filter((e) => e.target === shop.slug && ['took-effect', 'countered', 'withdrawn', 'action'].includes(e.kind) && e.actor !== 'owner').slice(-5).reverse();
-    host.innerHTML = `${pending.map((p) => `<article class="notice" data-notice="${p.id}">
+    // Immediate actions (T-18 super admins, T-21 emergencies): what happened, and an appeal to someone else when one is possible.
+    const revs = Object.values(s?.reversible ?? {}).filter((r) => r.slug === shop.slug && r.status === 'in-effect' && (r.kind === 'emergency' || ACTIONS[r.action].drastic));
+    const revHtml = revs.map((r) => `<article class="notice" data-rev="${r.id}">
+        <p><strong>${r.kind === 'emergency' ? `Emergency action: ${esc(ACTIONS[r.action].after.replace(' (emergency)', '').toLowerCase())}` : `A super admin acted right away: ${esc(ACTIONS[r.action].label.toLowerCase())}`}.</strong>${r.category ? ` Reason given: ${esc(r.category.toLowerCase())}.` : ''}</p>
+        <p class="muted small">Their note: "${esc(r.reason)}" · ${esc(r.byName)}, ${new Date(r.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}. It can be reversed in one step.</p>
+        ${r.appeal ? `<p><strong>Appeal sent</strong> to ${esc(r.appeal.toName)}, ${new Date(r.appeal.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}. They'll decide, usually within 3 days.</p>`
+          : canAppeal(r) ? `<form class="counter-form"><label>Appeal: tell ${r.kind === 'super' ? 'another super admin' : 'another admin'} what's going on<span class="hint">It goes to someone other than the person who acted. The action stays in place until they decide.</span><textarea rows="2" maxlength="300" required placeholder="e.g. Those edits were mine. I changed our links because we moved our online store."></textarea></label><div class="btn-row"><button class="btn btn-primary">Send appeal</button></div></form>`
+          : `<p class="muted small">There's no other super admin to hear an appeal yet, so this can't be appealed here.</p>`}
+      </article>`).join('');
+    const frozenHtml = s?.frozen?.[shop.slug] ? '<p class="notice"><strong>Your page is frozen.</strong> Nobody can edit it until the emergency is sorted out. Shop status changes still work.</p>' : '';
+    host.innerHTML = `${frozenHtml}${revHtml}${indHtml}${pending.map((p) => `<article class="notice" data-notice="${p.id}">
         <p><strong>An admin plans to: ${esc(ACTIONS[p.action].label.toLowerCase())}.</strong> It takes effect on ${day(p.effectiveAt)} unless you respond.</p>
         <p class="muted small">Their reason: "${esc(p.reason)}"${p.action === 'mark-closed' ? ' · Meanwhile your page shows "Reported permanently closed."' : ''}</p>
         <form class="counter-form"><label>Tell the admins what's going on<textarea rows="2" maxlength="300" required placeholder="e.g. We're open, just closed for a week of renovations."></textarea></label>
         <div class="btn-row"><button class="btn btn-primary">Send and stop this</button></div></form>
-      </article>`).join('') || '<p class="muted">Nothing needs your attention. If an admin ever plans to close, hide or change your listing, you\'ll be told here and by email, with a week to respond.</p>'}
+      </article>`).join('') || (indHtml || revHtml ? '' : '<p class="muted">Nothing needs your attention. If an admin ever plans to close, hide or change your listing, you\'ll be told here and by email, with a week to respond.</p>')}
       ${history.length ? `<h3>Recent activity on your listing</h3><ul class="history">${history.map((e) => `<li><span class="muted small">${new Date(e.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span> ${esc(e.action)}: ${esc(e.after)}</li>`).join('')}</ul>` : ''}`;
+    host.querySelectorAll<HTMLElement>('[data-rev]').forEach((n) => n.querySelector('form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const st = load(); if (!st) return;
+      const out = await appeal(st, n.dataset.rev!, n.querySelector('textarea')!.value.trim());
+      toast(out.message); renderNotices();
+    }));
     host.querySelectorAll<HTMLElement>('[data-notice]').forEach((n) => n.querySelector('form')!.addEventListener('submit', async (e) => {
       e.preventDefault();
       const st = load(); if (!st) return;
@@ -100,7 +136,37 @@ const crumbs = [...crumbsFor('shop', { shop }).slice(0, -1), { label: shop.name,
     renderMine();
   });
 
-  renderNotices(); renderMine();
+  // Editors (claim-flow.md): one primary owner, up to five editors; the primary can hand the page to an editor.
+  function renderTeam() {
+    const t = loadTeam(shop.slug);
+    root.querySelector('[data-team]')!.innerHTML = `<li><span><strong>You</strong> · primary owner</span></li>${t.editors.map((e, i) => `<li><span>${esc(e.email)} · editor <span class="muted small">invited ${new Date(e.invitedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span></span><span class="btn-row"><button type="button" class="btn small-btn" data-hand="${i}" title="They become the primary owner right away; you become an editor">Make primary owner</button><button type="button" class="btn small-btn" data-rm="${i}">Remove</button></span></li>`).join('')}`;
+    const full = t.editors.length >= MAX_EDITORS;
+    root.querySelector<HTMLButtonElement>('[data-invite] button')!.disabled = full;
+    root.querySelectorAll<HTMLButtonElement>('[data-rm]').forEach((b) => b.addEventListener('click', async () => {
+      const [gone] = t.editors.splice(Number(b.dataset.rm), 1); saveTeam(shop.slug, t);
+      await logAddition(shop.slug, shop.name, 'owner', 'Editor removed', `${gone.email} removed by the primary owner`, 'Remove editor');
+      teamMsg(`${gone.email} can no longer edit your page. We've let them know.`); renderTeam();
+    }));
+    root.querySelectorAll<HTMLButtonElement>('[data-hand]').forEach((b) => b.addEventListener('click', async () => {
+      const e = t.editors[Number(b.dataset.hand)];
+      if (!confirm(`Make ${e.email} the primary owner? It takes effect right away, and you become an editor.`)) return;
+      await logAddition(shop.slug, shop.name, 'owner', `Primary owner is now ${e.email}`, 'Handed over by the previous primary owner, who stays as an editor', 'Hand over page');
+      teamMsg(`${e.email} is now the primary owner, and you're an editor. (Prototype: this browser keeps acting as the owner.)`);
+    }));
+  }
+  const teamMsg = (m: string) => { root.querySelector('[data-team-result]')!.textContent = m; };
+  root.querySelector<HTMLFormElement>('[data-invite]')!.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const input = (e.target as HTMLFormElement).querySelector('input')!, email = input.value.trim().toLowerCase();
+    const t = loadTeam(shop.slug);
+    if (t.editors.some((x) => x.email === email)) return teamMsg(`${email} is already an editor.`);
+    if (t.editors.length >= MAX_EDITORS) return teamMsg(`You can have up to ${MAX_EDITORS} editors.`);
+    t.editors.push({ email, invitedAt: Date.now() }); saveTeam(shop.slug, t);
+    await logAddition(shop.slug, shop.name, 'owner', 'Editor invited', `${email} invited by the primary owner`, 'Invite editor');
+    input.value = ''; teamMsg(`Invite sent to ${email}. The link is good for 7 days.`); renderTeam();
+  });
+
+  renderNotices(); renderMine(); renderTeam();
 </script>
 
 <style>
@@ -117,5 +183,9 @@ const crumbs = [...crumbsFor('shop', { shop }).slice(0, -1), { label: shop.name,
   .my-updates li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .4rem .8rem; padding: .5rem .7rem; border: 1px solid var(--line); border-radius: 10px; }
   .result { margin: 0; color: var(--open); font-weight: 600; }
   .result:empty { display: none; }
+  .team { list-style: none; padding: 0; margin: 0 0 .8rem; display: grid; gap: .4rem; }
+  .team li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .4rem .8rem; padding: .5rem .7rem; border: 1px solid var(--line); border-radius: 10px; }
+  .post input[type=email] { font: inherit; font-weight: 400; padding: .5rem .7rem; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); min-height: 44px; }
+  .ind-notice { border-left-color: var(--accent); }
   .small-btn { min-height: 34px; padding: .2rem .8rem; font-size: .85rem; }
 </style>

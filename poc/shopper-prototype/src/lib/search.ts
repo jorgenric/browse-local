@@ -202,7 +202,30 @@ for (const [words, cats] of V) for (const w of words) {
 // Words too common in shop names to mean anything on their own ("Food Mart", "Market & Deli").
 const GENERIC_NAME = new Set(['food', 'market', 'center', 'centre', 'supply', 'house', 'company', 'trading', 'outlet', 'depot', 'plus', 'city', 'express', 'deli', 'mart', 'llc', 'inc', 'portland', 'pdx']);
 
-export interface Result { entry: IndexEntry; score: number; reasons: string[] }
+// nameMatch: the search text appears in the shop's name. Those shops are always returned, ahead of the rest.
+export interface Result { entry: IndexEntry; score: number; reasons: string[]; nameMatch: boolean }
+
+// Names compared without case, accents or punctuation; apostrophes are dropped, so "eds" finds "Ed's House
+// of Gems", and "&" is ignored, so "board & bard" finds "Board & Bard Games". Spaces are kept, so a match
+// can't run across two words. Two characters minimum, so a single letter doesn't match everything.
+// Returns how good the match is: 3 a whole word or phrase, 2 the start of a word, 1 inside a word, 0 none.
+const nameText = (s: string) => ` ${norm(s.replace(/['’]/g, ''))} `;
+export function nameMatches(name: string, query: string): number {
+  const q = norm(query.replace(/['’]/g, ''));
+  if (q.length < 2) return 0;
+  const n = nameText(name);
+  if (n.includes(` ${q} `)) return 3;
+  if (n.includes(` ${q}`)) return 2;
+  return n.includes(q) ? 1 : 0;
+}
+
+// The line under a result: "Name match" for a shop found by its name, else why it likely carries the thing.
+export function whyHtml(r: Result, esc: (s: string) => string): string {
+  const rest = r.reasons.filter((x) => x !== 'Name matches');
+  return r.nameMatch
+    ? `<span class="likely">Name match</span>${rest.length ? ` Also: ${rest.map(esc).join(' · ')}` : ''}`
+    : `<span class="likely">Likely carries</span> ${r.reasons.map(esc).join(' · ')}`;
+}
 
 // Does a list of phrases mention a query term (one word, or a two-word phrase)? Returns the first that does.
 function mention(list: string[], term: string): string | null {
@@ -228,20 +251,21 @@ function terms(query: string) {
 
 export function search(index: IndexEntry[], query: string): Result[] {
   const q = terms(query);
-  if (!q.length) return [];
+  const anyName = index.some((e) => nameMatches(e.name, query) > 0);
+  if (!q.length && !anyName) return [];
   // The last term is what's being looked for ("lamp" in "vintage lamp"); earlier terms refine it.
   const head = q[q.length - 1];
-  const ordered = [head, ...q.slice(0, -1)];
-  const qPhrase = norm(query);
+  const ordered = head ? [head, ...q.slice(0, -1)] : []; // empty when only a name can match (e.g. "the")
   const out: Result[] = [];
   for (const e of index) {
     let score = 0;
     const why = new Map<string, number>();
     const add = (pts: number, reason: string) => { score += pts; why.set(reason, Math.max(pts, why.get(reason) ?? 0)); };
-    if (qPhrase.length > 2 && norm(e.name).includes(qPhrase)) add(12, 'Name matches');
+    const nameLevel = nameMatches(e.name, query), nameMatch = nameLevel > 0;
+    if (nameMatch) add(30 + nameLevel * 5, 'Name matches');
     let matched = 0, headHit = false;
     for (const { term: t, text } of ordered) {
-      const isHead = t === head.term;
+      const isHead = t === head!.term;
       let hit = false;
       const k = mention(e.known, t); if (k) { add(8, `Known for: ${k}`); hit = true; }
       const sh = mention(e.shelf, t); if (sh) { add(7, `Featured item: ${sh}`); hit = true; }
@@ -269,12 +293,12 @@ export function search(index: IndexEntry[], query: string): Result[] {
       }
       if (hit) { matched++; if (isHead) headHit = true; }
     }
-    // A shop must match what's being looked for, unless it matches every word some other way.
-    if (!score || (!headHit && matched < q.length)) continue;
-    score *= matched / q.length;
+    // A shop must match what's being looked for, unless it matches every word some other way, or its name matches.
+    if (!nameMatch && (!score || (!headHit && matched < q.length))) continue;
+    if (!nameMatch) score *= matched / q.length;
     // Show the most specific reasons: what the shop says about itself beats what its category suggests.
     const reasons = [...why].sort((a, b) => b[1] - a[1]).map(([r]) => r).slice(0, 2);
-    out.push({ entry: e, score, reasons });
+    out.push({ entry: e, score, reasons, nameMatch });
   }
   return out.sort((a, b) => b.score - a.score || a.entry.name.localeCompare(b.entry.name));
 }

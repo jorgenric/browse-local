@@ -1,6 +1,6 @@
 # 0008: Neighborhoods first; corridors become optional featured streets
 
-- Status: accepted
+- Status: accepted; a featured street can be an instance's top level when nothing broader is configured ([decision 0025](0025-state-instances-and-top-level.md))
 - Date: 2026-11-27
 - Decided by: Eric
 - Settles: C-17

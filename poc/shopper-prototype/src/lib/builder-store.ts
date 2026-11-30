@@ -54,6 +54,10 @@ export interface Draft {
   callsWelcome: 'yes' | 'no' | '';
   // 7. Accessibility (see accessibility.ts). Optional so older drafts still load.
   a11y?: A11y;
+  // 8. Your style (T-19): a color theme, a logo and a free text section, within the fixed page structure.
+  theme?: string;                  // a ThemeKey from shop-themes.ts; Classic when unset
+  hasLogo?: boolean;               // the logo image is stored with the photos
+  freeform?: string;               // free text in the toolbar's marks (see renderFreeform)
 }
 
 const key = (slug: string) => `ww:build:${slug}`;

@@ -6,7 +6,7 @@
 // Area street views pass groups with a "section" (neighborhood): each neighborhood gets a sign, and the
 // picker offers every street, grouped under "All <neighborhood>".
 import ShopVisual from './ShopVisual.astro';
-import { url, shortAddress, crossStreet, type WalkGroup } from '../lib/data';
+import { url, shortAddress, crossStreet, hoodBySlug, type WalkGroup } from '../lib/data';
 import { CHIPS, chipColor } from '../lib/chips';
 
 interface Props { groups: WalkGroup[]; title: string; id?: string; allLabel?: string }
@@ -80,7 +80,7 @@ const blockText = (s: (typeof flat)[number]['s'], g: WalkGroup) => (g.street && 
         : (() => {
             const { s, g, gi } = flat[it.index];
             return (
-              <button type="button" class="front" data-index={it.index} data-chip={s.chip} data-slug={s.slug} data-street-name={g.short} data-group={gi} data-section={g.section ?? ''} data-block={blockText(s, g)} aria-label={`${s.name}, ${shortAddress(s) ?? g.short}`}>
+              <button type="button" class="front" data-index={it.index} data-hood={s.hoodSlug} data-district={hoodBySlug.get(s.hoodSlug)?.areaSlug ?? ''} data-chip={s.chip} data-slug={s.slug} data-street-name={g.short} data-group={gi} data-section={g.section ?? ''} data-block={blockText(s, g)} aria-label={`${s.name}, ${shortAddress(s) ?? g.short}`}>
                 <ShopVisual shop={s} eager={it.index < 4} />
                 {s.number != null && <span class="num">{s.number}</span>}
               </button>
@@ -129,7 +129,7 @@ const blockText = (s: (typeof flat)[number]['s'], g: WalkGroup) => (g.street && 
     // matches: passes search and filters. shown: also on the chosen street (or every street, with "All").
     // Shops closed for good (by their owner, or after an uncountered admin closure) leave the street view.
     for (const f of fronts) f.toggleAttribute('data-closed-hidden', !!statusOf(f.dataset.slug!)?.hideFromWalk);
-    const matches = (f: HTMLElement) => !f.hasAttribute('data-chip-hidden') && !f.hasAttribute('data-search-hidden') && !f.hasAttribute('data-closed-hidden');
+    const matches = (f: HTMLElement) => !f.hasAttribute('data-chip-hidden') && !f.hasAttribute('data-search-hidden') && !f.hasAttribute('data-place-hidden') && !f.hasAttribute('data-closed-hidden');
     const shown = (f: HTMLElement) => matches(f) && !f.hasAttribute('data-street-hidden');
     const visible = () => fronts.filter(shown);
     const findInput = root.closest('[data-find]')?.querySelector<HTMLInputElement>('[data-find-q]') ?? null;
@@ -229,15 +229,29 @@ const blockText = (s: (typeof flat)[number]['s'], g: WalkGroup) => (g.street && 
     streetSel?.addEventListener('change', () => walkStreet(streetSel.value));
     root.querySelectorAll<HTMLButtonElement>('[data-group-jump]').forEach((b) => b.addEventListener('click', () => { if (streetSel?.value !== b.dataset.groupJump) walkStreet(b.dataset.groupJump!); }));
     root.querySelectorAll<HTMLButtonElement>('[data-section-jump]').forEach((b) => b.addEventListener('click', () => { const v = `sec:${b.dataset.sectionJump}`; if (streetSel?.value !== v) walkStreet(v); }));
-    // Keep the picker's counts in step with search and filters; streets with nothing showing can't be picked.
+    // The picker lists only streets (and neighborhoods) with shops showing, in step with search and filters,
+    // ending with a note saying so. Its full list is read once, then rebuilt from it each time.
+    type PickEntry = { value: string; short: string; group: string | null };
+    const master: PickEntry[] = streetSel ? [...streetSel.querySelectorAll<HTMLOptionElement>('option')].filter((o) => o.value).map((o) => ({ value: o.value, short: o.dataset.short ?? '', group: o.parentElement instanceof HTMLOptGroupElement ? o.parentElement.label : null })) : [];
     const updatePicker = () => {
       if (!streetSel) return;
       const m = fronts.filter(matches);
-      for (const o of streetSel.options) {
-        const n = m.filter((f) => inChoice(f, o.value)).length;
-        o.textContent = `${o.dataset.short} (${n})`;
-        o.disabled = n === 0;
+      const keep = streetSel.value;
+      const opt = (e: PickEntry, n: number) => { const o = document.createElement('option'); o.value = e.value; o.dataset.short = e.short; o.textContent = `${e.short} (${n})`; return o; };
+      const out: HTMLElement[] = [];
+      let groupEl: HTMLOptGroupElement | null = null, groupName: string | null = null;
+      for (const e of master) {
+        const n = m.filter((f) => inChoice(f, e.value)).length;
+        if (n === 0 && e.value !== 'all') continue;
+        if (e.group !== groupName) { groupName = e.group; groupEl = null; }
+        if (e.group) { if (!groupEl) { groupEl = document.createElement('optgroup'); groupEl.label = e.group; out.push(groupEl); } groupEl.append(opt(e, n)); }
+        else out.push(opt(e, n));
       }
+      const note = document.createElement('option');
+      note.disabled = true; note.value = ''; note.textContent = 'Only displaying streets with shops';
+      out.push(note);
+      streetSel.replaceChildren(...out);
+      streetSel.value = [...streetSel.options].some((o) => o.value === keep) ? keep : 'all';
     };
 
     // When category filters hide storefronts, hide street signs and block markers with nothing left behind them.

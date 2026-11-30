@@ -1,6 +1,6 @@
 # Browse Local to-do list
 
-The single list of open work for the project. Updated November 26, 2026.
+The single list of open work for the project. Updated November 29, 2026.
 
 **How to use it**
 
@@ -21,7 +21,6 @@ Product and policy questions to settle. Most end in a [decision record](docs/dec
   - Parkrose's own stretch of NE Sandy has only 3, too few for a pilot on its own.
 
   Next: visit each shortlisted neighborhood's main streets (O-07), talk to owners (O-05), and gauge each business association's interest (O-03).
-- [ ] **C-07** Decide whether growth beyond Portland happens in one shared service, separate instances, or both [P3]. *Working assumption:* one shared Oregon service, with the software self-hostable for anyone who prefers their own. This decides who governs regions outside Portland, how costs are shared, and whether a statewide home organization is needed.
 - [ ] **C-10** Decide who appoints the first admins, and the balance between shop owners, business groups and residents [P0]. Terms, inactivity and removal are set by default in [decision 0004](docs/decisions/0004-administration-defaults.md). Depends on O-03, because the home organization's governance will shape this. With competitor blocking replaced by a heads-up (decision 0007), shop-owner admins can handle most work in their neighborhood; a couple of unaffiliated admins per region are still needed for items about admins' own shops and for second approvals. Governance actions (adding, changing or removing admins; region settings) currently follow a provisional rule in [decision 0011](docs/decisions/0011-home-areas-and-countered-actions.md): 7-day wait, all admins told, an objection goes to the home organization. The admin prototype implements it.
 - [ ] **C-19** Confirm the district names and their source [P1]. Shoppers see this level as "districts" ([decision 0019](docs/decisions/0019-districts.md)). Names can be confirmed or renamed on the admin page (Content › Districts & neighborhoods). [Decision 0009](docs/decisions/0009-areas-from-district-coalitions.md) uses Portland's seven district coalitions as areas, under plain names (East Portland, Central Northeast, Southeast, Northeast, North, Northwest & Downtown, Southwest). Check:
   - whether residents and the coalitions recognize these names; "Northwest & Downtown" is a guess
@@ -60,6 +59,7 @@ Partners, people, legal and outreach.
 
 - [ ] **O-09** Check domains, USPTO trademarks and the Oregon business registry for Browse Local (renamed from Window Walk, [decision 0015](docs/decisions/0015-rename-browse-local.md)). A first web search found no service by that name [P0]
 - [ ] **O-10** Get a quick open-data licensing opinion: ODbL obligations, PortlandMaps boundary data terms, and any data-sharing agreements [P1]
+- [ ] **O-14** Have a lawyer review the owner terms of use ([terms-of-use.md](docs/policy/terms-of-use.md), T-23) before launch, and decide whether a separate privacy policy is needed. The maintainer notes at the end of the file list the sections to check [P1]
 
 ## Technical
 
@@ -74,7 +74,11 @@ Proofs of concept, stack choices and build setup. PoCs go in [poc/](poc/).
 - [ ] **T-07** Image tagging of interior and shelf photos with a vision model [P2]
 
 **Design and data**
-- [ ] **T-13** Design the claim flow, now that C-15 has default rules: postcard and phone codes, expiry and attempts, editors, disputes, transfers, and handover of volunteer-drafted pages [P1]
+- [ ] **T-22** Further page customization beyond T-19 (backlog). For example, letting owners override individual theme colors; readability would be the owner's choice, with a contrast warning that never blocks.
+- [ ] **T-23** Terms of use for owners [P1]: a default, updatable terms of use shown to owners when they add or claim a shop, with protections against spam and hate speech. Default text: [terms-of-use.md](docs/policy/terms-of-use.md)
+  - Owners agree to the current version before publishing; each accepted version and date is stored, and material changes need agreeing again at the next sign-in.
+  - Updates go through governance (decision 0011) with a public changelog and 30 days' notice for material changes.
+  - Prototype done: `/terms/` reads the default text, and Add your shop and the claim step require agreeing and record the version. Still to build: updating the terms through governance, and asking owners to agree again after a material change.
 - [ ] **T-14** Contribute verified corrections from the seed data back to OpenStreetMap: closed or moved shops, mis-tagged shops and missing chain tags [P1]
 
 **Repo and build**
@@ -110,6 +114,17 @@ Proofs of concept, stack choices and build setup. PoCs go in [poc/](poc/).
 
 **Completed**
 
+- [x] **T-18** Super admins: declared in the instance settings, second-factor sign-in, any action anywhere with no wait, every action flagged and reversible, appeals to another super admin (none when there's only one): [decision 0026](docs/decisions/0026-super-admins-and-emergency-actions.md) (2026-11-29)
+- [x] **T-21** Emergency actions for moderators, region admins and super admins: hide listing, hide all photos, freeze page; immediate, reversible, flagged, with the owner's counter as an appeal to someone else: [decision 0026](docs/decisions/0026-super-admins-and-emergency-actions.md) (2026-11-29)
+- [x] **T-17** Claim flow in the prototype: claim steps with terms, methods, five tries and "Request another way"; independence check, alternate verification, disputes and revocation in the admin queue; owner-only notices; editors; changes of hands; postcards behind a request on Add your shop: [claim-flow.md](docs/architecture/claim-flow.md#in-the-prototype) (2026-11-29)
+- [x] **T-19** Owner page style within the fixed structure: a "Your style" builder step with 8 color themes (Classic, Harbor, Orchard, Ember, Blossom, Studio, Sunshine, Night market), a logo in a fixed square beside the name, and a free text section with a formatting toolbar (headings, bold, italic, lists, links; no HTML or embeds) shown after the standard sections (2026-11-29)
+- [x] **T-20** Dark mode dropped platform-wide for now: the Appearance switch and dark color tokens are gone from the prototype; every palette is light only (2026-11-29)
+- [x] Website audit: of 511 shop websites shown, 32 removed (11 belong to another business or a directory, 4 unconfirmed, 17 dead) and 1 replaced; decisions and reasons in `poc/shopper-prototype/src/data/website-audit.json`. The dead and wrong links are also corrections to send back to OpenStreetMap (T-14) (2026-11-29)
+- [x] Add your shop saves the shop first; it goes public once the owner enters their code on the shop's page. The form explains what happens next and how long each step takes; owners waiting on a person get a "Request review" button (once every 3 days) that flags and moves up their admin queue item, and a reminder bar until the shop is public (2026-11-29)
+- [x] Search by shop name: any search box returns shops whose name includes the search text (ignoring case and punctuation), listed first and marked "Name match", ahead of "likely carries" results (2026-11-29)
+- [x] **T-24** Prototype made instance-configurable: `instance.json` settings, `/<city>/...` addresses with redirects from `/or/...`, starting level computed from what's configured, and a scope setting to try one district, neighborhood or street: [decision 0025](docs/decisions/0025-state-instances-and-top-level.md) (2026-11-29)
+- [x] **C-07** One instance per state; communities in a state join it; shoppers start at the broadest level that offers a real choice, and never pick the state: [decision 0025](docs/decisions/0025-state-instances-and-top-level.md) (2026-11-29)
+- [x] **T-13** Claim flow design: verified claims go live, independence confirmed afterward with a hide and owner notice if it can't be, postcards on request: [decision 0024](docs/decisions/0024-claim-flow.md) and [claim-flow.md](docs/architecture/claim-flow.md) (2026-11-28)
 - [x] Replace per-shop follow with "Stay in touch" links to the shop's own channels; keep region digests (2026-11-27)
 - [x] Independence no longer depends on where owners live (not a chain or franchise, independently owned, five or fewer locations): [decision 0021](docs/decisions/0021-no-regional-ownership-rule.md). Seed files now carry full addresses (street, city, region, postcode) (2026-11-28)
 - [x] Seed a community with an LLM of the admins' choosing: a generated prompt, the `browse-local-seed/1` format, and a screened import where shops arrive unconfirmed: [decision 0020](docs/decisions/0020-llm-assisted-seeding.md) (2026-11-28)

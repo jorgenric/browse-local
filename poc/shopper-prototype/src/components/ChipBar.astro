@@ -47,7 +47,7 @@ const present = [...counts.entries()].sort((a, b) => b[1] - a[1]);
         const show = active.length === 0 || chipsOf(el).some((c) => active.includes(c));
         el.toggleAttribute('data-chip-hidden', !show);
         // Street-view storefronts filter too, but only the shop cards are counted.
-        if (!el.classList.contains('shop-card') || el.hasAttribute('data-search-hidden')) continue;
+        if (!el.classList.contains('shop-card') || el.hasAttribute('data-search-hidden') || el.hasAttribute('data-place-hidden')) continue;
         total++;
         if (show) shown++;
       }
@@ -58,7 +58,7 @@ const present = [...counts.entries()].sort((a, b) => b[1] - a[1]);
     };
     // Recount each chip: owners can put their shop in more than one category, and a search narrows the grid.
     const recount = () => {
-      const cards = [...document.querySelectorAll<HTMLElement>('[data-filterable] .shop-card[data-chip]')].filter((el) => !el.hasAttribute('data-search-hidden'));
+      const cards = [...document.querySelectorAll<HTMLElement>('[data-filterable] .shop-card[data-chip]')].filter((el) => !el.hasAttribute('data-search-hidden') && !el.hasAttribute('data-place-hidden'));
       for (const b of buttons) {
         const n = cards.filter((el) => chipsOf(el).includes(b.dataset.chipToggle!)).length;
         const span = b.querySelector('.n'); if (span) span.textContent = String(n);
@@ -88,5 +88,5 @@ const present = [...counts.entries()].sort((a, b) => b[1] - a[1]);
   .chip.clear { border-style: dashed; --c: var(--ink-2); }
   .chip.empty:not([aria-pressed='true']) { opacity: .45; }
   .filter-note { font-size: .85rem; }
-  :global([data-chip-hidden]), :global([data-search-hidden]) { display: none !important; }
+  :global([data-chip-hidden]), :global([data-search-hidden]), :global([data-place-hidden]) { display: none !important; }
 </style>

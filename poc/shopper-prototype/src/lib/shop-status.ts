@@ -52,7 +52,7 @@ export function statusOf(slug: string): StatusInfo | null {
   const into = mergedInto(slug);
   if (into) return { status: 'merged', label: 'Duplicate', mergedInto: into, ...gone };
   const h = adminState().hidden?.[slug];
-  if (h) return { status: h === 'not-fit' ? 'not-fit' : 'hidden', label: h === 'not-fit' ? 'Not listed' : 'Hidden', ...gone };
+  if (h) return { status: h === 'not-fit' ? 'not-fit' : 'hidden', label: h === 'not-fit' ? 'Not listed' : 'Hidden', ...gone }; // 'not-independent' hides too (decision 0024)
   const o = loadOwnerStatus(slug);
   if (o) {
     if (o.kind === 'temporary' && (!o.until || o.until >= today()))

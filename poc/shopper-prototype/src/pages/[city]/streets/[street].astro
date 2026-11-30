@@ -1,15 +1,16 @@
 ---
 // A featured street: a destination alongside neighborhoods, not inside one. It can run through several
-// neighborhoods, so its address is /or/portland/streets/<slug>/ and its breadcrumb is Portland › street.
-import Base from '../../../../layouts/Base.astro';
-import WalkStreet from '../../../../components/WalkStreet.astro';
-import FindShops from '../../../../components/FindShops.astro';
-import Slots from '../../../../components/Slots.astro';
-import MiniMap from '../../../../components/MiniMap.astro';
-import { corridors, crumbsFor, hoodBySlug, url, STREET_SCENES, STREETVIEW_KEY, photoSrc, type Corridor } from '../../../../lib/data';
+// neighborhoods, so its address is /<city>/streets/<slug>/ and its breadcrumb is city › street. In a street-only
+// instance it's the starting page (decision 0025).
+import Base from '../../../layouts/Base.astro';
+import WalkStreet from '../../../components/WalkStreet.astro';
+import FindShops from '../../../components/FindShops.astro';
+import Slots from '../../../components/Slots.astro';
+import MiniMap from '../../../components/MiniMap.astro';
+import { corridors, crumbsFor, hoodBySlug, url, STREET_SCENES, STREETVIEW_KEY, photoSrc, CITY, shows, type Corridor } from '../../../lib/data';
 
 export function getStaticPaths() {
-  return corridors.map((c) => ({ params: { street: c.slug }, props: { corridor: c } }));
+  return corridors.map((c) => ({ params: { city: CITY.slug, street: c.slug }, props: { corridor: c } }));
 }
 interface Props { corridor: Corridor }
 const { corridor } = Astro.props;
@@ -23,11 +24,11 @@ const list = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1)
   <div class="intro">
     <div class="intro-text">
       <p class="removed-note" data-c-removed={`street.${corridor.slug}`} hidden>An admin removed this featured street in this browser. It stays here until the site is rebuilt.</p>
-      <p class="eyebrow">Featured street · Portland<span data-c={`street.${corridor.slug}.district`}>{corridor.district ? ` · ${corridor.district}` : ''}</span></p>
+      <p class="eyebrow">Featured street · {CITY.name}<span data-c={`street.${corridor.slug}.district`}>{corridor.district ? ` · ${corridor.district}` : ''}</span></p>
       <h1 data-c={`street.${corridor.slug}.name`}>{corridor.name}</h1>
       <p class="lede" data-c={`street.${corridor.slug}.blurb`}>{corridor.blurb}</p>
       <p class="muted small">
-        {corridor.shops.length} independent shops, in {crosses.map((h, i) => <>{i > 0 && (i === crosses.length - 1 ? ' and ' : ', ')}<a href={url.hood(h.slug)}>{h.name}</a></>)}.
+        {corridor.shops.length} independent shops, in {crosses.map((h, i) => <>{i > 0 && (i === crosses.length - 1 ? ' and ' : ', ')}{shows('neighborhood') ? <a href={url.hood(h.slug)}>{h.name}</a> : h.name}</>)}.
         {claimed > 0 ? ` ${claimed} ${claimed === 1 ? 'owner has' : 'owners have'} built a page so far.` : ' No owners have claimed their pages yet.'}
         {corridor.district && <> Part of the {corridor.district} business district.</>}
       </p>
@@ -69,7 +70,7 @@ const list = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1)
     </section>
   )}
 
-  {crosses.length > 0 && (
+  {crosses.length > 0 && shows('neighborhood') && (
     <section id="hoods">
       <h2>Neighborhoods along {corridor.short}</h2>
       <div class="hoods">

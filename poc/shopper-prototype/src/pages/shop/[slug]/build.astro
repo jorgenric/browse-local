@@ -3,12 +3,14 @@
 // Prototype only: verification is pretended, and everything is saved in this browser.
 import Base from '../../../layouts/Base.astro';
 import ShopVisual from '../../../components/ShopVisual.astro';
-import { shops, crumbsFor, url } from '../../../lib/data';
+import { shops, crumbsFor, url, CITY } from '../../../lib/data';
 import { CHIPS, CHIP_KEYS, chipColor } from '../../../lib/chips';
 import { parseHours } from '../../../lib/hours';
 import { OWNER_PAGE_CSS } from '../../../lib/render-owner-page';
+import { THEMES, FREEFORM_MAX } from '../../../lib/shop-themes';
 import { HELP_OPTIONS, EMPTY_A11Y, RESTROOM_FEATURES, FITTING_FEATURES } from '../../../lib/accessibility';
 import { linksFromUrls, MAX_LINKS } from '../../../lib/channels';
+import { methodsFor, ownDomain, TERMS_VERSION } from '../../../lib/claims';
 
 export function getStaticPaths() {
   return shops.map((s) => ({ params: { slug: s.slug }, props: { shop: s } }));
@@ -40,16 +42,18 @@ const defaults = {
   a11y: { ...EMPTY_A11Y, help: ['service-animals'] },
 };
 const osmWheelchair = shop.wheelchair;
-const host = (() => { try { return shop.website ? new URL(shop.website).hostname.replace(/^www\./, '') : null; } catch { return null; } })();
+const host = ownDomain(shop.website);
 const chipsForClient =Object.fromEntries(CHIP_KEYS.map((k) => [k, { label: CHIPS[k].label, color: chipColor(k) }]));
-const METHODS = [
-  ['postcard', 'Postcard', 'We mail a code to the shop address. Arrives in 3 to 5 days.'],
-  ['phone', 'Phone call or text', `A code to the shop's public number${shop.phone ? ` (${shop.phone})` : ''}.`],
-  ['email', 'Email at your website', host ? `An address at ${host}.` : 'An address at your shop website\'s domain.'],
-  ['vouch', 'Business association', 'Your district business association or market organizer vouches for you.'],
-  ['steward', 'Neighborhood steward', 'A local volunteer stops by the shop.'],
-];
-const STEPS = ['The basics', 'The front door', 'Inside', 'Who we are', 'What we carry', 'How to visit', 'Accessibility'];
+// Claim methods offered up front (decision 0024): phone and email only when the shop's own number or domain is
+// on record. Postcards, and a registry check with a video call, come through "Request another way."
+const available = methodsFor(shop);
+const METHODS: [string, string, string][] = ([
+  ['phone', 'Phone call or text', `A 6-digit code to the shop's public number${shop.phone ? ` (${shop.phone})` : ''}. Arrives in a minute; good for 15 minutes.`],
+  ['email', 'Email at your website', `A 6-digit code to an address at ${host ?? "your website's domain"}. Good for 7 days.`],
+  ['vouch', 'Business association or market organizer', 'They confirm you run the shop and give you a code, usually within a week. We contact them for you.'],
+  ['steward', 'Neighborhood steward', 'A local volunteer meets you at the shop or a storefront day and gives you a code.'],
+] as [string, string, string][]).filter(([k]) => available.includes(k as any));
+const STEPS = ['The basics', 'The front door', 'Inside', 'Who we are', 'What we carry', 'How to visit', 'Accessibility', 'Your style'];
 const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 ---
 <Base title={`Build ${shop.name}'s storefront`} crumbs={crumbsFor('shop', { shop })}>
@@ -61,23 +65,73 @@ const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Satu
     <p class="lede">Answer a few short questions, mostly from your phone. Your page looks good even half-finished, and you can come back anytime. <span class="muted">In this prototype, everything stays in this browser.</span></p>
     <p class="status-note">Post an update or check notices in <a href={`${url.shop(shop)}owner/`}>Owner tools</a> · Closed for a while, closing or moving? <a href={`${url.shop(shop)}status/`}>Update your shop status</a></p>
 
-    {/* Claim */}
-    <section class="claim card" data-claim>
+    {/* Claim (decision 0024, docs/architecture/claim-flow.md) */}
+    <section class="claim card" data-claim data-shop-name={shop.name} data-host={host ?? ''} data-phone={shop.phone ?? ''} data-terms={TERMS_VERSION}>
       <div class="claim-shop">
         <div class="mini"><ShopVisual shop={shop} /></div>
         <div>
-          <h2>Is {shop.name} your shop?</h2>
-          <p class="muted">{shop.address ?? shop.neighborhood}, Portland</p>
+          <h2 data-claim-title>Is {shop.name} your shop?</h2>
+          <p class="muted">{shop.address ?? shop.neighborhood}, {CITY.name}</p>
         </div>
       </div>
-      <fieldset>
-        <legend>Verify with any one of these</legend>
-        {METHODS.map(([value, label, note], i) => (
-          <label class="method"><input type="radio" name="claimMethod" value={value} checked={i === 1} /> <span><strong>{label}</strong><br /><span class="muted small">{note}</span></span></label>
-        ))}
-      </fieldset>
-      <button class="btn btn-primary" type="button" data-do-claim>I've verified: start building</button>
-      <p class="muted small">Prototype: no code is sent. Choosing a method and continuing pretends verification succeeded.</p>
+
+      {/* Someone arriving at a claimed page: what's going on? */}
+      <div class="claim-step" data-claim-step="intent" hidden>
+        <fieldset>
+          <legend>This page already has an owner. What's going on?</legend>
+          <label class="method"><input type="radio" name="intent" value="transfer" checked /> <span><strong>I'm the new owner</strong><br /><span class="muted small">You bought or took over the shop. After you confirm, the current owner has 14 days to object, then the page is yours.</span></span></label>
+          <label class="method"><input type="radio" name="intent" value="helper" /> <span><strong>I already help run this shop</strong><br /><span class="muted small">Ask the owner to add you as an editor. Nothing changes until they do.</span></span></label>
+          <label class="method"><input type="radio" name="intent" value="dispute" /> <span><strong>Someone else claimed my shop</strong><br /><span class="muted small">The page is locked while two admins decide, within 14 days. Both sides confirm again with a different method.</span></span></label>
+        </fieldset>
+        <div class="btn-row"><button class="btn btn-primary" type="button" data-claim-intent>Continue</button></div>
+        <p class="claim-note" data-helper-note hidden>We've let the owner know you'd like to be added as an editor. They can do it from Owner tools; you'll get an email with a link when they do.</p>
+      </div>
+
+      <div class="claim-step" data-claim-step="attest" hidden>
+        <fieldset>
+          <legend>First, a few things to confirm</legend>
+          <label class="check"><input type="checkbox" data-attest required /> <span>I own or manage this shop.</span></label>
+          <label class="check"><input type="checkbox" data-attest required /> <span>It's independent: not a chain or franchise, independently owned, with five or fewer locations.</span></label>
+          <label class="check"><input type="radio" name="fit" value="yes" checked /> <span>It sells things people might otherwise order online. <span class="muted small">Your page can go up as soon as you've confirmed it's yours.</span></span></label>
+          <label class="check"><input type="radio" name="fit" value="unsure" /> <span>Not sure it fits. <span class="muted small">You can build your page now; a local admin checks it fits before it's published, usually within a few days.</span></span></label>
+          <label class="check"><input type="checkbox" data-terms-ok required /> <span>I agree to the <a href="/terms/" target="_blank" rel="noopener">terms of use</a> (version {TERMS_VERSION}): tell the truth about the shop, post only what you have the right to post, and no spam, hate or scams.</span></label>
+        </fieldset>
+        <p class="claim-error" data-attest-error hidden></p>
+        <div class="btn-row"><button class="btn btn-primary" type="button" data-claim-attest>Continue</button></div>
+      </div>
+
+      <div class="claim-step" data-claim-step="method" hidden>
+        <fieldset>
+          <legend>How should we confirm it's yours?</legend>
+          {METHODS.map(([value, label, note], i) => (
+            <label class="method" data-method-row={value}><input type="radio" name="claimMethod" value={value} checked={i === 0} /> <span><strong>{label}</strong><br /><span class="muted small">{note}</span><span class="muted small" data-method-used hidden> You've used this one; choose another.</span></span></label>
+          ))}
+        </fieldset>
+        <label class="email-to" data-email-to hidden>Send the code to<span class="hint">Any address at {host} that you can read, such as hello or info.</span>
+          <span class="email-row"><input name="email-local" maxlength="64" placeholder="e.g. hello" autocomplete="off" /> <span>@{host}</span></span></label>
+        <p class="claim-error" data-method-error hidden></p>
+        <div class="btn-row"><button class="btn btn-primary" type="button" data-claim-send>Send my code</button></div>
+        <details class="alt" data-alt>
+          <summary>None of these work? Request another way</summary>
+          <p class="muted small">A local admin arranges a postcard to the shop, a check of your business registry record with a short video call, or a steward visit. They usually reply within a few days.</p>
+          <label>What's getting in the way?<span class="hint">For example: no website, the listed phone number is old, no business association nearby.</span><textarea data-alt-reason rows="2" maxlength="300" placeholder="e.g. The number listed is our old landline, and we don't have a website yet."></textarea></label>
+          <label>Best way to reach you<span class="hint">An email address or phone number, for the admin to arrange things.</span><input data-alt-contact maxlength="120" placeholder="e.g. maria@example.com or 503-555-0142" /></label>
+          <div class="btn-row"><button class="btn" type="button" data-alt-send>Send request</button></div>
+        </details>
+      </div>
+
+      <div class="claim-step" data-claim-step="code" hidden>
+        <p data-code-sent></p>
+        <label class="code-label">Code<span class="hint">6 digits. Spaces are fine.</span><input data-code-input inputmode="numeric" maxlength="9" autocomplete="one-time-code" placeholder="e.g. 482915" /></label>
+        <p class="muted small">Prototype: your code is <code data-code-show></code>.</p>
+        <p class="claim-error" data-code-error hidden></p>
+        <div class="btn-row"><button class="btn btn-primary" type="button" data-code-check>Confirm</button><button class="btn" type="button" data-code-back>Use a different way</button></div>
+      </div>
+
+      <div class="claim-step" data-claim-step="waiting" hidden>
+        <p class="claim-note" data-waiting-text></p>
+        <div class="btn-row" data-waiting-actions></div>
+      </div>
     </section>
 
     {/* Builder */}
@@ -103,8 +157,8 @@ const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Satu
           <section class="step" data-step="0">
             <h2>The basics</h2>
             <p class="muted">We filled in what we could find. Check it's right.</p>
-            <label>Shop name <input name="name" autocomplete="organization" /></label>
-            <label>One line about your shop <input name="tagline" maxlength="110" placeholder="Rocks, minerals and fossils on Sandy since the 1950s" /></label>
+            <label>Shop name <span class="hint">As it appears on your sign</span><input name="name" autocomplete="organization" placeholder="e.g. Ed's House of Gems" /></label>
+            <label>One line about your shop <span class="hint">Shown under your name on cards and in search</span><input name="tagline" maxlength="110" placeholder="e.g. Rocks, minerals and fossils on Sandy since the 1950s" /></label>
             <fieldset class="inline">
               <legend>How people find you</legend>
               <label><input type="radio" name="presence" value="storefront" /> Storefront</label>
@@ -112,10 +166,11 @@ const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Satu
               <label><input type="radio" name="presence" value="studio" /> Studio or home-based</label>
               <label><input type="radio" name="presence" value="online" /> Online-first</label>
             </fieldset>
-            <label data-show-for="storefront market online">Address <input name="address" autocomplete="street-address" /></label>
+            <label data-show-for="storefront market online">Address <span class="hint">Storefronts: the street address. Markets: where and when. Online-first: a pickup spot, or leave empty.</span><input name="address" autocomplete="street-address" placeholder="e.g. 7032 NE Sandy Blvd, or Montavilla Farmers Market, Sundays" /></label>
             <p class="muted small" data-show-for="studio">Studios and home-based sellers show only their neighborhood, never a street address.</p>
             <fieldset class="hours">
               <legend>Hours</legend>
+              <p class="how">Your usual week. Holidays and vacations go in <a href="../status/">Shop status</a> instead, so they switch back on their own.</p>
               {DAY_NAMES.map((d, i) => (
                 <div class="hour-row">
                   <span>{d.slice(0, 3)}</span>
@@ -126,8 +181,8 @@ const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Satu
                 </div>
               ))}
             </fieldset>
-            <label>Phone <input name="phone" type="tel" autocomplete="tel" /></label>
-            <label>Website <input name="website" type="url" placeholder="https://" /></label>
+            <label>Phone <span class="hint">The number customers call</span><input name="phone" type="tel" autocomplete="tel" placeholder="e.g. 503-555-0142" /></label>
+            <label>Website <span class="hint">Your own site or online store</span><input name="website" type="url" placeholder="e.g. https://edshouseofgems.com" /></label>
             <fieldset class="links-editor">
               <legend>Where else to find you</legend>
               <p class="how">Your newsletter, social accounts and online shops. Shoppers who want to hear from you go here, from a "Stay in touch" box on your page; Browse Local doesn't run a separate follow list for your shop. Up to {MAX_LINKS}. A handle like @yourshop works for social accounts.</p>
@@ -168,9 +223,10 @@ const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Satu
                 <button type="button" class="btn" data-photo-remove="owner" hidden>Remove</button>
               </div>
             </div>
-            <label>How did this start? <textarea name="howStarted" rows="4" placeholder="A sentence or two is plenty."></textarea></label>
-            <label>What do people come back for? <textarea name="comeBackFor" rows="3"></textarea></label>
-            <label>Something you'd say to someone coming in <input name="ownerLine" maxlength="120" placeholder="Bring in a rock you found. We like a mystery." /></label>
+            <p class="how">A photo of you, or you and your team, in the shop. Optional, but people like knowing who they'll meet.</p>
+            <label>How did this start? <span class="hint">A sentence or two is plenty</span><textarea name="howStarted" rows="4" placeholder="e.g. My dad opened the shop in 1957 after years of rockhounding in eastern Oregon. I grew up sorting thunder eggs in the back."></textarea></label>
+            <label>What do people come back for? <span class="hint">What regulars tell you they love</span><textarea name="comeBackFor" rows="3" placeholder="e.g. The bargain bins out front, and we'll cut and polish your own finds."></textarea></label>
+            <label>Something you'd say to someone coming in <span class="hint">A greeting in your own voice, shown as a quote</span><input name="ownerLine" maxlength="120" placeholder="e.g. Bring in a rock you found. We like a mystery." /></label>
           </section>
 
           {/* 5. What we carry */}
@@ -180,10 +236,10 @@ const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Satu
               <legend>What kinds of things? (pick any)</legend>
               {CHIP_KEYS.map((k) => <label style={`--c:${chipColor(k)}`}><input type="checkbox" name="chips" value={k} /> {CHIPS[k].label}</label>)}
             </fieldset>
-            <label class="primary-pick">Primary category <select name="primaryChip" data-primary-select></select></label>
+            <label class="primary-pick">Primary category <span class="hint">Choose from the kinds you picked above</span><select name="primaryChip" data-primary-select></select></label>
             <p class="how">Your primary category sets your awning color and label, and decides which collections and "shops like this" you appear in. Changing it is noted in the admin log. All the categories you pick count when shoppers filter by interest.</p>
-            <label>Known for <input name="knownFor" placeholder="Separate with commas: geodes, rock tumblers, fossils" /></label>
-            <label>You might not expect us to have <input name="unexpected" placeholder="Separate with commas" /></label>
+            <label>Known for <span class="hint">What you're best at; these help shoppers find you in search</span><input name="knownFor" placeholder="Separate with commas, e.g. geodes, rock tumblers, fossils" /></label>
+            <label>You might not expect us to have <span class="hint">Surprises that would send someone your way instead of online</span><input name="unexpected" placeholder="Separate with commas, e.g. lapidary saws, jewelry findings, meteorites" /></label>
 
             <h3>Featured items</h3>
             <p class="muted">Your shop window online: 6 to 12 photos that show the range of what you carry. Tag what's new or noteworthy. "New" disappears after 21 days on its own. Never a stock count.</p>
@@ -222,9 +278,9 @@ const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Satu
               {[['own', 'Our own lot'], ['shared', 'Shared lot'], ['street', 'Street parking only'], ['none', 'No parking nearby']].map(([v, l]) => <label><input type="radio" name="a11y.parkingType" value={v} /> {l}</label>)}
             </fieldset>
             <div class="nums" data-show-a11y="parkingType:own shared">
-              <label>Total spaces <input name="a11y.parkingTotal" type="number" min="0" inputmode="numeric" /></label>
-              <label>Accessible spaces <input name="a11y.parkingAccessible" type="number" min="0" inputmode="numeric" /></label>
-              <label>Van-accessible <input name="a11y.parkingVan" type="number" min="0" inputmode="numeric" /></label>
+              <label>Total spaces <input name="a11y.parkingTotal" type="number" min="0" inputmode="numeric" placeholder="e.g. 12" /></label>
+              <label>Accessible spaces <input name="a11y.parkingAccessible" type="number" min="0" inputmode="numeric" placeholder="e.g. 1" /></label>
+              <label>Van-accessible <input name="a11y.parkingVan" type="number" min="0" inputmode="numeric" placeholder="e.g. 1" /></label>
             </div>
             <p class="how">Accessible spaces have the wheelchair symbol and a striped access aisle beside them. Van spaces are wider, or have a wider aisle, and are signed "van accessible."</p>
             <div class="guide" data-guide="parking"></div>
@@ -249,8 +305,8 @@ const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Satu
               {[['none', 'No ramp'], ['permanent', 'Permanent ramp'], ['portable', 'Portable ramp on request']].map(([v, l]) => <label><input type="radio" name="a11y.ramp" value={v} /> {l}</label>)}
             </fieldset>
             <div class="nums" data-show-a11y="ramp:permanent">
-              <label>Ramp rise (inches) <input name="a11y.rampRiseIn" type="number" min="0" inputmode="decimal" /></label>
-              <label>Ramp length (inches) <input name="a11y.rampLengthIn" type="number" min="0" inputmode="decimal" /></label>
+              <label>Ramp rise (inches) <input name="a11y.rampRiseIn" type="number" min="0" inputmode="decimal" placeholder="e.g. 6" /></label>
+              <label>Ramp length (inches) <input name="a11y.rampLengthIn" type="number" min="0" inputmode="decimal" placeholder="e.g. 72" /></label>
             </div>
             <p class="how" data-show-a11y="ramp:permanent">Rise is the height from the bottom of the ramp to the top. Length is measured along the ground. 1 in of rise per 12 in of length is the steepest allowed.</p>
             <div class="guide" data-guide="entrance"></div>
@@ -343,6 +399,50 @@ const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Satu
             <label data-show-a11y="scents:some strong">Where are they, and can items be brought out? <input name="a11y.scentNote" placeholder="e.g. candles in the back corner; we can bring items to the door" /></label>
             <div class="guide" data-guide="scents"></div>
             <label>Anything else about access <textarea name="a11y.notes" rows="2" placeholder="e.g. the back half of the store is up a short ramp"></textarea></label>
+          </section>
+
+          {/* 8. Your style (T-19) */}
+          <section class="step style-step" data-step="7" hidden>
+            <h2>Your style</h2>
+            <p class="muted">Make the page feel like your shop. The layout stays the same for every shop, so shoppers always find your hours, what you carry and how to visit in the same place; your theme, logo and own section make it yours.</p>
+
+            <fieldset class="themes">
+              <legend>Color theme <span class="hint">Colors and heading type for your page. You can change it any time; the preview shows it right away.</span></legend>
+              <div class="theme-grid">
+                {THEMES.map((t) => (
+                  <label class="theme-card" style={`--t-bg:${t.vars.bg};--t-surface:${t.vars.surface};--t-ink:${t.vars.ink};--t-accent:${t.vars.accent};--t-line:${t.vars.line};--t-heading:${t.heading}`}>
+                    <input type="radio" name="theme" value={t.key} />
+                    <span class="theme-sample" aria-hidden="true"><b>Aa</b><i></i><i></i></span>
+                    <span class="theme-name">{t.name}</span>
+                    <span class="theme-note">{t.note}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+
+            <div class="logo-row">
+              <div class="logo-slot" data-logo-slot><img alt="Your logo" hidden /><span class="placeholder">No logo</span></div>
+              <div>
+                <strong>Logo</strong>
+                <p class="how">Shown beside your shop's name, in a small square. A square logo, or one on a plain background, works best. PNG or JPG.</p>
+                <div class="btn-row">
+                  <label class="btn file">Choose a logo<input type="file" accept="image/*" data-logo-input /></label>
+                  <button type="button" class="btn" data-logo-remove hidden>Remove</button>
+                </div>
+              </div>
+            </div>
+
+            <label class="free-label" for="freeform">Your own section <span class="hint">Anything else you'd like shoppers to know: events, classes, services alongside what you sell, your values, a note from the team. It appears after the standard sections, headed "More from your shop." Simple formatting only; no pictures or embedded videos.</span></label>
+            <div class="free-tools" role="toolbar" aria-label="Formatting" data-free-tools>
+              <button type="button" data-mark="h" title="Heading: a line starting with ##">Heading</button>
+              <button type="button" data-mark="b" title="Bold: **text**"><b>B</b></button>
+              <button type="button" data-mark="i" title="Italic: *text*"><i>I</i></button>
+              <button type="button" data-mark="ul" title="Bulleted list: lines starting with -">• List</button>
+              <button type="button" data-mark="ol" title="Numbered list: lines starting with 1.">1. List</button>
+              <button type="button" data-mark="a" title="Link: [text](https://…)">Link</button>
+            </div>
+            <textarea id="freeform" name="freeform" rows="9" maxlength={FREEFORM_MAX} data-freeform placeholder={"## Classes\nBeginner knitting, Tuesdays at 6. **Sign up at the counter.**\n\n- Yarn swaps on the first Sunday\n- Repairs while you wait\n\nMore on [our blog](https://example.com)."}></textarea>
+            <p class="muted small" data-free-count></p>
 
             <div class="publish card">
               <h3>Ready when you are</h3>
@@ -382,29 +482,162 @@ const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Satu
   import { logOwnerCategoryChange } from '../../../lib/admin';
   import { PLATFORMS, PLATFORM_GROUPS, MAX_LINKS, checkLink } from '../../../lib/channels';
   import { guidance, EMPTY_A11Y } from '../../../lib/accessibility';
+  import { claimFor, startClaim, checkCode, saveClaim, completeTransfer, addAltRequest, loadAltRequests, METHOD_LABEL, type Claim, type ClaimIntent, type ClaimMethod } from '../../../lib/claims';
+  import { logAddition } from '../../../lib/admin';
   import { parseHours, openStatus } from '../../../lib/hours';
 
   const root = document.querySelector<HTMLElement>('[data-builder]')!;
   const slug = root.dataset.slug!;
+  const esc = (x: string) => x.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
   const chips = JSON.parse(root.dataset.chips!);
   const form = root.querySelector<HTMLFormElement>('[data-form]')!;
   const $ = <T extends Element = HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
   const $$ = <T extends Element = HTMLElement>(sel: string) => [...root.querySelectorAll<T>(sel)];
 
   let draft: Draft = loadDraft(slug) ?? JSON.parse(root.dataset.defaults!);
+  draft.theme ??= 'classic';
+  const STEPS_COUNT = $$('[data-step]').length;
   draft.a11y = { ...structuredClone(EMPTY_A11Y), ...(draft.a11y ?? {}) };
   draft.links = draft.links ?? [];
   let step = 0;
 
-  // ---- Claim gate ----------------------------------------------------------------
-  const showWorkspace = () => { $('[data-claim]').hidden = true; $('[data-workspace]').hidden = false; };
-  if (draft.claimed) showWorkspace();
-  $('[data-do-claim]').addEventListener('click', () => {
-    draft.claimed = true;
-    draft.claimMethod = ($('[data-claim]').querySelector<HTMLInputElement>('input[name=claimMethod]:checked')?.value) ?? 'phone';
-    save();
-    showWorkspace();
-    render();
+  // ---- Claim (decision 0024) -----------------------------------------------------------
+  // Agree → choose a method → enter the code. A verified claim opens the builder right away; an admin confirms
+  // independence afterward. Someone arriving at a claimed page (?claim=other) says what's going on first.
+  const gate = $('[data-claim]');
+  const shopName = gate.dataset.shopName!, host = gate.dataset.host!, phone = gate.dataset.phone!;
+  const showStep = (name: string) => gate.querySelectorAll<HTMLElement>('[data-claim-step]').forEach((el) => (el.hidden = el.dataset.claimStep !== name));
+  const showWorkspace = () => { gate.hidden = true; $('[data-workspace]').hidden = false; };
+  const err = (sel: string, m: string) => { const e = gate.querySelector<HTMLElement>(sel)!; e.textContent = m; e.hidden = !m; };
+  let intent: ClaimIntent = 'new', fitUnsure = false;
+  const claimOther = new URLSearchParams(location.search).get('claim') === 'other';
+
+  function showCode(c: Claim) {
+    const sent: Record<string, string> = {
+      phone: `We've sent a code to ${c.to ?? 'the shop phone'} by text (or an automated call for landlines). It's good for 15 minutes.`,
+      email: `We've emailed a code to ${c.to}. It usually arrives within a few minutes; check your spam folder if it doesn't. It's good for 7 days.`,
+      vouch: 'We\'ve asked your business association or market organizer to confirm you. They\'ll give you a code, usually within a week.',
+      steward: 'A neighborhood steward will contact you to meet at the shop or a storefront day, and give you a code there.',
+      postcard: 'A postcard with your code is on its way to the shop, usually 3 to 5 days.',
+      registry: 'A steward will check your business registry record and set up a short video call, then give you a code.',
+    };
+    gate.querySelector('[data-code-sent]')!.textContent = sent[c.method];
+    gate.querySelector('[data-code-show]')!.textContent = c.code;
+    err('[data-code-error]', '');
+    showStep('code');
+  }
+  function showMethods(c?: Claim) {
+    const used = new Set(c?.failedMethods ?? []);
+    let first: HTMLInputElement | null = null;
+    for (const row of gate.querySelectorAll<HTMLElement>('[data-method-row]')) {
+      const input = row.querySelector('input')!, out = used.has(row.dataset.methodRow as ClaimMethod);
+      input.disabled = out; row.querySelector<HTMLElement>('[data-method-used]')!.hidden = !out;
+      if (out && input.checked) input.checked = false;
+      if (!out && !first) first = input;
+    }
+    if (!gate.querySelector<HTMLInputElement>('input[name=claimMethod]:checked') && first) first.checked = true;
+    syncEmail();
+    showStep('method');
+  }
+  const syncEmail = () => { gate.querySelector<HTMLElement>('[data-email-to]')!.hidden = gate.querySelector<HTMLInputElement>('input[name=claimMethod]:checked')?.value !== 'email'; };
+  gate.addEventListener('change', (e) => { if ((e.target as HTMLInputElement).name === 'claimMethod') syncEmail(); });
+
+  function showWaiting(c: Claim) {
+    const text = gate.querySelector<HTMLElement>('[data-waiting-text]')!, actions = gate.querySelector<HTMLElement>('[data-waiting-actions]')!;
+    const day = (t: number) => new Date(t).toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+    if (c.status === 'waiting-transfer') {
+      text.innerHTML = `<strong>Confirmed.</strong> We've told the current owner and editors that you say you now own ${esc(shopName)}. If nobody objects by <strong>${day(c.transferEndsAt!)}</strong>, the page becomes yours. Their story, owner photo and links are cleared then, so you can tell your own.`;
+      actions.innerHTML = '<button class="btn" type="button" data-sim-transfer>Prototype: 14 days pass with no objection</button>';
+      actions.querySelector('[data-sim-transfer]')!.addEventListener('click', async () => {
+        const done = completeTransfer(slug)!;
+        Object.assign(draft, { claimed: true, claimMethod: done.method, howStarted: '', comeBackFor: '', ownerLine: '', hasOwnerPhoto: false, links: [], published: false });
+        await logAddition(slug, shopName, 'owner', 'Transferred to the new owner', `No objection in 14 days; confirmed by ${METHOD_LABEL[done.method]}`, 'Transfer completed');
+        save(); showWorkspace(); render();
+      });
+    } else if (c.status === 'disputed') {
+      text.innerHTML = `<strong>Confirmed, and sent to the admins.</strong> ${esc(shopName)}'s page is locked to its current content while two admins who aren't connected to either side decide, within 14 days. The current owner confirms again too. You'll hear by email.`;
+      actions.innerHTML = '';
+    } else {
+      const r = loadAltRequests().filter((x) => x.slug === slug).pop();
+      text.innerHTML = r?.status === 'open' ? '<strong>Request sent.</strong> A local admin will arrange a postcard, a registry check with a video call, or a steward visit, and contact you, usually within a few days. Come back to this page to enter your code.' : '';
+      actions.innerHTML = '';
+    }
+    showStep('waiting');
+  }
+
+  function openGate() {
+    const c = claimFor(slug);
+    if (claimOther && !c) return showStep('intent');
+    if (!c) return showStep('attest');
+    if (c.status === 'awaiting') return showCode(c);
+    if (c.status === 'failed') { err('[data-method-error]', 'That code had five wrong tries. Choose a different way to confirm.'); return showMethods(c); }
+    if (c.status === 'waiting-transfer' || c.status === 'disputed') return showWaiting(c);
+    showStep('attest');
+  }
+  // A page frozen by an emergency action (T-21) can't be edited until it's sorted out.
+  const frozen = (() => { try { return !!JSON.parse(localStorage.getItem('ww:admin') || 'null')?.frozen?.[slug]; } catch { return false; } })();
+  if (frozen) {
+    const note = document.createElement('p'); note.className = 'claim-note frozen-note';
+    note.innerHTML = '<strong>This page is frozen.</strong> An admin froze it in an emergency, so nobody can edit it for now. See <a href="../owner/">Owner tools</a> for why, and to appeal.';
+    form.before(note); form.querySelectorAll('input, textarea, select, button').forEach((el) => ((el as HTMLInputElement).disabled = true));
+  }
+  if (draft.claimed && !claimOther) showWorkspace();
+  else if (claimFor(slug)?.status === 'verified') { draft.claimed = true; save(); showWorkspace(); }
+  else {
+    const open = loadAltRequests().filter((x) => x.slug === slug && x.status === 'open').pop();
+    if (open && !claimFor(slug)) showWaiting({ status: 'awaiting' } as Claim); else openGate();
+  }
+
+  gate.querySelector('[data-claim-intent]')!.addEventListener('click', () => {
+    const v = gate.querySelector<HTMLInputElement>('input[name=intent]:checked')!.value;
+    if (v === 'helper') { gate.querySelector<HTMLElement>('[data-helper-note]')!.hidden = false; return; }
+    intent = v as ClaimIntent;
+    gate.querySelector('[data-claim-title]')!.textContent = intent === 'transfer' ? `Taking over ${shopName}` : `Claiming back ${shopName}`;
+    showStep('attest');
+  });
+  gate.querySelector('[data-claim-attest]')!.addEventListener('click', () => {
+    if (![...gate.querySelectorAll<HTMLInputElement>('[data-attest]')].every((c) => c.checked)) return err('[data-attest-error]', 'Please confirm you run the shop and that it\'s independent.');
+    if (!gate.querySelector<HTMLInputElement>('[data-terms-ok]')!.checked) return err('[data-attest-error]', 'Please read and agree to the terms of use to continue.');
+    err('[data-attest-error]', '');
+    fitUnsure = gate.querySelector<HTMLInputElement>('input[name=fit]:checked')!.value === 'unsure';
+    showMethods(claimFor(slug));
+  });
+  gate.querySelector('[data-claim-send]')!.addEventListener('click', () => {
+    const m = gate.querySelector<HTMLInputElement>('input[name=claimMethod]:checked')?.value as ClaimMethod | undefined;
+    if (!m) return err('[data-method-error]', 'Choose a way to confirm, or request another way below.');
+    let to: string | undefined;
+    if (m === 'email') {
+      const local = gate.querySelector<HTMLInputElement>('input[name="email-local"]')!.value.trim();
+      if (!/^[a-z0-9._%+-]+$/i.test(local)) return err('[data-method-error]', 'Say which address at your website should get the code: the part before the @, such as hello.');
+      to = `${local}@${host}`;
+    }
+    if (m === 'phone') to = phone;
+    err('[data-method-error]', '');
+    const prev = claimFor(slug);
+    showCode(startClaim({ slug, name: shopName, intent: prev?.intent ?? intent, method: m, to, terms: gate.dataset.terms!, fitUnsure: prev?.fitUnsure ?? fitUnsure, failedMethods: prev?.failedMethods }));
+  });
+  gate.querySelector('[data-alt-send]')!.addEventListener('click', async () => {
+    const reason = gate.querySelector<HTMLTextAreaElement>('[data-alt-reason]')!.value.trim(), contact = gate.querySelector<HTMLInputElement>('[data-alt-contact]')!.value.trim();
+    if (!reason || !contact) return err('[data-method-error]', 'Say what\'s getting in the way and how to reach you, so an admin can arrange another way.');
+    addAltRequest({ slug, name: shopName, reason, contact });
+    const prev = claimFor(slug);
+    if (!prev) saveClaim({ slug, name: shopName, intent, method: 'postcard', code: '', attempts: 0, sentAt: Date.now(), status: 'failed', failedMethods: [], terms: gate.dataset.terms!, fitUnsure, startedAt: Date.now() });
+    await logAddition(slug, shopName, 'owner', 'Asked for another way to confirm', reason, 'Request another way');
+    showWaiting({ status: 'awaiting' } as Claim);
+  });
+  gate.querySelector('[data-code-back]')!.addEventListener('click', () => showMethods(claimFor(slug)));
+  gate.querySelector('[data-code-check]')!.addEventListener('click', async () => {
+    const input = gate.querySelector<HTMLInputElement>('[data-code-input]')!;
+    const r = checkCode(slug, input.value);
+    if (!r.ok) {
+      if (r.left > 0) { err('[data-code-error]', `That code doesn't match. ${r.left} ${r.left === 1 ? 'try' : 'tries'} left.`); input.select(); return; }
+      err('[data-method-error]', 'That code had five wrong tries. Choose a different way to confirm.'); return showMethods(r.claim);
+    }
+    const c = r.claim;
+    await logAddition(slug, shopName, 'owner', c.intent === 'transfer' ? 'Transfer requested: 14 days for the owner to object' : c.intent === 'dispute' ? 'Dispute opened: page locked' : 'Claimed', `Confirmed by ${METHOD_LABEL[c.method]}${c.to ? ` (${c.to})` : ''}; terms of use ${c.terms} agreed${c.fitUnsure ? '; owner unsure it fits' : ''}`, c.intent === 'transfer' ? 'Transfer started' : c.intent === 'dispute' ? 'Dispute opened' : 'Claim verified');
+    if (c.intent !== 'new') return showWaiting(c);
+    draft.claimed = true; draft.claimMethod = c.method;
+    save(); showWorkspace(); render();
   });
 
   // ---- Fields <-> draft ------------------------------------------------------------
@@ -554,6 +787,50 @@ const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Satu
     save(); render();
   });
 
+  // Logo (T-19): stored with the photos, shown in a fixed square beside the shop's name.
+  $<HTMLInputElement>('[data-logo-input]').addEventListener('change', async (e) => {
+    const input = e.target as HTMLInputElement, file = input.files?.[0];
+    if (!file) return;
+    await storePhoto(photoKey('logo'), file);
+    draft.hasLogo = true; input.value = '';
+    save(); render();
+  });
+  $('[data-logo-remove]').addEventListener('click', async () => {
+    forgetUrl(photoKey('logo')); await deletePhoto(photoKey('logo'));
+    draft.hasLogo = false; save(); render();
+  });
+  async function renderLogo() {
+    const slot = $('[data-logo-slot]'), img = slot.querySelector('img')!, url = draft.hasLogo ? await photoUrl(photoKey('logo')) : null;
+    img.hidden = !url; if (url) img.src = url;
+    slot.querySelector<HTMLElement>('.placeholder')!.hidden = !!url;
+    $('[data-logo-remove]').hidden = !url;
+  }
+
+  // Free text toolbar: each button wraps the selection, or starts the line, with the matching mark.
+  const free = $<HTMLTextAreaElement>('[data-freeform]');
+  const freeCount = () => { $('[data-free-count]').textContent = `${free.value.length} of ${free.maxLength} characters`; };
+  for (const b of $$<HTMLButtonElement>('[data-mark]')) b.addEventListener('click', () => {
+    const { selectionStart: a, selectionEnd: z, value: v } = free;
+    const sel = v.slice(a, z), lineStart = v.lastIndexOf('\n', a - 1) + 1;
+    const wrap = (l: string, r: string, fallback: string) => { const t = sel || fallback; free.setRangeText(`${l}${t}${r}`, a, z, 'end'); if (!sel) free.setSelectionRange(a + l.length, a + l.length + t.length); };
+    const prefix = (p: (i: number) => string) => {
+      const end = z > a && v[z - 1] === '\n' ? z - 1 : z;
+      const block = v.slice(lineStart, Math.max(end, a)) || '';
+      const lines = (block || 'Item').split('\n').map((l, i) => `${p(i)}${l.replace(/^(#{1,3}|\s*[-*•]|\s*\d+[.)])\s+/, '')}`);
+      free.setRangeText(lines.join('\n'), lineStart, Math.max(end, a), 'end');
+    };
+    const m = b.dataset.mark;
+    if (m === 'b') wrap('**', '**', 'bold text');
+    else if (m === 'i') wrap('*', '*', 'italic text');
+    else if (m === 'a') wrap('[', '](https://)', 'link text');
+    else if (m === 'h') prefix(() => '## ');
+    else if (m === 'ul') prefix(() => '- ');
+    else if (m === 'ol') prefix((i) => `${i + 1}. `);
+    free.focus();
+    free.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  free.addEventListener('input', freeCount);
+
   // Lists of interior and shelf items, with their own fields.
   async function renderLists() {
     const il = $('[data-interior-list]');
@@ -581,10 +858,10 @@ const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Satu
       row.innerHTML = `
         <div class="thumb">${src ? `<img alt="" src="${src}">` : '<span>No photo</span>'}</div>
         <div class="fields">
-          <input data-f="title" placeholder="What is it?" maxlength="60">
-          <input data-f="caption" placeholder="One line about it" maxlength="90">
+          <input data-f="title" placeholder="What is it? e.g. Amethyst geode halves" maxlength="60" aria-label="Item name">
+          <input data-f="caption" placeholder="One line about it, e.g. Cracked open here; pick your own" maxlength="90" aria-label="Caption">
           <div class="row2">
-            <select data-f="tag" aria-label="Highlight tag">${['', 'New', 'Staff pick', 'Local maker', 'Seasonal', 'Just back in'].map((t) => `<option value="${t}">${t || 'No tag'}</option>`).join('')}</select>
+            <select data-f="tag" aria-label="Highlight tag" title="Optional label on the photo. New drops off after 21 days.">${['', 'New', 'Staff pick', 'Local maker', 'Seasonal', 'Just back in'].map((t) => `<option value="${t}">${t || 'No tag'}</option>`).join('')}</select>
             <button type="button" class="btn small-btn">Remove</button>
           </div>
         </div>`;
@@ -618,6 +895,7 @@ const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Satu
     const p: Photos = { storefront: null, owner: null, interior: {}, shelf: {} };
     if (draft.hasStorefront) p.storefront = await photoUrl(photoKey('storefront'));
     if (draft.hasOwnerPhoto) p.owner = await photoUrl(photoKey('owner'));
+    if (draft.hasLogo) p.logo = await photoUrl(photoKey('logo'));
     for (const it of draft.interior) { const u = await photoUrl(photoKey('interior', it.id)); if (u) p.interior[it.id] = u; }
     for (const it of draft.shelf) { const u = await photoUrl(photoKey('shelf', it.id)); if (u) p.shelf[it.id] = u; }
     return p;
@@ -642,7 +920,7 @@ const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Satu
     $$('[data-step]').forEach((el, i) => (el.hidden = i !== step));
     $$('[data-goto]').forEach((b, i) => (i === step ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current')));
     $<HTMLButtonElement>('[data-prev]').hidden = step === 0;
-    $<HTMLButtonElement>('[data-next]').hidden = step === 6;
+    $<HTMLButtonElement>('[data-next]').hidden = step === STEPS_COUNT - 1;
     const pub = $<HTMLButtonElement>('[data-publish]');
     pub.textContent = draft.published ? 'Update my storefront' : 'Publish my storefront';
     $('[data-view-page]').hidden = !draft.published;
@@ -656,7 +934,7 @@ const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Satu
       row.className = 'link-row';
       const p = PLATFORMS.find((x) => x.key === l.platform);
       row.innerHTML = `
-        <select aria-label="Platform">${platformOptions}</select>
+        <select aria-label="Platform" title="Where this link goes; the box next to it suggests the format">${platformOptions}</select>
         <input class="link-url" type="text" inputmode="url" aria-label="Link or handle" placeholder="${p?.placeholder ?? 'https://…'}">
         <button type="button" class="btn small-btn" aria-label="Remove this link">Remove</button>
         <input class="link-label" type="text" aria-label="Label" placeholder="Label, e.g. Repair café schedule" ${l.platform === 'other' ? '' : 'hidden'}>
@@ -699,15 +977,18 @@ const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Satu
   async function render() {
     renderStep();
     renderMore();
-    await Promise.all([renderPhotoSlots(), renderLists(), renderPreview(), renderProgress()]);
+    freeCount();
+    await Promise.all([renderPhotoSlots(), renderLists(), renderPreview(), renderProgress(), renderLogo()]);
   }
 
   // ---- Navigation, publish, reset --------------------------------------------------------
-  const go = (i: number) => { step = Math.max(0, Math.min(6, i)); renderStep(); $('[data-workspace]').scrollIntoView({ block: 'start' }); };
+  const go = (i: number) => { step = Math.max(0, Math.min(STEPS_COUNT - 1, i)); renderStep(); $('[data-workspace]').scrollIntoView({ block: 'start' }); };
   $$('[data-goto]').forEach((b) => b.addEventListener('click', () => go(Number(b.dataset.goto))));
   $('[data-prev]').addEventListener('click', () => go(step - 1));
   $('[data-next]').addEventListener('click', () => go(step + 1));
   $('[data-publish]').addEventListener('click', async () => {
+    // "Not sure it fits": a local admin rules on eligibility before the page goes up (decision 0024).
+    if (claimFor(slug)?.fitUnsure) { const t = document.querySelector<HTMLElement>('.toast'); if (t) { t.textContent = 'Saved. A local admin is checking that your shop fits; you can publish once they confirm, usually within a few days.'; t.hidden = false; setTimeout(() => (t.hidden = true), 5200); } return; }
     // A new primary category is noted in the admin log as ordinary history.
     const defaults = JSON.parse(root.dataset.defaults!);
     const before = draft.publishedPrimary ?? defaults.chips[0];
@@ -752,6 +1033,20 @@ const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Satu
   .method { display: flex; gap: .6rem; align-items: flex-start; padding: .55rem .7rem; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
   .method:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
   .method input { margin-top: .3rem; }
+  .method:has(input:disabled) { opacity: .55; cursor: not-allowed; }
+  .claim-step { display: grid; gap: .8rem; }
+  .claim-step[hidden] { display: none; }
+  .check { display: flex; gap: .55rem; align-items: flex-start; font-size: .95rem; }
+  .check input { margin-top: .25rem; }
+  .claim label:not(.method):not(.check) { display: grid; gap: .3rem; font-weight: 600; font-size: .92rem; }
+  .claim input:not([type=radio]):not([type=checkbox]), .claim textarea { font: inherit; font-weight: 400; min-height: 44px; padding: .45rem .75rem; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+  .email-row { display: flex; align-items: center; gap: .3rem; font-weight: 400; }
+  .email-row input { flex: 0 1 14rem; }
+  .code-label input { max-width: 12rem; font-size: 1.2rem; letter-spacing: .1em; }
+  .alt { border-top: 1px solid var(--line); padding-top: .6rem; display: grid; gap: .6rem; }
+  .alt summary { cursor: pointer; font-weight: 600; min-height: 32px; }
+  .claim-error { margin: 0; color: var(--closed); font-weight: 600; }
+  .claim-note { margin: 0; padding: .7rem .9rem; border-radius: 10px; background: color-mix(in srgb, var(--open) 12%, var(--surface)); }
 
   .workspace { display: grid; gap: 1.5rem; margin-top: 1rem; }
   .mobile-tabs { display: flex; gap: .3rem; background: var(--surface-2); padding: .25rem; border-radius: 999px; position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; }
@@ -853,6 +1148,26 @@ const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Satu
   .more-count { margin-top: -.4rem !important; }
   .publish { padding: 1rem; margin-top: .6rem; display: grid; gap: .6rem; }
   .publish h3 { margin: 0 !important; }
+  /* Your style */
+  .theme-grid { display: grid; gap: .6rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); margin-top: .3rem; }
+  .step label.theme-card { display: grid; gap: .15rem; padding: .55rem; border: 2px solid var(--line); border-radius: 12px; cursor: pointer; font-weight: 400; background: var(--surface); }
+  .theme-card:has(input:checked) { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+  .theme-card input { position: absolute; opacity: 0; pointer-events: none; }
+  .theme-card:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .theme-sample { display: flex; align-items: center; gap: .35rem; height: 46px; padding: 0 .6rem; border-radius: 8px; background: var(--t-bg); border: 1px solid var(--t-line); }
+  .theme-sample b { font-family: var(--t-heading); color: var(--t-ink); font-size: 1.2rem; flex: 1; }
+  .theme-sample i { width: 16px; height: 16px; border-radius: 50%; background: var(--t-accent); }
+  .theme-sample i + i { background: var(--t-surface); border: 1px solid var(--t-line); }
+  .theme-name { font-weight: 700; }
+  .theme-note { font-size: .78rem; color: var(--ink-2); line-height: 1.3; }
+  .logo-row { display: grid; grid-template-columns: 88px 1fr; gap: 1rem; align-items: start; margin: 1.2rem 0; }
+  .logo-slot { width: 88px; height: 88px; border: 2px dashed var(--line); border-radius: 12px; display: grid; place-items: center; background: var(--surface-2); overflow: hidden; }
+  .logo-slot img { width: 100%; height: 100%; object-fit: contain; }
+  .logo-slot .placeholder { font-size: .8rem; color: var(--ink-2); }
+  .free-tools { display: flex; flex-wrap: wrap; gap: .3rem; margin: .4rem 0 .3rem; }
+  .free-tools button { font: inherit; font-size: .85rem; min-height: 36px; padding: .2rem .7rem; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+  .free-tools button:hover { background: var(--surface-2); }
+  .step textarea[data-freeform] { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: .9rem; }
   .step-nav { display: flex; justify-content: space-between; gap: .6rem; margin-top: 1.4rem; }
   .step-nav [data-next] { margin-left: auto; }
   .reset { margin-top: 1rem; }

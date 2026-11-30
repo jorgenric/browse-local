@@ -10,7 +10,7 @@
 // an append-only log whose entries are chained with SHA-256 hashes.
 
 export interface ShopLite { slug: string; name: string; chip: string; chipLabel: string; hood: string; hoodSlug: string; lat: number; lon: number; url: string }
-export type Role = 'Region admin' | 'Moderator' | 'Steward';
+export type Role = 'Super admin' | 'Region admin' | 'Moderator' | 'Steward';
 export interface Affiliation { kind: 'shop' | 'org'; slug?: string; name: string; relationship: string }
 // region: the admin's home area: 'portland' (the whole city), a section slug (e.g. 'east-portland') or a
 // neighborhood slug (decisions 0010, 0011). It decides whose queue an item lands in first; it doesn't limit
@@ -23,15 +23,21 @@ export const ADMINS: Admin[] = [
   { id: 'priya', name: 'Priya Natarajan', role: 'Steward', region: 'hazelwood', regionLabel: 'Hazelwood', affiliations: [{ kind: 'shop', slug: 'gateway-hardware', name: 'Gateway Hardware', relationship: 'Employee' }] },
   { id: 'lee', name: 'Lee Kim', role: 'Moderator', region: 'portland', regionLabel: 'Portland', affiliations: [{ kind: 'org', name: 'City small-business program (fictional)', relationship: 'Staff' }] },
   { id: 'tomas', name: 'Tomás Vega', role: 'Moderator', region: 'east-portland', regionLabel: 'East Portland (district)', affiliations: [{ kind: 'org', name: 'Gateway-area merchants group (fictional)', relationship: 'Volunteer coordinator' }] },
+  // Super admins (T-18): declared in the instance settings when it's set up; they cover the whole state.
+  ...((instanceData as any).superAdmins ?? []).map((x: any) => ({ id: x.id, name: x.name, role: 'Super admin' as Role, region: 'state', regionLabel: `All of ${(instanceData as any).state.name}`, affiliations: x.affiliation ? [{ kind: 'org' as const, name: x.affiliation.split(',')[0], relationship: (x.affiliation.split(',')[1] ?? 'Member').trim() }] : [] })),
 ];
 // The roster changes through governance actions; ADMINS is kept in step with the saved state's roster.
 const SEED_ADMINS: Admin[] = structuredClone(ADMINS);
 const syncRoster = (s: State) => { if (!s.roster) s.roster = structuredClone(ADMINS); ADMINS.splice(0, ADMINS.length, ...s.roster); };
 
 import { setAddedStatus, setDetailsStatus } from './added-shops';
+import { arrangeAlt, markEligible } from './claims';
+import instanceData from '../data/instance.json';
 
 // ---- Actions ----------------------------------------------------------------------
-export type ActionId = 'send-to-owner' | 'mark-fixed' | 'dismiss' | 'mark-closed' | 'confirm-open' | 'hide-listing' | 'hide-update' | 'add-stub' | 'approve-claim' | 'reject-claim' | 'decide-dispute'
+export type ActionId = 'send-to-owner' | 'mark-fixed' | 'dismiss' | 'mark-closed' | 'confirm-open' | 'hide-listing' | 'hide-update' | 'add-stub' | 'revoke-claim' | 'decide-dispute'
+  | 'confirm-independence' | 'independence-unconfirmed' | 'arrange-postcard' | 'arrange-registry' | 'arrange-visit'
+  | 'emergency-hide' | 'emergency-hide-photos' | 'emergency-freeze' | 'uphold-appeal' | 'reverse-action'
   | 'approve-eligibility' | 'reject-eligibility' | 'approve-content' | 'hide-photo' | 'hide-all-photos';
 export const WAIT_DAYS = 7; // drastic actions wait this long for a counter before taking effect
 
@@ -44,8 +50,20 @@ export const ACTIONS: Record<ActionId, { label: string; roles: Role[]; drastic: 
   'hide-update':         { label: 'Hide update',             roles: ['Steward', 'Moderator', 'Region admin'], drastic: false, after: 'Update hidden' },
   'hide-listing':        { label: 'Hide from listings',      roles: ['Moderator', 'Region admin'], drastic: true, after: 'Hidden' },
   'confirm-open':        { label: "Confirm it's open",       roles: ['Steward', 'Moderator', 'Region admin'], drastic: false, after: 'Confirmed open' },
-  'approve-claim':       { label: 'Approve claim',           roles: ['Moderator', 'Region admin'], drastic: false, after: 'Claimed' },
-  'reject-claim':        { label: 'Reject claim',            roles: ['Moderator', 'Region admin'], drastic: true, after: 'Claim rejected' },
+  // Claims (decision 0024): no claim approval; independence is confirmed afterward, and a claim can be revoked on a report.
+  'confirm-independence':     { label: 'Independence confirmed', roles: ['Moderator', 'Region admin'], drastic: false, after: 'Independence confirmed' },
+  'independence-unconfirmed': { label: 'Not confirmed: hide',    roles: ['Moderator', 'Region admin'], drastic: true, after: 'Hidden until independence is established' },
+  'revoke-claim':             { label: 'Revoke claim',           roles: ['Moderator', 'Region admin'], drastic: true, after: 'Claim revoked' },
+  'arrange-postcard':         { label: 'Send a postcard',        roles: ['Steward', 'Moderator', 'Region admin'], drastic: false, after: 'Postcard arranged' },
+  'arrange-registry':         { label: 'Registry check and video call', roles: ['Steward', 'Moderator', 'Region admin'], drastic: false, after: 'Video call arranged' },
+  'arrange-visit':            { label: 'Arrange a steward visit', roles: ['Steward', 'Moderator', 'Region admin'], drastic: false, after: 'Visit arranged' },
+  // Emergency actions (T-21): immediate and reversible, for harm that can't wait 7 days. The owner's counter becomes an appeal.
+  'emergency-hide':           { label: 'Emergency: hide listing', roles: ['Moderator', 'Region admin'], drastic: false, after: 'Hidden (emergency)' },
+  'emergency-hide-photos':    { label: 'Emergency: hide all photos', roles: ['Moderator', 'Region admin'], drastic: false, after: 'All photos hidden (emergency)' },
+  'emergency-freeze':         { label: 'Emergency: freeze page', roles: ['Moderator', 'Region admin'], drastic: false, after: 'Page frozen, owner editing suspended (emergency)' },
+  // Appeals: decided by someone other than the admin who acted (another super admin, for a super admin's action).
+  'uphold-appeal':            { label: 'Keep the action', roles: ['Moderator', 'Region admin'], drastic: false, after: 'Appeal decided: action kept' },
+  'reverse-action':           { label: 'Reverse the action', roles: ['Moderator', 'Region admin'], drastic: false, after: 'Appeal decided: action reversed' },
   'decide-dispute':      { label: 'Transfer to new claimant', roles: ['Moderator', 'Region admin'], drastic: true, after: 'Transferred' },
   'approve-eligibility': { label: 'Approve as eligible',     roles: ['Moderator', 'Region admin'], drastic: false, after: 'Eligible' },
   'reject-eligibility':  { label: 'Reject eligibility',      roles: ['Moderator', 'Region admin'], drastic: true, after: 'Not eligible' },
@@ -54,11 +72,51 @@ export const ACTIONS: Record<ActionId, { label: string; roles: Role[]; drastic: 
   'hide-all-photos':     { label: 'Hide all photos',         roles: ['Moderator', 'Region admin'], drastic: true, after: 'All photos hidden' },
 };
 
+// Example text for the required reason, so admins see what a useful log entry looks like.
+export const REASON_EXAMPLES: Record<ActionId, string> = {
+  'send-to-owner':       'e.g. Hours look out of date; asking the owner to check them',
+  'mark-fixed':          "e.g. Updated the phone number from the shop's website",
+  'dismiss':             'e.g. Same as an earlier report that was already handled',
+  'mark-closed':         'e.g. Visited Nov 20: empty inside, sign down, phone disconnected',
+  'add-stub':            'e.g. On OpenStreetMap, and its own website shows current hours',
+  'hide-update':         'e.g. The update advertises a different business',
+  'hide-listing':        'e.g. The owner asked for the listing to come down',
+  'confirm-open':        'e.g. Walked by Saturday afternoon; open, with a new window display',
+  'confirm-independence': 'e.g. Oregon registry: one location, owned by the claimant; no parent company',
+  'independence-unconfirmed': "e.g. Registry lists a parent company with 12 stores; couldn't confirm it's independent",
+  'revoke-claim':        "e.g. Report: the claimant doesn't work at the shop; the owner confirmed by phone",
+  'arrange-postcard':    'e.g. No website and an old phone number; postcard to the street address on record',
+  'arrange-registry':    'e.g. Home-based seller; registry record found, call set for Thursday',
+  'arrange-visit':       'e.g. Owner prefers to meet; steward stopping by Saturday morning',
+  'emergency-hide':      'e.g. Page now links to a phishing site; owner account looks taken over',
+  'emergency-hide-photos': "e.g. Photos posted overnight show someone's home address",
+  'emergency-freeze':    'e.g. Owner email reports they lost access; edits since yesterday are not theirs',
+  'uphold-appeal':       'e.g. The links still pointed to the scam site when I checked today',
+  'reverse-action':      'e.g. Owner showed the edits were theirs; the content was a joke, not a threat',
+  'decide-dispute':      "e.g. New owner's registry record and the association's vouch both check out",
+  'approve-eligibility': 'e.g. Sells used books and records; fits decision 0001',
+  'reject-eligibility':  'e.g. Offers tax preparation only; no goods for sale',
+  'approve-content':     "e.g. Photos are the shop's own interior; wording is about the shop",
+  'hide-photo':          "e.g. A customer's face is visible without their agreement",
+  'hide-all-photos':     'e.g. Every photo is a stock image, not the shop',
+};
+
 // ---- Queue items -------------------------------------------------------------------
-export type ItemKind = 'report' | 'claim' | 'dispute' | 'eligibility' | 'content' | 'countered' | 'fix' | 'new-shop' | 'suggestion';
+export type ItemKind = 'report' | 'claim' | 'dispute' | 'eligibility' | 'content' | 'countered' | 'fix' | 'new-shop' | 'suggestion' | 'independence' | 'alt-verify' | 'appeal';
 export interface Item {
   id: string; kind: ItemKind; slug: string; title: string; detail: string; ageDays: number;
   actions: ActionId[]; status: 'open' | 'scheduled' | 'done'; outcome?: string; routedTo?: string;
+  reviewRequested?: { at: number; count: number }; // the owner pressed "Request review": shown first, flagged
+  appealOf?: string;                                // for an appeal: the reversible action it's about
+}
+
+export const EMERGENCY_CATEGORIES = ['Account takeover', 'Harmful content', 'Scam or fraud', 'Legal request'] as const;
+export interface Reversible {
+  id: string; itemId: string; action: ActionId; slug: string; shopName: string;
+  by: string; byName: string; role: Role; at: string; reason: string;
+  kind: 'super' | 'emergency'; category?: string;
+  status: 'in-effect' | 'reversed' | 'upheld';
+  appeal?: { note: string; at: string; to: string; toName: string };
 }
 
 const SEED_ITEMS: Item[] = [
@@ -67,7 +125,8 @@ const SEED_ITEMS: Item[] = [
   { id: 'r3', kind: 'report', slug: 'truax-builders-supply', title: 'It has moved', detail: 'One shopper says the showroom moved down the street.', ageDays: 4, actions: ['send-to-owner', 'mark-fixed', 'dismiss'], status: 'open' },
   { id: 'r5', kind: 'report', slug: 'bonejax', title: 'Photos out of date', detail: 'A shopper says the storefront photo shows the old sign.', ageDays: 2, actions: ['send-to-owner', 'mark-fixed', 'dismiss'], status: 'open' },
   { id: 'r4', kind: 'report', slug: 'family-pet', title: 'Phone doesn\'t work', detail: 'One report: the listed number rings out.', ageDays: 1, actions: ['send-to-owner', 'mark-fixed', 'dismiss'], status: 'open' },
-  { id: 'c1', kind: 'claim', slug: 'board-bard-games', title: 'New claim: business association vouch', detail: 'Claimant verified by a vouch from the district business association. Affirms independence (one location, locally owned).', ageDays: 1, actions: ['approve-claim', 'reject-claim'], status: 'open' },
+  { id: 'c1', kind: 'independence', slug: 'board-bard-games', title: 'Independence to confirm', detail: 'Claimed 1 day ago, confirmed by a vouch from the district business association. The owner says it has one location and is locally owned. Confirm by whatever works (the business registry, its website, local knowledge, asking the owner), and note how. If you can\'t, "Not confirmed" hides it after 7 days, with a note telling the owner who to follow up with (decision 0024).', ageDays: 1, actions: ['confirm-independence', 'independence-unconfirmed'], status: 'open' },
+  { id: 'r6', kind: 'report', slug: 'bonejax', title: "This page isn't run by the shop (1 report)", detail: 'A shopper says the person who claimed this page doesn\'t work there, and the hours they posted are wrong. Check with the shop; "Revoke claim" waits 7 days with the owner told.', ageDays: 3, actions: ['send-to-owner', 'revoke-claim', 'dismiss'], status: 'open' },
   { id: 'd1', kind: 'dispute', slug: 'castellano', title: 'Disputed claim', detail: 'A second person says they bought the business in October and should own the page. The page is locked to its current content. Both parties have re-verified with a different method.', ageDays: 6, actions: ['decide-dispute', 'dismiss'], status: 'open' },
   { id: 'e1', kind: 'eligibility', slug: 'kirby', title: 'Eligibility: single-brand dealer', detail: 'Sells one manufacturer\'s vacuums. Is it independent under decision 0002?', ageDays: 5, actions: ['approve-eligibility', 'reject-eligibility'], status: 'open' },
   { id: 'e2', kind: 'eligibility', slug: 'biketiresdirect', title: 'Eligibility: online-first seller', detail: 'Ships nationally but has a local will-call counter. The concept lists online-first brands as lower priority.', ageDays: 3, actions: ['approve-eligibility', 'reject-eligibility'], status: 'open' },
@@ -90,7 +149,14 @@ export interface State {
   reported: string[];      // shops with a scheduled closure: shown as "Reported permanently closed"
   closed: string[];        // closures that took effect
   uncertain: string[];     // closures countered: "Call ahead to confirm hours and availability" until an admin settles it
-  hidden: Record<string, 'hidden' | 'not-fit'>; // left out of listings after the wait (hide, or rejected eligibility)
+  hidden: Record<string, 'hidden' | 'not-fit' | 'not-independent' | 'emergency'>;
+  // Reversible actions (T-18, T-21): every super admin action and every emergency action, so it can be undone
+  // in one step and appealed. Keyed by id; the queue item and log keep their own record.
+  reversible?: Record<string, Reversible>;
+  frozen?: Record<string, true>;        // pages frozen by an emergency action: owners can't edit
+  photosHidden?: Record<string, true>;  // all photos hidden by an emergency action
+  // Owner-only notices (decision 0024): why independence couldn't be confirmed, and who to follow up with.
+  notices?: Record<string, { kind: 'independence'; note: string; contact: string; by: string; at: string; status: 'scheduled' | 'hidden' | 'resolved' }>; // left out of listings after the wait (hide, or rejected eligibility)
   hiddenUpdates?: string[]; // owner updates an admin hid
   roster?: Admin[];         // the admins, as changed by governance actions
   governance?: Governance[];
@@ -106,7 +172,7 @@ export interface Governance {
   objections: { by: string; byName: string; reason: string; at: string }[];
 }
 const KEY = 'ww:admin';
-const VERSION = 6; // bumped when the rules change, so the demo restarts cleanly
+const VERSION = 8; // bumped when the rules change, so the demo restarts cleanly
 
 async function sha256(s: string) {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
@@ -144,14 +210,14 @@ export async function seed(): Promise<State> {
   const daysAgo = (d: number) => new Date(Date.now() - d * 864e5).toISOString();
   const hist: Array<[number, string, string, string, string, string, string]> = [
     [21, 'dana', 'Approve region', 'se-stark', 'SE Stark Street', 'Proposed', 'Corridor of Montavilla; 13 eligible storefronts'],
-    [18, 'lee', 'Approve claim', 'storied-vintage', 'Storied Vintage', 'Unclaimed', 'Phone code to the listed number'],
-    [15, 'sam', 'Approve claim', 'eds-house-of-gems', "Ed's House of Gems", 'Unclaimed', 'Postcard code returned'],
-    [12, 'dana', 'Approve claim', 'namaste-indian-bazaar', 'Namaste Indian Bazaar', 'Unclaimed', 'Vouch from the district business association'],
+    [18, 'lee', 'Independence confirmed', 'storied-vintage', 'Storied Vintage', 'Independence to confirm', 'Claimed by phone code; Oregon registry shows one location, owner-run'],
+    [15, 'sam', 'Independence confirmed', 'eds-house-of-gems', "Ed's House of Gems", 'Independence to confirm', 'Claimed by postcard; family-owned since the 1950s, one store'],
+    [12, 'dana', 'Independence confirmed', 'namaste-indian-bazaar', 'Namaste Indian Bazaar', 'Independence to confirm', 'Claimed by association vouch; registry record matches the owner'],
     [8, 'priya', 'Approve collection', 'fix-it', 'Collection: Fix it yourself', 'Draft', 'Seasonal theme for Hazelwood'],
   ];
   for (const [d, who, action, target, targetName, before, reason] of hist) {
     const a = ADMINS.find((x) => x.id === who)!;
-    await append(s, { at: daysAgo(d), actor: a.id, actorName: a.name, role: a.role, region: a.regionLabel, action, target, targetName, before, after: action.includes('claim') ? 'Claimed' : 'Approved', reason, kind: 'action' });
+    await append(s, { at: daysAgo(d), actor: a.id, actorName: a.name, role: a.role, region: a.regionLabel, action, target, targetName, before, after: action.startsWith('Independence') ? 'Independence confirmed' : 'Approved', reason, kind: 'action' });
   }
   save(s);
   return s;
@@ -169,13 +235,14 @@ export function setSections(sections: { slug: string; name: string; hoods: strin
   SECTION_NAMES = Object.fromEntries(sections.map((x) => [x.slug, x.name]));
 }
 // The neighborhoods an admin's region holds; null means all of Portland.
-export const regionHoods = (a: Admin): string[] | null => (a.region === 'portland' ? null : SECTION_HOODS[a.region] ?? [a.region]);
+export const regionHoods = (a: Admin): string[] | null => (a.region === 'portland' || a.region === 'state' ? null : SECTION_HOODS[a.region] ?? [a.region]);
 export const coversHoods = (a: Admin, hoods: string[]) => { const r = regionHoods(a); return !r || hoods.every((h) => r.includes(h)); };
 const covers = (a: Admin, shop: ShopLite) => coversHoods(a, [shop.hoodSlug]);
 
 export interface Check { ok: boolean; reason?: string; rule?: 'role' | 'own-shop' }
 export function check(admin: Admin, action: ActionId, shop: ShopLite, shops: ShopLite[]): Check {
   const def = ACTIONS[action];
+  if (admin.role === 'Super admin') return { ok: true }; // T-18: any admin action, anywhere
   if (!def.roles.includes(admin.role)) return { ok: false, rule: 'role', reason: `${admin.role}s can't ${def.label.toLowerCase()}. That needs a ${def.roles.filter((r) => r !== 'Steward').join(' or ').toLowerCase()}.` };
   return { ok: true };
 }
@@ -199,7 +266,10 @@ export const ownShop = (a: Admin, slug: string) => { const f = a.affiliations.fi
 export const FLAG_RIVAL = 'Drastic action on a nearby rival';
 export const FLAG_OWN = 'Ruling on own shop';
 export const FLAG_MERGE = 'Merge involving own shop or a rival';
-const SELF_SERVING: ActionId[] = ['approve-claim', 'decide-dispute', 'approve-eligibility', 'reject-claim'];
+export const FLAG_SUPER = 'Elevated privileges (super admin)';
+export const FLAG_EMERGENCY = 'Emergency action';
+const joinFlags = (...f: (string | undefined)[]) => f.filter(Boolean).join('; ') || undefined;
+const SELF_SERVING: ActionId[] = ['confirm-independence', 'independence-unconfirmed', 'revoke-claim', 'decide-dispute', 'approve-eligibility'];
 export function damagingFlag(a: Admin, action: ActionId, shop: ShopLite, shops: ShopLite[]): string | undefined {
   if (ownShop(a, shop.slug) && SELF_SERVING.includes(action)) return FLAG_OWN;
   if (ACTIONS[action].drastic && headsUp(a, shop, shops)) return FLAG_RIVAL;
@@ -227,7 +297,9 @@ export type Outcome =
   | { type: 'pending'; message: string }
   | { type: 'blocked'; message: string; routedTo: Admin | null; rule?: Check['rule'] };
 
-export async function act(s: State, itemId: string, action: ActionId, reason: string, shops: ShopLite[]): Promise<Outcome> {
+// meta.contact: for "Not confirmed", who the owner should follow up with to establish independence (decision 0024).
+// meta.category: for an emergency action, why (EMERGENCY_CATEGORIES).
+export async function act(s: State, itemId: string, action: ActionId, reason: string, shops: ShopLite[], meta: { contact?: string; category?: string } = {}): Promise<Outcome> {
   const item = s.items.find((i) => i.id === itemId)!;
   const shop = shops.find((x) => x.slug === item.slug)!;
   const admin = ADMINS.find((a) => a.id === s.actor)!;
@@ -246,15 +318,45 @@ export async function act(s: State, itemId: string, action: ActionId, reason: st
     return { type: 'blocked', message: c.reason!, routedTo: to, rule: c.rule };
   }
 
-  const flag = damagingFlag(admin, action, shop, shops);
+  const isSuper = admin.role === 'Super admin', emergency = action.startsWith('emergency-');
+  const flag = joinFlags(isSuper ? FLAG_SUPER : undefined, emergency ? FLAG_EMERGENCY : undefined, damagingFlag(admin, action, shop, shops));
+
+  // Appeals: decided by someone other than the admin who acted; a super admin's action, only by another super admin.
+  if (item.kind === 'appeal') {
+    const rev = s.reversible?.[item.appealOf ?? ''];
+    if (rev && rev.by === admin.id) { await append(s, { ...base, after: 'Blocked', kind: 'blocked', reason: 'You took the action being appealed; someone else decides.' }); save(s); return { type: 'blocked', message: 'You took the action being appealed, so someone else decides it.', routedTo: null, rule: 'role' }; }
+    if (rev?.kind === 'super' && !isSuper) { await append(s, { ...base, after: 'Blocked', kind: 'blocked', reason: "Only another super admin can decide an appeal of a super admin's action." }); save(s); return { type: 'blocked', message: "Only another super admin can decide an appeal of a super admin's action.", routedTo: null, rule: 'role' }; }
+    if (rev && action === 'reverse-action') await reverse(s, rev.id, reason, true);
+    if (rev && action === 'uphold-appeal') rev.status = 'upheld';
+    item.status = 'done'; item.outcome = def.after;
+    await append(s, { ...base, after: def.after, kind: 'action', flag });
+    save(s);
+    return { type: 'done', message: `${def.after}. The owner has been told. Logged.` };
+  }
+
+  // Super admins (T-18) and emergency actions (T-21) take effect right away, and can be reversed in one step.
+  // A super admin's everyday actions go through the usual path below, and are recorded as reversible there.
+  if (emergency || (isSuper && def.drastic)) {
+    applyEffect(s, action, shop.slug, reason, meta);
+    item.status = 'done'; item.outcome = def.after;
+    const id = `rev-${itemId}-${Date.now()}`;
+    (s.reversible ??= {})[id] = { id, itemId, action, slug: shop.slug, shopName: shop.name, by: admin.id, byName: admin.name, role: admin.role, at: base.at, reason, kind: isSuper ? 'super' : 'emergency', category: meta.category, status: 'in-effect' };
+    await append(s, { ...base, reason: emergency ? `${meta.category ?? 'Emergency'}: ${reason}` : reason, after: `${def.after} (immediate${isSuper ? ', super admin' : ''}; reversible)`, kind: 'action', flag });
+    if (def.drastic || emergency) await append(s, { ...base, actor: 'system', actorName: 'System', role: 'System', region: '', action: 'Notify owner', after: 'Notice sent', kind: 'notice',
+      reason: `Owner told by email and on their page: "${def.label}" took effect right away${emergency ? ` (${meta.category ?? 'emergency'})` : ''}. They can appeal${isSuper && !otherSupers(admin.id).length ? ' (no other super admin to hear it yet)' : ''}.` });
+    save(s);
+    return { type: 'done', message: `${def.after}. It took effect right away and can be reversed from the Done list. Logged and flagged${flag ? ` (${flag})` : ''}.` };
+  }
+
   if (def.drastic) {
     const effectiveAt = new Date(Date.now() + WAIT_DAYS * 864e5).toISOString();
     s.scheduled.push({ id: `${itemId}-${Date.now()}`, itemId, slug: shop.slug, action, by: admin.id, byName: admin.name, reason, at: base.at, effectiveAt });
     item.status = 'scheduled';
     if (action === 'mark-closed') { if (!s.reported.includes(shop.slug)) s.reported.push(shop.slug); s.uncertain = s.uncertain.filter((x) => x !== shop.slug); }
+    if (action === 'independence-unconfirmed') (s.notices ??= {})[shop.slug] = { kind: 'independence', note: reason, contact: meta.contact ?? '', by: admin.name, at: base.at, status: 'scheduled' };
     await append(s, { ...base, after: `Scheduled: ${def.after}, ${fmtDate(effectiveAt)} unless countered`, kind: 'scheduled', flag });
     await append(s, { ...base, actor: 'system', actorName: 'System', role: 'System', region: '', action: 'Notify owner', after: 'Notice sent', kind: 'notice',
-      reason: `Owner told by email and on their page: "${def.label}" takes effect ${fmtDate(effectiveAt)} unless they respond${action === 'mark-closed' ? '. The shop shows as "Reported permanently closed" meanwhile, and shoppers can say it\'s wrong.' : '.'}` });
+      reason: `Owner told by email and on their page: "${def.label}" takes effect ${fmtDate(effectiveAt)} unless they respond${action === 'mark-closed' ? '. The shop shows as "Reported permanently closed" meanwhile, and shoppers can say it\'s wrong.' : action === 'independence-unconfirmed' ? `. Follow up with: ${meta.contact || 'a local admin'}.` : '.'}` });
     save(s);
     return { type: 'pending', message: `Scheduled. "${def.label}" takes effect ${fmtDate(effectiveAt)} unless the owner${action === 'mark-closed' ? ' or a shopper' : ''} counters. The owner has been notified.` };
   }
@@ -262,13 +364,19 @@ export async function act(s: State, itemId: string, action: ActionId, reason: st
   item.status = 'done'; item.outcome = def.after;
   if (action === 'confirm-open') s.uncertain = s.uncertain.filter((x) => x !== shop.slug);
   if (action === 'hide-update') (s.hiddenUpdates ??= []).push(item.id.replace(/^upd-/, ''));
+  // Claims (decision 0024): confirming independence clears any notice; arranging another way switches the owner's
+  // claim to that method; ruling an unsure shop eligible lets the owner publish.
+  if (action === 'confirm-independence' && s.notices?.[shop.slug]) s.notices[shop.slug].status = 'resolved';
+  if (item.kind === 'alt-verify') arrangeAlt(item.id.replace(/^alt-/, ''), action === 'arrange-postcard' ? 'postcard' : action === 'arrange-registry' ? 'registry' : action === 'arrange-visit' ? 'visit' : 'dismiss', admin.name);
+  if (item.kind === 'independence' && action === 'approve-eligibility') markEligible(shop.slug);
   // Shopper suggestions (decision 0013): confirming lists the shop as an unclaimed stub; dismissing closes it.
   if ((item.kind === 'suggestion' || item.kind === 'new-shop') && action === 'add-stub') setAddedStatus(item.slug, 'live', admin.name);
   if ((item.kind === 'suggestion' || item.kind === 'new-shop') && action === 'dismiss') setAddedStatus(item.slug, 'dismissed');
   // An owner's full page setup (decision 0023): approving shows it; sending it back tells the owner why.
   if (item.id.startsWith('det-') && action === 'approve-content') setDetailsStatus(item.slug, 'confirmed');
   if (item.id.startsWith('det-') && action === 'send-to-owner') setDetailsStatus(item.slug, 'returned', reason);
-  await append(s, { ...base, after: def.after, kind: 'action', flag });
+  if (isSuper) { const id = `rev-${itemId}-${Date.now()}`; (s.reversible ??= {})[id] = { id, itemId, action, slug: shop.slug, shopName: shop.name, by: admin.id, byName: admin.name, role: admin.role, at: base.at, reason, kind: 'super', status: 'in-effect' }; }
+  await append(s, { ...base, after: isSuper ? `${def.after} (super admin; reversible)` : def.after, kind: 'action', flag });
   save(s);
   return { type: 'done', message: `${def.after}. Logged${flag ? ` (flagged: ${flag})` : ''}.` };
 }
@@ -282,6 +390,7 @@ export async function counter(s: State, scheduledId: string, who: 'owner' | 'sho
   const item = s.items.find((i) => i.id === sc.itemId)!;
   const shop = shops.find((x) => x.slug === sc.slug)!;
   s.scheduled = s.scheduled.filter((x) => x !== sc);
+  if (sc.action === 'independence-unconfirmed' && s.notices?.[sc.slug]) s.notices[sc.slug].status = 'resolved';
   reopen(s, item, sc.action, who, note);
   await append(s, { at: new Date().toISOString(), actor: who, actorName: who === 'owner' ? 'Shop owner' : 'A shopper', role: who === 'owner' ? 'Owner' : 'System', region: '',
     action: `Counter: ${ACTIONS[sc.action].label}`, target: shop.slug, targetName: shop.name, before: 'Scheduled', after: sc.action === 'mark-closed' ? 'Back in queue · shop shows "Call ahead"' : 'Back in queue', reason: note, kind: 'countered' });
@@ -326,6 +435,61 @@ export async function withdraw(s: State, scheduledId: string, reason: string, sh
   save(s);
 }
 
+// What an action does to the shop once it takes effect (after the wait, or right away for super admins and
+// emergencies). reverse() undoes each of these.
+function applyEffect(s: State, action: ActionId, slug: string, reason: string, meta: { contact?: string } = {}) {
+  if (action === 'mark-closed') { s.reported = s.reported.filter((x) => x !== slug); if (!s.closed.includes(slug)) s.closed.push(slug); }
+  if (action === 'hide-listing') s.hidden[slug] = 'hidden';
+  if (action === 'reject-eligibility') s.hidden[slug] = 'not-fit';
+  if (action === 'independence-unconfirmed') {
+    s.hidden[slug] = 'not-independent';
+    const n = s.notices?.[slug];
+    if (n) n.status = 'hidden'; else (s.notices ??= {})[slug] = { kind: 'independence', note: reason, contact: meta.contact ?? '', by: me_(s).name, at: new Date().toISOString(), status: 'hidden' };
+  }
+  if (action === 'emergency-hide') s.hidden[slug] = 'emergency';
+  if (action === 'emergency-hide-photos' || action === 'hide-all-photos') (s.photosHidden ??= {})[slug] = true;
+  if (action === 'emergency-freeze') (s.frozen ??= {})[slug] = true;
+  if (action === 'confirm-open') s.uncertain = s.uncertain.filter((x) => x !== slug);
+  if (action === 'confirm-independence' && s.notices?.[slug]) s.notices[slug].status = 'resolved';
+}
+const otherSupers = (exceptId: string) => ADMINS.filter((a) => a.role === 'Super admin' && a.id !== exceptId);
+export const canAppeal = (r: Reversible) => r.status === 'in-effect' && !r.appeal && (r.kind === 'emergency' || otherSupers(r.by).length > 0);
+
+// Undo a super admin's or an emergency action in one step: the shop goes back to how it was, the item reopens,
+// and it's logged. Super admin actions are reversed by a super admin; emergency actions by any admin.
+export async function reverse(s: State, id: string, reason: string, fromAppeal = false): Promise<{ ok: boolean; message: string }> {
+  const r = s.reversible?.[id]; const admin = me_(s);
+  if (!r || r.status === 'reversed') return { ok: false, message: 'Already reversed.' };
+  if (!fromAppeal && r.kind === 'super' && admin.role !== 'Super admin') return { ok: false, message: "A super admin's action is reversed by a super admin, or through the owner's appeal." };
+  if (!fromAppeal && admin.role === 'Steward') return { ok: false, message: "Stewards can't reverse actions; a moderator, region admin or super admin can." };
+  const a = r.action, slug = r.slug;
+  if (a === 'mark-closed') { s.closed = s.closed.filter((x) => x !== slug); s.reported = s.reported.filter((x) => x !== slug); }
+  if (['hide-listing', 'reject-eligibility', 'independence-unconfirmed', 'emergency-hide'].includes(a)) delete s.hidden[slug];
+  if (a === 'independence-unconfirmed' && s.notices?.[slug]) s.notices[slug].status = 'resolved';
+  if (a === 'emergency-hide-photos' || a === 'hide-all-photos') delete s.photosHidden?.[slug];
+  if (a === 'emergency-freeze') delete s.frozen?.[slug];
+  r.status = 'reversed';
+  const item = s.items.find((i) => i.id === r.itemId);
+  if (item && !fromAppeal) { item.status = 'open'; item.outcome = undefined; }
+  await append(s, { at: new Date().toISOString(), actor: admin.id, actorName: admin.name, role: admin.role, region: admin.regionLabel, action: `Reverse: ${ACTIONS[a].label}`, target: slug, targetName: r.shopName, before: ACTIONS[a].after, after: 'Reversed', reason, kind: 'action', flag: admin.role === 'Super admin' ? FLAG_SUPER : undefined });
+  save(s);
+  return { ok: true, message: `Reversed: ${ACTIONS[a].label.toLowerCase()}. ${r.shopName} is back as it was. Logged.` };
+}
+
+// An owner appeals a super admin's or an emergency action. It goes to someone other than the admin who acted:
+// another super admin for a super admin's action (no appeal while there's only one), any other admin for an emergency.
+export async function appeal(s: State, id: string, note: string): Promise<{ ok: boolean; message: string }> {
+  const r = s.reversible?.[id];
+  if (!r || !canAppeal(r)) return { ok: false, message: 'This action can\'t be appealed here.' };
+  const to = r.kind === 'super' ? otherSupers(r.by)[0] : (ADMINS.filter((a) => a.id !== r.by && a.role !== 'Steward').sort((a, b) => Number(b.role === 'Super admin') - Number(a.role === 'Super admin'))[0]);
+  if (!to) return { ok: false, message: 'There is nobody else to hear this appeal yet.' };
+  r.appeal = { note, at: new Date().toISOString(), to: to.id, toName: to.name };
+  s.items.unshift({ id: `appeal-${id}`, kind: 'appeal', slug: r.slug, title: `Owner appeals: ${ACTIONS[r.action].label.toLowerCase()}`, detail: `"${note}" The action was taken by ${r.byName} (${r.role})${r.category ? ` for ${r.category.toLowerCase()}` : ''}: "${r.reason}". Decide within 3 days: keep it, or reverse it in one step. ${r.kind === 'super' ? 'Only a super admin who didn\'t take the action can decide.' : 'Anyone but the admin who acted can decide.'}`, ageDays: 0, actions: ['uphold-appeal', 'reverse-action'], status: 'open', routedTo: to.id, appealOf: id });
+  await append(s, { at: r.appeal.at, actor: 'owner', actorName: 'Shop owner', role: 'Owner', region: '', action: 'Appeal', target: r.slug, targetName: r.shopName, before: ACTIONS[r.action].after, after: `Appeal sent to ${to.name}`, reason: note, kind: 'countered' });
+  save(s);
+  return { ok: true, message: `Appeal sent. ${to.name} will decide, usually within 3 days. The action stays in place until then.` };
+}
+
 // Prototype only: let the waiting period pass with no counter, so the action takes effect.
 export async function takeEffect(s: State, scheduledId: string, shops: ShopLite[]) {
   const sc = s.scheduled.find((x) => x.id === scheduledId)!;
@@ -333,9 +497,7 @@ export async function takeEffect(s: State, scheduledId: string, shops: ShopLite[
   const shop = shops.find((x) => x.slug === sc.slug)!;
   s.scheduled = s.scheduled.filter((x) => x !== sc);
   item.status = 'done'; item.outcome = ACTIONS[sc.action].after;
-  if (sc.action === 'mark-closed') { s.reported = s.reported.filter((x) => x !== sc.slug); if (!s.closed.includes(sc.slug)) s.closed.push(sc.slug); }
-  if (sc.action === 'hide-listing') s.hidden[sc.slug] = 'hidden';
-  if (sc.action === 'reject-eligibility') s.hidden[sc.slug] = 'not-fit';
+  applyEffect(s, sc.action, sc.slug, sc.reason);
   await append(s, { at: new Date().toISOString(), actor: 'system', actorName: 'System', role: 'System', region: '', action: `Took effect: ${ACTIONS[sc.action].label}`, target: shop.slug, targetName: shop.name, before: 'Scheduled', after: ACTIONS[sc.action].after, reason: `No counter in ${WAIT_DAYS} days (requested by ${sc.byName}: "${sc.reason}")`, kind: 'took-effect' });
   save(s);
 }
@@ -425,7 +587,8 @@ export async function scheduleShopFix(s: State, slug: string, action: 'hide-list
 export async function unhideShop(s: State, slug: string, shopName: string, reason: string) {
   const was = s.hidden[slug];
   delete s.hidden[slug];
-  await logContent(s, { action: 'Restore listing', target: slug, targetName: shopName, before: was === 'not-fit' ? 'Not a fit' : 'Hidden', after: 'Listed', reason, flag: ownShop(me_(s), slug) ? FLAG_OWN : undefined });
+  if (s.notices?.[slug]) s.notices[slug].status = 'resolved'; // independence established
+  await logContent(s, { action: 'Restore listing', target: slug, targetName: shopName, before: was === 'not-fit' ? 'Not a fit' : was === 'not-independent' ? 'Hidden: independence not confirmed' : 'Hidden', after: 'Listed', reason, flag: ownShop(me_(s), slug) ? FLAG_OWN : undefined });
 }
 
 // ---- Governance -------------------------------------------------------------------------------
@@ -439,6 +602,15 @@ export async function proposeGov(s: State, kind: GovKind, payload: any, summary:
   const a = me_(s);
   if (a.role === 'Steward') return { ok: false, message: "Stewards can't propose governance changes; a moderator or region admin can." };
   if (payload.adminId && payload.adminId === a.id) return { ok: false, message: 'Nobody can propose a change about themselves. Ask another admin.' };
+  if (payload.role === 'Super admin' && a.role !== 'Super admin') return { ok: false, message: 'Only a super admin can add or change a super admin.' };
+  // Super admins (T-18): no wait. The change applies now, flagged, and all admins are told.
+  if (a.role === 'Super admin') {
+    const g: Governance = { id: `gov-${Date.now()}`, kind, summary, payload, by: a.id, byName: a.name, reason, at: new Date().toISOString(), effectiveAt: new Date().toISOString(), status: 'done', objections: [] };
+    gov(s).unshift(g); applyGov(s, g); syncRoster(s);
+    await govLog(s, g, { action: 'Governance change (super admin)', before: 'None', after: 'Took effect right away', reason, kind: 'action', flag: FLAG_SUPER } as any);
+    save(s);
+    return { ok: true, message: 'Done: it took effect right away. All admins have been told, and it\'s flagged in the log.' };
+  }
   const effectiveAt = new Date(Date.now() + WAIT_DAYS * 864e5).toISOString();
   const g: Governance = { id: `gov-${Date.now()}`, kind, summary, payload, by: a.id, byName: a.name, reason, at: new Date().toISOString(), effectiveAt, status: 'waiting', objections: [] };
   gov(s).unshift(g);
@@ -489,9 +661,9 @@ export function regionSetting(s: State | null, keys: string[]): RegionSettings {
 }
 
 // A shop added by its owner, or suggested by a shopper (decision 0013), written to the log.
-export async function logAddition(slug: string, shopName: string, who: 'owner' | 'shopper', after: string, reason: string) {
+export async function logAddition(slug: string, shopName: string, who: 'owner' | 'shopper', after: string, reason: string, action?: string) {
   const s = load() ?? (await seed());
-  await append(s, { at: new Date().toISOString(), actor: who, actorName: who === 'owner' ? 'Shop owner' : 'A shopper', role: who === 'owner' ? 'Owner' : 'System', region: '', action: who === 'owner' ? 'Add shop' : 'Suggest shop', target: slug, targetName: shopName, before: 'Not listed', after, reason, kind: 'action' });
+  await append(s, { at: new Date().toISOString(), actor: who, actorName: who === 'owner' ? 'Shop owner' : 'A shopper', role: who === 'owner' ? 'Owner' : 'System', region: '', action: action ?? (who === 'owner' ? 'Add shop' : 'Suggest shop'), target: slug, targetName: shopName, before: 'Not listed', after, reason, kind: 'action' });
   save(s);
 }
 

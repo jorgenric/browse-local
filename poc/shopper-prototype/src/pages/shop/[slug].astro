@@ -2,7 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import ShopVisual from '../../components/ShopVisual.astro';
 import ShopCard from '../../components/ShopCard.astro';
-import { shops, hoods, crumbsFor, corridorFor, walkNeighbors, url, shortAddress, photoSrc, STREETVIEW_KEY, type Shop } from '../../lib/data';
+import { shops, hoods, crumbsFor, corridorFor, walkNeighbors, url, shortAddress, photoSrc, STREETVIEW_KEY, CITY, ROOT, ROOT_NAME, shows, type Shop } from '../../lib/data';
 import { CHIPS, CHIP_KEYS, chipColor } from '../../lib/chips';
 import { parseHours, formatDay, DAY_NAMES } from '../../lib/hours';
 import { OWNER_PAGE_CSS } from '../../lib/render-owner-page';
@@ -17,13 +17,15 @@ const chip = CHIPS[shop.chip];
 const corridor = corridorFor(shop);
 const hood = hoods.find((h) => h.slug === shop.hoodSlug);
 // The walk is the neighborhood street view. Going back starts it at this shop, not at the beginning.
-// Small neighborhoods without their own page have no walk, so "back" goes to Portland.
-const walk = hood?.hasPage ? walkNeighbors(shop) : null;
-const backToWalk = walk ? `${url.hood(shop.hoodSlug)}?at=${shop.slug}#browse` : null;
+// Small neighborhoods without their own page have no walk, so "back" goes to the starting page.
+// In a street-only instance (decision 0025) the street view is the featured street's.
+const streetRoot = ROOT.level === 'street';
+const walk = hood?.hasPage && shows('neighborhood') ? walkNeighbors(shop) : null;
+const backToWalk = walk ? `${url.hood(shop.hoodSlug)}?at=${shop.slug}#browse` : streetRoot ? `${url.root()}?at=${shop.slug}#browse` : null;
 const crumbs = crumbsFor('shop', { shop }).map((c) => (c.level === 'Neighborhood' && backToWalk ? { ...c, href: backToWalk } : c));
 const back = backToWalk
-  ? { href: backToWalk, label: `Back to ${hood!.name}` }
-  : { href: url.city(), label: 'Back to Portland' };
+  ? { href: backToWalk, label: `Back to ${streetRoot ? ROOT_NAME : hood!.name}` }
+  : { href: url.root(), label: `Back to ${ROOT_NAME}` };
 const week = parseHours(shop.openingHours);
 const s = shop.sample;
 const od = shop.ownerDetails; // an owner-added shop's own details (decision 0023)
@@ -43,7 +45,7 @@ const tel = shop.phone ? `tel:${shop.phone.replace(/[^\d+]/g, '')}` : null;
 const directions = `https://www.openstreetmap.org/directions?to=${shop.lat}%2C${shop.lon}`;
 const daysAgo = (d: number) => (d <= 1 ? 'today' : d < 7 ? `${d} days ago` : d < 30 ? `${Math.round(d / 7)} week${Math.round(d / 7) > 1 ? 's' : ''} ago` : `${Math.round(d / 30)} month${Math.round(d / 30) > 1 ? 's' : ''} ago`);
 ---
-<Base title={shop.name} crumbs={crumbs} description={s?.tagline ?? `${shop.name}, ${shop.neighborhood}, Portland.`} ownerEditUrl={`${url.shop(shop)}build/`}>
+<Base title={shop.name} crumbs={crumbs} description={s?.tagline ?? `${shop.name}, ${shop.neighborhood}, ${CITY.name}.`} ownerEditUrl={`${url.shop(shop)}build/`}>
   <article class="shop" data-claimed={shop.claimed ? '1' : '0'}>
     <div class="top-row">
       <a class="back-link" href={back.href}>← {back.label}</a>
@@ -167,7 +169,7 @@ const daysAgo = (d: number) => (d <= 1 ? 'today' : d < 7 ? `${d} days ago` : d <
         <aside class="claim card">
           <h3>Is this your shop?</h3>
           <p>Claim this page to add photos, your story and featured items. It's free, and it works as your website or link-in-bio.</p>
-          <p class="muted small">Verify with any one of: a postcard code mailed to the shop, a call or text to the shop's number, an email at your website's domain, a vouch from your business association, or a visit from a neighborhood steward.</p>
+          <p class="muted small">Confirm it's yours with a code by phone or text to the shop's number, an email at your website's domain, a vouch from your business association, or a visit from a neighborhood steward. If none of those work, a local admin can arrange a postcard or a short video call. Your page can go up the same day.</p>
           <a class="btn btn-primary" href={`${url.shop(shop)}build/`}>Claim this shop</a>
         </aside>
         )}
@@ -179,7 +181,7 @@ const daysAgo = (d: number) => (d <= 1 ? 'today' : d < 7 ? `${d} days ago` : d <
       <div>
         <h2>How to visit</h2>
         <dl>
-          {shop.address && <><dt>Address</dt><dd>{shortAddress(shop)}, Portland</dd></>}
+          {shop.address && <><dt>Address</dt><dd>{shortAddress(shop)}, {CITY.name}</dd></>}
           {shop.phone && <><dt>Phone</dt><dd><a href={tel!}>{shop.phone}</a></dd></>}
           {s?.visit.parking && <><dt>Parking</dt><dd>{s.visit.parking}</dd></>}
           {s?.visit.transit && <><dt>Transit</dt><dd>{s.visit.transit}</dd></>}
@@ -266,6 +268,9 @@ const daysAgo = (d: number) => (d <= 1 ? 'today' : d < 7 ? `${d} days ago` : d <
 
 
     {shop.claimed && <p class="muted small owner-edit">Is this your shop? <a href={`${url.shop(shop)}build/`}>Edit it in the storefront builder</a>.</p>}
+    {/* Someone other than the owner (claim-flow.md): a new owner, a helper, or a disputed claim. */}
+    {shop.claimed && <p class="muted small claim-other">Bought this shop, or think this page is wrong? <a href={`${url.shop(shop)}build/?claim=other`}>Tell us what's going on</a>.</p>}
+    <aside class="owner-notice card" data-owner-notice data-slug={shop.slug} hidden></aside>
 
     <p class="sources muted small">
       {s ? 'The story, quotes and shelf items on this page are invented sample content for the prototype. ' : ''}
@@ -309,6 +314,7 @@ const daysAgo = (d: number) => (d <= 1 ? 'today' : d < 7 ? `${d} days ago` : d <
 
 <script>
   import { loadDraft, photoUrl } from '../../lib/builder-store';
+  import { claimFor } from '../../lib/claims';
   import { renderOwnerPage, type Photos } from '../../lib/render-owner-page';
 
   // Admin history and closed status, from the admin prototype (this browser).
@@ -334,6 +340,24 @@ const daysAgo = (d: number) => (d <= 1 ? 'today' : d < 7 ? `${d} days ago` : d <
     }
   }
 
+  // Owner-only notice (decision 0024): if this browser runs this page and independence couldn't be confirmed,
+  // say why and who to follow up with. Shoppers never see it.
+  {
+    const box = document.querySelector<HTMLElement>('[data-owner-notice]');
+    if (box) {
+      const slug = box.dataset.slug!;
+      let st: any = null; try { st = JSON.parse(localStorage.getItem('ww:admin') || 'null'); } catch {}
+      const n = st?.notices?.[slug];
+      const mine = loadDraft(slug)?.claimed || claimFor(slug)?.status === 'verified';
+      if (n && n.status !== 'resolved' && mine) {
+        const esc = (x: string) => String(x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+        box.innerHTML = `<p><strong>Only you can see this.</strong> ${n.status === 'hidden' ? 'Your shop is hidden from shoppers' : 'Your shop will be hidden from shoppers in a few days'} because a local admin couldn't confirm it's independent.</p><p>Their note: "${esc(n.note)}" · <strong>Follow up with:</strong> ${esc(n.contact || 'a local admin')}</p><p><a href="owner/">Respond in Owner tools</a></p>`;
+        box.hidden = false;
+        document.querySelector('.shop')?.prepend(box);
+      }
+    }
+  }
+
   // If this browser built and published this shop's page, show that instead of the public listing.
   const wrap = document.querySelector<HTMLElement>('[data-owner-page]');
   if (wrap) {
@@ -342,7 +366,7 @@ const daysAgo = (d: number) => (d <= 1 ? 'today' : d < 7 ? `${d} days ago` : d <
     if (d?.published) {
       (async () => {
         const k = (kind: string, id?: string) => (id ? `${slug}/${kind}/${id}` : `${slug}/${kind}`);
-        const p: Photos = { storefront: d.hasStorefront ? await photoUrl(k('storefront')) : null, owner: d.hasOwnerPhoto ? await photoUrl(k('owner')) : null, interior: {}, shelf: {} };
+        const p: Photos = { storefront: d.hasStorefront ? await photoUrl(k('storefront')) : null, owner: d.hasOwnerPhoto ? await photoUrl(k('owner')) : null, logo: d.hasLogo ? await photoUrl(k('logo')) : null, interior: {}, shelf: {} };
         for (const it of d.interior) { const u = await photoUrl(k('interior', it.id)); if (u) p.interior[it.id] = u; }
         for (const it of d.shelf) { const u = await photoUrl(k('shelf', it.id)); if (u) p.shelf[it.id] = u; }
         wrap.querySelector('[data-owner-content]')!.innerHTML = renderOwnerPage(d, p, JSON.parse(wrap.dataset.chips!));
@@ -416,6 +440,8 @@ const daysAgo = (d: number) => (d <= 1 ? 'today' : d < 7 ? `${d} days ago` : d <
   .pills.alt li { background: transparent; border: 1px dashed var(--line); }
   .stub { display: grid; gap: 1.5rem; grid-template-columns: 1fr; margin-top: 1rem; }
   @media (min-width: 760px) { .stub { grid-template-columns: 1.3fr 1fr; } }
+  .owner-notice { padding: .9rem 1.1rem; margin-bottom: 1rem; border-left: 5px solid var(--accent); }
+  .owner-notice p { margin: 0 0 .4rem; }
   .claim { padding: 1.1rem; border-style: dashed; margin-top: 2.2rem; align-self: start; }
   .visit { display: grid; gap: 1.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
   dl { display: grid; grid-template-columns: max-content 1fr; gap: .3rem 1rem; margin: 0 0 1rem; }

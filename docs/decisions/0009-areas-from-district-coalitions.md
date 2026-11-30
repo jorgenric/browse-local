@@ -1,6 +1,6 @@
 # 0009: Areas between city and neighborhood, from Portland's district coalitions
 
-- Status: accepted as default; confirm the names and the coalitions' status before launch (C-19); shoppers now see this layer as "districts" ([decision 0019](0019-districts.md))
+- Status: accepted as default; confirm the names and the coalitions' status before launch (C-19); shoppers now see this layer as "districts" ([decision 0019](0019-districts.md)); URLs no longer start with the state code ([decision 0025](0025-state-instances-and-top-level.md))
 - Date: 2026-11-27
 - Decided by: Eric
 - Builds on: the optional "district" level in [decision 0003](0003-region-defaults.md)

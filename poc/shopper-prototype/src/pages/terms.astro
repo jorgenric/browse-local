@@ -1,0 +1,46 @@
+---
+// The owner terms of use (T-23), read at build time from docs/policy/terms-of-use.md so there's one source.
+// Shown to owners when they add or claim a shop. The maintainers' notes after the "---" line are left out.
+import { readFileSync } from 'node:fs';
+import Base from '../layouts/Base.astro';
+import { crumbsFor } from '../lib/data';
+
+const src = readFileSync(new URL('../../../../docs/policy/terms-of-use.md', import.meta.url), 'utf8').split(/\n---\n/)[0];
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+const inline = (s: string) => esc(s)
+  .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_m, t, h) => (/^https?:\/\//.test(h) ? `<a href="${h}" target="_blank" rel="noopener">${t}</a>` : t)) // links into the repo aren't pages here
+  .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+// A small Markdown renderer for this one document: headings, lists, paragraphs, bold, links.
+const html: string[] = [];
+let list: string[] = [], para: string[] = [];
+const flush = () => { if (para.length) { html.push(`<p>${inline(para.join(' '))}</p>`); para = []; } if (list.length) { html.push(`<ul>${list.map((l) => `<li>${inline(l)}</li>`).join('')}</ul>`); list = []; } };
+for (const raw of src.split('\n')) {
+  const line = raw.trim();
+  if (!line) { flush(); continue; }
+  if (line.startsWith('>')) continue; // the drafting status note
+  const h = line.match(/^(#{1,3})\s+(.*)$/);
+  if (h) { flush(); const n = h[1].length; html.push(n === 1 ? '' : `<h${n}>${inline(h[2])}</h${n}>`); continue; }
+  const li = line.match(/^-\s+(.*)$/);
+  if (li) { if (para.length) { html.push(`<p>${inline(para.join(' '))}</p>`); para = []; } list.push(li[1]); continue; }
+  if (list.length) flush();
+  para.push(line);
+}
+flush();
+const version = src.match(/Version:\s*([\d.]+)/)?.[1] ?? '';
+---
+<Base title="Terms of use" crumbs={[...crumbsFor('city'), { label: 'Terms of use', level: 'Owners' }]} description="The terms shop owners agree to when they add or claim a shop on Browse Local.">
+  <article class="terms">
+    <p class="eyebrow">For shop owners</p>
+    <h1>Terms of use</h1>
+    <p class="muted small">Version {version}. Owners agree to these when they add or claim a shop. When they change in a way that matters, owners are told 30 days ahead and asked to agree again. Prototype: default text, not yet reviewed by a lawyer.</p>
+    <Fragment set:html={html.join('\n')} />
+  </article>
+</Base>
+
+<style>
+  .terms { max-width: 720px; }
+  .terms :global(h2) { margin-top: 1.8rem; }
+  .terms :global(h3) { margin: 1.2rem 0 .4rem; font-size: 1.05rem; }
+  .terms :global(ul) { padding-left: 1.2rem; display: grid; gap: .3rem; }
+  .small { font-size: .88rem; }
+</style>

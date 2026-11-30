@@ -1,17 +1,18 @@
 ---
-import Base from '../../../../../layouts/Base.astro';
-import ShopCard from '../../../../../components/ShopCard.astro';
-import Slots from '../../../../../components/Slots.astro';
-import MiniMap from '../../../../../components/MiniMap.astro';
-import Storefront from '../../../../../components/Storefront.astro';
-import FindShops from '../../../../../components/FindShops.astro';
-import WalkStreet from '../../../../../components/WalkStreet.astro';
-import StreetCard from '../../../../../components/StreetCard.astro';
-import JustAdded from '../../../../../components/JustAdded.astro';
-import { hoods, crumbsFor, url, hoodBySlug, areaBySlug, type Hood } from '../../../../../lib/data';
+import Base from '../../../../layouts/Base.astro';
+import ShopCard from '../../../../components/ShopCard.astro';
+import Slots from '../../../../components/Slots.astro';
+import MiniMap from '../../../../components/MiniMap.astro';
+import Storefront from '../../../../components/Storefront.astro';
+import FindShops from '../../../../components/FindShops.astro';
+import WalkStreet from '../../../../components/WalkStreet.astro';
+import StreetCard from '../../../../components/StreetCard.astro';
+import JustAdded from '../../../../components/JustAdded.astro';
+import { hoods, crumbsFor, url, hoodBySlug, areaBySlug, CITY, ROOT, shows, type Hood } from '../../../../lib/data';
 
 export function getStaticPaths() {
-  return hoods.filter((h) => h.hasPage).map((h) => ({ params: { area: h.areaSlug, hood: h.slug }, props: { hood: h } }));
+  if (!shows('neighborhood')) return [];
+  return hoods.filter((h) => h.hasPage || ROOT.hood === h.slug).map((h) => ({ params: { city: CITY.slug, area: h.areaSlug, hood: h.slug }, props: { hood: h } }));
 }
 interface Props { hood: Hood }
 const { hood } = Astro.props;
@@ -20,10 +21,10 @@ const claimed = hood.shops.filter((s) => s.claimed).length;
 const streets = hood.walk.filter((g) => g.street);
 const top = streets.slice(0, 3).map((g) => g.short);
 ---
-<Base title={hood.name} crumbs={crumbsFor('hood', { hood })} description={`Independent shops in ${hood.name}, Portland.`}>
+<Base title={hood.name} crumbs={crumbsFor('hood', { hood })} description={`Independent shops in ${hood.name}, ${CITY.name}.`}>
   <div class="intro">
     <div>
-      <p class="eyebrow">Neighborhood · <a href={url.area(area.slug)}><span data-c={`section.${area.slug}.name`}>{area.name}</span></a> · Portland</p>
+      <p class="eyebrow">Neighborhood{shows('district') && <> · <a href={url.area(area.slug)}><span data-c={`section.${area.slug}.name`}>{area.name}</span></a></>} · {CITY.name}</p>
       <h1>{hood.name}</h1>
       <p class="lede">
         {hood.shops.length} independent shops

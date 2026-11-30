@@ -32,20 +32,20 @@ const crumbs = [...crumbsFor('shop', { shop }).slice(0, -1), { label: shop.name,
       </fieldset>
 
       <div class="fields" data-for="temporary">
-        <label>Back on <span class="muted">(leave empty for "until further notice")</span><input type="date" name="until"></label>
+        <label>Back on <span class="muted">(leave empty for "until further notice")</span><span class="hint">The day you reopen. Your page switches back to open on its own that morning.</span><input type="date" name="until"></label>
       </div>
       <div class="fields" data-for="permanent" hidden>
-        <label>Last day open<input type="date" name="lastDay"></label>
+        <label>Last day open<span class="hint">Your page shows "Closing" with this date until then, and "Closed" after. You can undo it any time.</span><input type="date" name="lastDay"></label>
         <label>Where to find you next <span class="muted">(optional)</span><input name="next" maxlength="140" placeholder="e.g. Our online store at example.com, or the Saturday market"></label>
       </div>
       <div class="fields" data-for="moved" hidden>
-        <label>New address<input name="movedTo" maxlength="120" placeholder="e.g. 8215 SE Stark St"></label>
+        <label>New address<span class="hint">An admin moves your pin on the map; your page shows "Moved to…" meanwhile</span><input name="movedTo" maxlength="120" placeholder="e.g. 8215 SE Stark St"></label>
       </div>
       <label>A note for shoppers <span class="muted">(optional)</span><textarea name="note" rows="2" maxlength="240" placeholder="e.g. Closed for renovations. Thanks for your patience!"></textarea></label>
 
       <div class="confirm" data-confirm hidden>
         <p><strong>Confirm it's you.</strong> We sent a code to <span data-contact-text></span>. <span class="muted">(Prototype: the code is <code data-code></code>.)</span></p>
-        <label>Code<input name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label>
+        <label>Code<span class="hint">6 digits, from the text or email we just sent</span><input name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="e.g. 482915"></label>
       </div>
       <p class="result" data-result aria-live="polite"></p>
       <div class="btn-row"><button class="btn btn-primary" data-save>Update status</button><a class="btn" href={url.shop(shop)}>Back to the shop page</a></div>

@@ -1,6 +1,6 @@
 # 0003: Default region levels, boundaries and approvals
 
-- Status: accepted as default. The corridor level is superseded by [decision 0008](0008-neighborhoods-first-featured-streets.md)
+- Status: accepted as default. The corridor level is superseded by [decision 0008](0008-neighborhoods-first-featured-streets.md); new-city approval and C-07 are settled by [decision 0025](0025-state-instances-and-top-level.md)
 - Date: 2026-11-26
 - Decided by: Eric (defaults proposed by Claude)
 - Settles: C-04, C-05, C-06; T-10 (data source found)

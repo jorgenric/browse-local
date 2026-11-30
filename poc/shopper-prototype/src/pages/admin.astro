@@ -1,7 +1,11 @@
 ---
 // Admin and accountability prototype. People are fictional; shops are real; everything is stored in this browser.
 import Base from '../layouts/Base.astro';
-import { shops, url, corridors, hoods, areas } from '../lib/data';
+import { shops, url, corridors, hoods, areas, CITY, STATE } from '../lib/data';
+// Where this instance's shops sit, for the map-position hints in Shop fixes.
+const span = (xs: number[], d: number) => `${Math.min(...xs).toFixed(d)} to ${Math.max(...xs).toFixed(d)}`;
+const latRange = shops.length ? span(shops.map((s) => s.lat), 2) : '';
+const lonRange = shops.length ? span(shops.map((s) => s.lon), 2) : '';
 import { CHIPS, COLLECTIONS } from '../lib/chips';
 import corridorData from '../data/corridors.json';
 import regionData from '../data/neighborhoods.json';
@@ -62,15 +66,25 @@ suggestions.sort((a, b) => b.count - a.count);
 const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).map(([st, l]) => ({ street: st, count: l.length }));
 ---
 <Base title="Admin" description="Moderation queue, conflict checks and the append-only admin log (prototype).">
-  <div class="admin" data-admin data-shops={JSON.stringify(shopsLite)} data-street-shops={JSON.stringify(streetShops)} data-built={JSON.stringify(built)} data-built-urls={JSON.stringify(builtUrls)} data-suggestions={JSON.stringify(suggestions)} data-street-names={JSON.stringify(streetNamesList)} data-collections={JSON.stringify(COLLECTIONS)} data-places={JSON.stringify(places)} data-chip-list={JSON.stringify(chipList)} data-fix-shops={JSON.stringify(fixShops)} data-dups={JSON.stringify(dupPairs)} data-intro-places={JSON.stringify(introPlaces)} data-section-list={JSON.stringify(sectionList)} data-region={JSON.stringify({ sections: (regionData as any).sections })} data-doesnt={JSON.stringify(DOESNT_FIT)}>
+  <div class="admin" data-admin data-city={CITY.name} data-state={STATE.name} data-lat-range={latRange} data-lon-range={lonRange} data-shops={JSON.stringify(shopsLite)} data-street-shops={JSON.stringify(streetShops)} data-built={JSON.stringify(built)} data-built-urls={JSON.stringify(builtUrls)} data-suggestions={JSON.stringify(suggestions)} data-street-names={JSON.stringify(streetNamesList)} data-collections={JSON.stringify(COLLECTIONS)} data-places={JSON.stringify(places)} data-chip-list={JSON.stringify(chipList)} data-fix-shops={JSON.stringify(fixShops)} data-dups={JSON.stringify(dupPairs)} data-intro-places={JSON.stringify(introPlaces)} data-section-list={JSON.stringify(sectionList)} data-region={JSON.stringify({ sections: (regionData as any).sections })} data-doesnt={JSON.stringify(DOESNT_FIT)}>
     <p class="eyebrow">Admin tools · prototype</p>
     <h1>Accountable administration</h1>
     <p class="lede">Admins are local shop owners and business-group staff. Nothing is blocked for who you are; only the most potentially damaging actions, like closing a nearby rival, are flagged for review; drastic actions wait seven days so the owner (and, for closures, the community) can push back, and everything is written to a log nobody can edit. <span class="muted">People here are fictional; shops are real. Everything is saved in this browser only.</span></p>
 
     <section class="actor card">
       <label for="actor">Acting as</label>
-      <select id="actor" data-actor></select>
+      <select id="actor" data-actor aria-describedby="actor-hint"></select>
+      <span class="hint" id="actor-hint">Prototype only: switch between sample admins to see what each role and home area can do, and what gets flagged.</span>
       <div class="actor-info" data-actor-info></div>
+      <dialog class="super-signin card" data-super-signin aria-labelledby="super-h">
+        <form method="dialog">
+          <h2 id="super-h">Super admin sign-in</h2>
+          <p><span data-super-name></span> is a super admin: any admin action, anywhere, with no waiting period. A second step keeps this account safe.</p>
+          <label>Code from your authenticator app<span class="hint">6 digits. Prototype: the code is <code data-super-code></code>.</span><input inputmode="numeric" maxlength="9" autocomplete="one-time-code" placeholder="e.g. 482915" required></label>
+          <p class="claim-error" data-super-msg aria-live="polite"></p>
+          <div class="btn-row"><button class="btn btn-primary">Sign in</button><button type="button" class="btn" data-super-cancel>Cancel</button></div>
+        </form>
+      </dialog>
     </section>
 
     <div class="tabs" role="tablist">
@@ -107,7 +121,7 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
       <div data-cpanel="sections" hidden><div data-sections-host></div></div>
       <div data-cpanel="seed" hidden><div data-seed-host></div></div>
     </section>
-    <section data-panel="admins" hidden><div class="people" data-people></div><div data-governance></div><p class="muted small">Home areas (decision 0011): each admin's home area is Portland, a district or a neighborhood. New items land first in the queue of the admin whose home area covers them, smallest area first, but any admin can act anywhere; acting outside your home area flags the log entry. Nothing is blocked for who you are (decision 0014). Only the most potentially damaging actions are flagged, with a heads-up and Recuse first: a drastic action on a nearby rival, ruling on your own shop's claim or eligibility, or a merge involving your own shop or a rival.</p></section>
+    <section data-panel="admins" hidden><div class="people" data-people></div><div data-governance></div><p class="muted small">Home areas (decision 0011): each admin's home area is {CITY.name}, a district or a neighborhood. New items land first in the queue of the admin whose home area covers them, smallest area first, but any admin can act anywhere; acting outside your home area flags the log entry. Nothing is blocked for who you are (decision 0014). Only the most potentially damaging actions are flagged, with a heads-up and Recuse first: a drastic action on a nearby rival, ruling on your own shop's claim or eligibility, or a merge involving your own shop or a rival.</p></section>
     <section data-panel="summary" hidden><div data-summary></div></section>
 
     <p class="reset muted small"><button type="button" class="linklike" data-reset>Reset the admin demo</button> (restores the starting queue and log)</p>
@@ -115,17 +129,19 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
 </Base>
 
 <script>
-  import { ADMINS, ACTIONS, WAIT_DAYS, load, save, seed, act, counter, withdraw, takeEffect, homeAdmin, recuse, verifyChain, tamper, publicSummary, competes, headsUp, contentCheck, logContent, setSections, regionHoods, scheduleShopFix, unhideShop, ownShop, damagingHeadsUp, FLAG_MERGE, FLAG_RIVAL, FLAG_OWN, proposeGov, objectGov, withdrawGov, govTakeEffect, homeOrgDecide, regionSetting, type Role, type State, type ShopLite, type Item, type ActionId } from '../lib/admin';
+  import { ADMINS, ACTIONS, REASON_EXAMPLES, WAIT_DAYS, load, save, seed, act, counter, withdraw, takeEffect, homeAdmin, recuse, verifyChain, tamper, publicSummary, competes, headsUp, contentCheck, logContent, setSections, regionHoods, scheduleShopFix, unhideShop, ownShop, damagingHeadsUp, FLAG_MERGE, FLAG_RIVAL, FLAG_OWN, FLAG_SUPER, FLAG_EMERGENCY, EMERGENCY_CATEGORIES, reverse, proposeGov, objectGov, withdrawGov, govTakeEffect, homeOrgDecide, regionSetting, type Role, type State, type ShopLite, type Item, type ActionId } from '../lib/admin';
   import { attachHoodSuggest } from '../lib/geocode';
   import { loadContent, saveContent, resetContent, exportStreets, exportCollections, exportFixes, exportIntros, exportSectionNames, exportRegion, streetNames, slugOf, type StreetDef, type CollectionDef, type ShopFixDef, type IntroDef, type SectionNameDef, type RegionDef } from '../lib/content';
   import { loadOwnerStatus, saveOwnerStatus, statusOf } from '../lib/shop-status';
   import { publishedSlugs, loadDraft, ownerCategories } from '../lib/builder-store';
   import { allUpdates } from '../lib/owner-updates';
-  import { loadAdded, upsertAdded, exportAdded, possibleDuplicates, addressOf, newShopUrl, setAddedStatus, type AddedShop, hasDetails } from '../lib/added-shops';
+  import { loadAdded, upsertAdded, exportAdded, possibleDuplicates, addressOf, newShopUrl, setAddedStatus, waitingOn, type AddedShop, hasDetails } from '../lib/added-shops';
+  import { loadClaims, loadAltRequests, METHOD_LABEL } from '../lib/claims';
   import { buildPrompt, parseSeed, screenShops, FORMAT_DOC, EXAMPLE, type SeedFile, type ScreenedShop } from '../lib/llm-seed';
   import { CHIPS } from '../lib/chips';
 
   const root = document.querySelector<HTMLElement>('[data-admin]')!;
+  const CITY_NAME = root.dataset.city ?? '', STATE_NAME = root.dataset.state ?? '', LAT_RANGE = root.dataset.latRange ?? '', LON_RANGE = root.dataset.lonRange ?? ''; // from src/data/instance.json and neighborhoods.json (decision 0025)
   setSections(JSON.parse(root.dataset.places!).areas); // regions can be Portland, a section or a neighborhood (decision 0010)
   // Owners' chosen primary categories (pages published in this browser) decide who competes with whom.
   const ownCats = ownerCategories();
@@ -139,7 +155,9 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
   const $ = <T extends Element = HTMLElement>(s: string) => root.querySelector<T>(s)!;
   const esc = (s: string) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
   const when = (iso: string) => new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-  const KIND_LABEL: Record<string, string> = { report: 'Shopper report', claim: 'Claim', dispute: 'Disputed claim', eligibility: 'Eligibility', content: 'Content review', fix: 'Shop fix', countered: 'Countered', 'new-shop': 'New shop', suggestion: 'Suggestion' };
+  const KIND_LABEL: Record<string, string> = { report: 'Shopper report', claim: 'Claim', dispute: 'Disputed claim', eligibility: 'Eligibility', content: 'Content review', fix: 'Shop fix', countered: 'Countered', 'new-shop': 'New shop', suggestion: 'Suggestion', independence: 'Independence', 'alt-verify': 'Another way to confirm', appeal: 'Appeal' };
+  // The reversible record for a done item: a super admin's action or an emergency action, still in effect.
+  const revFor = (i: Item) => Object.values(s.reversible ?? {}).find((r) => r.itemId === i.id && r.status === 'in-effect');
 
   let s: State = load() ?? await seed();
 
@@ -147,20 +165,28 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
   for (const slug of publishedSlugs()) {
     const d = loadDraft(slug);
     if (!d?.published || !shops.some((x) => x.slug === slug) || s.items.some((i) => i.id === `pub-${slug}`)) continue;
-    s.items.unshift({ id: `pub-${slug}`, kind: 'content', slug, title: 'New owner page published', detail: `Built in the storefront builder: ${d.interior.length} interior photos, ${d.shelf.length} shelf items${d.hasStorefront ? ', a storefront photo' : ''}.`, ageDays: 0, actions: ['approve-content', 'hide-photo', 'hide-all-photos'], status: 'open' });
+    s.items.unshift({ id: `pub-${slug}`, kind: 'content', slug, title: 'New owner page published', detail: `Built in the storefront builder: ${d.interior.length} interior photos, ${d.shelf.length} shelf items${d.hasStorefront ? ', a storefront photo' : ''}${d.hasLogo ? ', a logo' : ''}${d.freeform?.trim() ? ', their own free text section (check it is about the shop, with the shop\'s own links)' : ''}.`, ageDays: 0, actions: ['approve-content', 'hide-photo', 'hide-all-photos'], status: 'open' });
     save(s);
   }
 
   // New shops (decision 0013): owners' additions come in for review after they're live; shoppers'
   // suggestions wait for a steward or admin to confirm them with a second source or a visit.
   for (const a of loadAdded()) {
-    if (a.source === 'owner' && !s.items.some((i) => i.id === `new-${a.id}`)) {
+    // Not public, and not for admins, until the owner enters their code. The exception: an owner waiting on a
+    // vouch or a steward's video call who asks for review gets an item, so someone follows up.
+    if (a.status === 'unconfirmed') {
+      if (waitingOn(a) === 'contact' && a.reviewRequests?.length && !s.items.some((i) => i.id === `wait-${a.id}`)) {
+        s.items.unshift({ id: `wait-${a.id}`, kind: 'new-shop', slug: a.slug, title: 'Owner waiting for their confirmation code', detail: `${addressOf(a)} · ${a.hood}. The owner chose ${a.verification?.method === 'vouch' ? 'a vouch from their business association or market organizer' : a.verification?.method === 'request' ? 'another way, to be arranged by an admin: a postcard to the shop, a business registry check with a video call, or a steward visit' : 'a business registry check and a video call with a steward'} and is still waiting for a code. Follow up with them or their contact; "Mark fixed" once they have it.`, ageDays: Math.floor((Date.now() - a.at) / 864e5), actions: ['send-to-owner', 'mark-fixed'], status: 'open' });
+        save(s);
+      }
+    }
+    else if (a.source === 'owner' && !s.items.some((i) => i.id === `new-${a.id}`)) {
       s.items.unshift(a.status === 'pending'
         ? { id: `new-${a.id}`, kind: 'new-shop', slug: a.slug, title: 'New shop: the owner asked us to check it fits', detail: `${addressOf(a)} · ${a.hood}. Verified by ${a.verifiedBy}.${a.note ? ` Owner's note: "${a.note}"` : ''} Would someone buy things here instead of ordering online? "Confirm and list it" puts it up; "Dismiss" tells the owner it doesn't fit (decisions 0001, 0016).`, ageDays: 0, actions: ['add-stub', 'dismiss'], status: 'open' }
-        : { id: `new-${a.id}`, kind: 'new-shop', slug: a.slug, title: 'New shop, added by its owner (live)', detail: `${addressOf(a)} · ${a.hood}. Verified by ${a.verifiedBy}; independence and fit attested.${a.note ? ` Owner's note: "${a.note}"` : ''} Check it looks right; hiding it waits ${WAIT_DAYS} days with the owner notified.`, ageDays: 0, actions: ['approve-content', 'hide-listing'], status: 'open' });
+        : { id: `new-${a.id}`, kind: 'new-shop', slug: a.slug, title: 'New shop, added by its owner: independence to confirm', detail: `${addressOf(a)} · ${a.hood}. Verified by ${a.verifiedBy}; independence and fit attested.${a.note ? ` Owner's note: "${a.note}"` : ''} Confirm it\'s independent by whatever works, and note how. If you can\'t, "Not confirmed" hides it after ${WAIT_DAYS} days and tells the owner who to follow up with (decision 0024).`, ageDays: 0, actions: ['confirm-independence', 'independence-unconfirmed'], status: 'open' });
       save(s);
     }
-    if (a.source === 'owner' && hasDetails(a.details) && a.detailsStatus === 'pending' && !s.items.some((i) => i.id === `det-${a.id}`)) {
+    if (a.source === 'owner' && a.status !== 'unconfirmed' && hasDetails(a.details) && a.detailsStatus === 'pending' && !s.items.some((i) => i.id === `det-${a.id}`)) {
       const d = a.details!;
       const bits = [d.tagline && `Tagline: "${d.tagline}"`, d.hours && `Hours: ${d.hours}`, d.carries.length && `Carries: ${d.carries.join(', ')}`, d.knownFor && `Known for: "${d.knownFor}"`, d.story && `How it started: "${d.story}"`, d.stepFree && `Step-free entrance: ${d.stepFree}`, d.access && `Access: "${d.access}"`, d.gettingThere && `Getting there: "${d.gettingThere}"`, d.links.length && `Links: ${d.links.join(', ')}`].filter(Boolean);
       s.items.unshift({ id: `det-${a.id}`, kind: 'content', slug: a.slug, title: 'New shop page details from the owner', detail: `${bits.join(' · ')}. Shown on the page once approved. Check the wording is about the shop and its goods, and the links are the shop's own. "Send to owner" returns it with your reason (decision 0023).`, ageDays: 0, actions: ['approve-content', 'send-to-owner'], status: 'open' });
@@ -170,6 +196,34 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
       s.items.unshift({ id: `sug-${a.id}`, kind: 'suggestion', slug: a.slug, title: 'Shop suggested by a shopper', detail: `${addressOf(a) || 'Location not given'} · ${a.hood}${a.note ? ` · "${a.note}"` : ''}. Before listing it, confirm it with a second source (its website, OpenStreetMap, a business listing) or a visit (decision 0002).`, ageDays: 0, actions: ['add-stub', 'dismiss'], status: a.status === 'pending' ? 'open' : 'done', outcome: a.status === 'live' ? 'Listed' : a.status === 'dismissed' ? 'Dismissed' : undefined });
       save(s);
     }
+  }
+
+  // Claims made in this browser (decision 0024): verified claims get an independence check (an eligibility ruling
+  // first, if the owner was unsure it fits); disputes go to two admins; "Request another way" asks an admin to arrange one.
+  for (const c of Object.values(loadClaims())) {
+    if (!shops.some((x) => x.slug === c.slug)) continue;
+    if (c.status === 'verified' && c.intent === 'new' && !s.items.some((i) => i.id === `ind-${c.slug}`)) {
+      s.items.unshift(c.fitUnsure
+        ? { id: `ind-${c.slug}`, kind: 'independence', slug: c.slug, title: 'Claimed: the owner asked us to check it fits', detail: `Confirmed by ${METHOD_LABEL[c.method]}. The owner can build their page but can't publish until you rule. Would someone buy things here instead of ordering online (decisions 0001, 0016)? Check independence while you're at it.`, ageDays: 0, actions: ['approve-eligibility', 'reject-eligibility'], status: 'open' }
+        : { id: `ind-${c.slug}`, kind: 'independence', slug: c.slug, title: 'Independence to confirm', detail: `Claimed today, confirmed by ${METHOD_LABEL[c.method]}${c.to ? ` (${c.to})` : ''}. The owner attests it's independent (not a chain or franchise, five or fewer locations). Confirm by whatever works, and note how. If you can't, "Not confirmed" hides it after ${WAIT_DAYS} days with a note telling the owner who to follow up with.`, ageDays: 0, actions: ['confirm-independence', 'independence-unconfirmed'], status: 'open' });
+      save(s);
+    }
+    if (c.status === 'disputed' && !s.items.some((i) => i.id === `disp-${c.slug}`)) {
+      s.items.unshift({ id: `disp-${c.slug}`, kind: 'dispute', slug: c.slug, title: 'Disputed claim', detail: `Someone says this is their shop and the current owner shouldn't have it. They confirmed by ${METHOD_LABEL[c.method]}. The page is locked to its current content; ask the current owner to confirm again with a different method. Two unconnected admins decide within 14 days, or it goes to the home organization.`, ageDays: 0, actions: ['decide-dispute', 'dismiss'], status: 'open' });
+      save(s);
+    }
+  }
+  for (const r of loadAltRequests()) {
+    if (r.status !== 'open' || s.items.some((i) => i.id === `alt-${r.id}`) || !shops.some((x) => x.slug === r.slug)) continue;
+    s.items.unshift({ id: `alt-${r.id}`, kind: 'alt-verify', slug: r.slug, title: 'Owner asked for another way to confirm', detail: `"${r.reason}" Reach them at: ${r.contact}. Choose how: a postcard to the shop address on record (storefronts), a business registry check and short video call (home-based and studio sellers), or a steward visit. Your choice switches their claim to that method; the method does the verifying.`, ageDays: 0, actions: ['arrange-postcard', 'arrange-registry', 'arrange-visit', 'dismiss'], status: 'open' });
+    save(s);
+  }
+
+  // "Request review" from owners: flag their shop's open item and show it first (most recent request first).
+  for (const a of loadAdded()) {
+    const last = a.reviewRequests?.[a.reviewRequests.length - 1];
+    if (!last) continue;
+    for (const i of s.items) if ((i.id === `new-${a.id}` || i.id === `wait-${a.id}`) && i.status === 'open' && i.reviewRequested?.at !== last) { i.reviewRequested = { at: last, count: a.reviewRequests!.length }; save(s); }
   }
 
   // Owner updates posted in this browser come in for a light review: approve, or hide one.
@@ -183,7 +237,25 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
   const actorSel = $<HTMLSelectElement>('[data-actor]');
   actorSel.innerHTML = ADMINS.map((a) => `<option value="${a.id}">${esc(a.name)} · ${a.role}, ${a.regionLabel}</option>`).join('');
   actorSel.value = s.actor;
-  actorSel.addEventListener('change', () => { s.actor = actorSel.value; save(s); render(); });
+  // Super admins sign in with a second factor (T-18): prototype, a code shown on screen, remembered for this tab.
+  actorSel.addEventListener('change', () => {
+    const next = ADMINS.find((a) => a.id === actorSel.value)!;
+    const ok = (() => { try { return sessionStorage.getItem(`ww:super-ok:${next.id}`) === '1'; } catch { return false; } })();
+    if (next.role !== 'Super admin' || ok) { s.actor = next.id; save(s); render(); return; }
+    const dlg = $<HTMLDialogElement>('[data-super-signin]'), code = String(Math.floor(100000 + Math.random() * 900000));
+    dlg.querySelector('[data-super-name]')!.textContent = next.name;
+    dlg.querySelector('[data-super-code]')!.textContent = code;
+    const input = dlg.querySelector<HTMLInputElement>('input')!, msg = dlg.querySelector<HTMLElement>('[data-super-msg]')!;
+    input.value = ''; msg.textContent = '';
+    dlg.showModal();
+    dlg.querySelector<HTMLFormElement>('form')!.onsubmit = (e) => {
+      e.preventDefault();
+      if (input.value.replace(/\D/g, '') !== code) { msg.textContent = "That code doesn't match."; return; }
+      try { sessionStorage.setItem(`ww:super-ok:${next.id}`, '1'); } catch {}
+      dlg.close(); s.actor = next.id; save(s); render(); toast(`Signed in as ${next.name}, super admin. Every action you take is flagged and can be reversed.`);
+    };
+    dlg.querySelector<HTMLButtonElement>('[data-super-cancel]')!.onclick = () => { dlg.close(); actorSel.value = s.actor; };
+  });
   const me = () => ADMINS.find((a) => a.id === s.actor)!;
 
   function renderActor() {
@@ -207,14 +279,24 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
           <h3><a href="${sh.url}">${esc(sh.name)}</a> <span class="muted">· ${esc(sh.hood)} · ${esc(sh.chipLabel)}</span></h3>
           <span class="age muted">${i.ageDays === 0 ? 'today' : `${i.ageDays}d ago`}</span>
         </div>
+        ${i.reviewRequested && !done ? `<p class="review-flag">⚑ Owner requested review ${new Date(i.reviewRequested.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}${i.reviewRequested.count > 1 ? ` (asked ${i.reviewRequested.count} times)` : ''}. Shown first in the queue.</p>` : ''}
         <p class="item-title"><strong>${esc(i.title)}</strong></p>
         <p class="muted">${esc(i.detail)}</p>
         ${routed && !done ? `<p class="routed">Routed to <strong>${esc(routed.name)}</strong> after a conflict or permission check.</p>` : !done && home ? `<p class="muted small">In ${esc(home.name)}'s queue (home area: ${esc(home.regionLabel)}). Any admin can act.</p>` : ''}
-        ${done ? `<p class="outcome">✓ ${esc(i.outcome ?? 'Done')}</p>` : i.status === 'scheduled' ? `<p class="outcome pending">Scheduled: takes effect in ${WAIT_DAYS} days unless countered. See the Scheduled tab.</p>` : `
+        ${done ? `<p class="outcome">✓ ${esc(i.outcome ?? 'Done')}</p>${revFor(i) ? `<div class="reverse-box" data-reverse="${revFor(i)!.id}">
+            <p class="muted small">${revFor(i)!.kind === 'super' ? 'A super admin action: it took effect right away and can be reversed by a super admin.' : `An emergency action (${esc(revFor(i)!.category ?? 'emergency')}): it can be reversed by any moderator, region admin or super admin.`}${revFor(i)!.appeal ? ` The owner has appealed; ${esc(revFor(i)!.appeal!.toName)} is deciding.` : ''}</p>
+            <form class="reverse-form"><label>Why reverse it? (required, goes in the log)<input required maxlength="160" placeholder="e.g. The owner showed the account wasn't taken over; restoring the page"></label><button class="btn">Reverse in one step</button></form>
+            <div class="result" aria-live="polite"></div></div>` : ''}` : i.status === 'scheduled' ? `<p class="outcome pending">Scheduled: takes effect in ${WAIT_DAYS} days unless countered. See the Scheduled tab.</p>` : `
         <div class="act">
-          <div class="btn-row">${i.actions.map((a) => `<button type="button" class="btn ${ACTIONS[a].drastic ? 'drastic' : ''}" data-act="${a}">${ACTIONS[a].label}${ACTIONS[a].drastic ? ` <small>waits ${WAIT_DAYS} days</small>` : ''}</button>`).join('')}
+          <div class="btn-row">${i.actions.map((a) => `<button type="button" class="btn ${ACTIONS[a].drastic ? 'drastic' : ''}" data-act="${a}">${ACTIONS[a].label}${ACTIONS[a].drastic ? (me().role === 'Super admin' ? ' <small>takes effect now</small>' : ` <small>waits ${WAIT_DAYS} days</small>`) : ''}</button>`).join('')}
             <button type="button" class="btn linkish" data-recuse>Recuse</button></div>
-          <form class="reason" hidden><p class="heads-up" hidden></p><label>Reason (required, goes in the log)<input required maxlength="160" placeholder="Why are you taking this action?"></label><div class="btn-row"><button class="btn btn-primary">Confirm</button><button type="button" class="btn" data-cancel>Cancel</button></div></form>
+          ${i.kind !== 'appeal' && me().role !== 'Steward' ? `<details class="emergency">
+            <summary>Emergency action…</summary>
+            <p class="muted small">For harm that can't wait ${WAIT_DAYS} days: a taken-over account, a scam, harmful content, or a legal request. It takes effect right away, the owner is told, and they can appeal to someone else. Anyone but a steward can reverse it in one step (T-21).</p>
+            <label>Why it's an emergency<span class="hint">Shown to the owner and in the log, with your reason.</span><select data-emergency-cat><option value="">Choose one</option>${EMERGENCY_CATEGORIES.map((c) => `<option>${c}</option>`).join('')}</select></label>
+            <div class="btn-row">${(['emergency-hide', 'emergency-hide-photos', 'emergency-freeze'] as ActionId[]).map((a) => `<button type="button" class="btn drastic" data-act="${a}">${ACTIONS[a].label.replace('Emergency: ', '')} <small>now</small></button>`).join('')}</div>
+          </details>` : ''}
+          <form class="reason" hidden><p class="heads-up" hidden></p><label>Reason (required, goes in the log)<input data-reason required maxlength="160" placeholder="e.g. What you saw or checked, and when"></label><label data-contact-row hidden>Who should the owner follow up with? <span class="hint">Shown to the owner only, with your reason, so they know how to establish that the business is independent: a named admin or steward, their business association, or the home organization.</span><input data-contact maxlength="120" placeholder="e.g. Tomás Vega, East Portland steward (tomas@example.org)"></label><div class="btn-row"><button class="btn btn-primary">Confirm</button><button type="button" class="btn" data-cancel>Cancel</button></div></form>
           <div class="result" aria-live="polite"></div>
         </div>`}
       </article>`;
@@ -225,7 +307,8 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
   let queueView: 'mine' | 'all' = 'mine';
   const isMine = (i: Item) => i.routedTo ? i.routedTo === s.actor : (i.actions[0] ? homeAdmin(shop(i.slug), shops, i.actions[0])?.id === s.actor : false);
   function renderQueue() {
-    const allOpen = s.items.filter((i) => i.status !== 'done');
+    // Items an owner asked to have reviewed come first, newest request first; the rest keep their order.
+    const allOpen = s.items.filter((i) => i.status !== 'done').sort((a, b) => (b.reviewRequested?.at ?? 0) - (a.reviewRequested?.at ?? 0));
     const mineOpen = allOpen.filter(isMine);
     const open = queueView === 'mine' ? mineOpen : allOpen;
     const done = s.items.filter((i) => i.status === 'done' && (queueView === 'all' || isMine(i)));
@@ -241,6 +324,14 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
 
   function wireItem(card: HTMLElement) {
     const id = card.dataset.item!;
+    const rbox = card.querySelector<HTMLElement>('[data-reverse]');
+    rbox?.querySelector('form')!.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const out = await reverse(s, rbox.dataset.reverse!, rbox.querySelector('input')!.value.trim());
+      const res = rbox.querySelector<HTMLElement>('.result')!;
+      res.className = out.ok ? 'result ok' : 'result blocked'; res.textContent = out.message;
+      if (out.ok) { toast(out.message); render(); }
+    });
     const form = card.querySelector<HTMLFormElement>('.reason');
     const result = card.querySelector<HTMLElement>('.result');
     let chosen: ActionId | null = null;
@@ -252,15 +343,21 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
       huEl.hidden = !hu;
       huEl.innerHTML = hu ? `<strong>Heads-up:</strong> ${esc(hu)}` : '';
       form!.hidden = false;
-      form!.querySelector<HTMLInputElement>('input')!.focus();
+      form!.querySelector<HTMLInputElement>('[data-reason]')!.placeholder = REASON_EXAMPLES[chosen];
+      const contactRow = form!.querySelector<HTMLElement>('[data-contact-row]')!;
+      contactRow.hidden = chosen !== 'independence-unconfirmed';
+      contactRow.querySelector('input')!.required = chosen === 'independence-unconfirmed';
+      form!.querySelector<HTMLInputElement>('[data-reason]')!.focus();
       form!.querySelector('.btn-primary')!.textContent = `Confirm: ${ACTIONS[chosen].label}`;
     }));
     card.querySelector('[data-cancel]')?.addEventListener('click', () => { form!.hidden = true; chosen = null; });
     form?.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (!chosen) return;
-      const reason = form.querySelector<HTMLInputElement>('input')!.value.trim();
-      const out = await act(s, id, chosen, reason, shops);
+      const reason = form.querySelector<HTMLInputElement>('[data-reason]')!.value.trim();
+      const category = card.querySelector<HTMLSelectElement>('[data-emergency-cat]')?.value ?? '';
+      if (chosen.startsWith('emergency-') && !category) { result!.className = 'result blocked'; result!.textContent = 'Choose why it\'s an emergency first.'; return; }
+      const out = await act(s, id, chosen, reason, shops, { contact: form.querySelector<HTMLInputElement>('[data-contact]')!.value.trim(), category });
       if (out.type === 'blocked') {
         result!.className = 'result blocked';
         const headline = 'Blocked: not your role.';
@@ -306,7 +403,7 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
         mode = b.dataset.sim!;
         if (mode === 'wait') { await takeEffect(s, id, shops); toast(`${WAIT_DAYS} days passed with no counter: it took effect. Logged.`); render(); return; }
         form.querySelector<HTMLElement>('[data-p-label]')!.textContent = mode === 'owner' ? "The owner's reply (goes in the log and the queue)" : 'Why withdraw it? (required, goes in the log)';
-        form.querySelector<HTMLInputElement>('input')!.placeholder = mode === 'owner' ? "e.g. We're open, just closed for a week of renovations." : '';
+        form.querySelector<HTMLInputElement>('input')!.placeholder = mode === 'owner' ? "e.g. We're open, just closed for a week of renovations." : "e.g. The owner confirmed they're open; this was premature";
         form.hidden = false; form.querySelector('input')!.focus();
       }));
       form.querySelector('[data-cancel]')!.addEventListener('click', () => (form.hidden = true));
@@ -346,7 +443,7 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
       const own = a.affiliations.filter((f) => f.kind === 'shop').map((f) => shop(f.slug!));
       const rivals = own.flatMap((o) => shops.filter((x) => competes(o, x)));
       return `<article class="person card"><h3>${esc(a.name)}</h3><p class="muted">${a.role} · ${esc(a.regionLabel)} · term ends in 11 months</p>
-        <p><strong>Home area:</strong> ${regionHoods(a) ? esc(regionHoods(a)!.map(hoodName).join(', ')) : 'all of Portland'}</p>
+        <p><strong>Home area:</strong> ${regionHoods(a) ? esc(regionHoods(a)!.map(hoodName).join(', ')) : `all of ${esc(CITY_NAME)}`}</p>
         <p><strong>Affiliations:</strong> ${a.affiliations.map((f) => `${esc(f.name)} (${esc(f.relationship.toLowerCase())})`).join(', ')}</p>
         ${own.length ? `<p><strong>Flagged when ruling on the claim or eligibility of:</strong> ${own.map((x) => `<a href="${x.url}">${esc(x.name)}</a>`).join(', ')} (own shop)</p>
         ${rivals.length ? `<p><strong>Drastic actions flagged for ${rivals.length} nearby same-category shop${rivals.length > 1 ? 's' : ''}:</strong> ${rivals.map((x) => `<a href="${x.url}">${esc(x.name)}</a>`).join(', ')}</p>` : ''}` : '<p class="muted">No shop affiliations.</p>'}
@@ -356,7 +453,7 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
   function renderSummary() {
     const p = publicSummary(s.log);
     const monthName = new Date(`${p.month}-15`).toLocaleString('en-US', { month: 'long', year: 'numeric' });
-    $('[data-summary]').innerHTML = `<div class="card summary"><h2>Admin activity, Portland · ${monthName}</h2>
+    $('[data-summary]').innerHTML = `<div class="card summary"><h2>Admin activity, ${esc(CITY_NAME)} · ${monthName}</h2>
       <p class="muted">This is what the public sees each month (decision 0004): counts only, no admin names, no shops.</p>
       <table class="sum">${p.counts.map(([k, n]) => `<tr><th>${esc(k)}</th><td>${n}</td></tr>`).join('')}
         <tr><th>Actions blocked (role)</th><td>${p.blocked}</td></tr>
@@ -424,12 +521,12 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
       <h3>${isNew ? 'New featured street' : `Edit ${esc(d.name)}`}</h3>
       <div class="ed-grid">
         <div class="ed-fields">
-          <label>Street<select data-f="street">${streetNameList.map((x) => `<option value="${esc(x.street)}" ${x.street === d.street ? 'selected' : ''}>${esc(x.street)} (${x.count} shops)</option>`).join('')}</select></label>
-          <div class="ed-row"><label>From house number<input type="number" min="0" step="100" data-f="from" value="${d.from}"></label><label>To house number<input type="number" min="0" step="1" data-f="to" value="${d.to}"></label></div>
-          <div class="ed-row"><label>Name<input data-f="name" maxlength="60" value="${esc(d.name)}"></label><label>Short name<input data-f="short" maxlength="30" value="${esc(d.short)}"></label></div>
-          <label>Business area <span class="muted">(optional)</span><input data-f="district" maxlength="40" value="${esc(d.district ?? '')}" placeholder="e.g. Gateway"></label>
-          <label>Blurb <span class="muted" data-blurb-count></span><textarea data-f="blurb" rows="3" maxlength="200" placeholder="What's on this stretch, in a sentence.">${esc(d.blurb)}</textarea></label>
-          <label>Reason (required, goes in the log)<input data-f="reason" maxlength="160" placeholder="Why add or change this street?"></label>
+          <label>Street<span class="hint">The street the featured stretch runs along. The count is shops on it citywide.</span><select data-f="street">${streetNameList.map((x) => `<option value="${esc(x.street)}" ${x.street === d.street ? 'selected' : ''}>${esc(x.street)} (${x.count} shops)</option>`).join('')}</select></label>
+          <div class="ed-row"><label>From house number<span class="hint">Where the stretch starts</span><input type="number" min="0" step="100" data-f="from" value="${d.from}" placeholder="e.g. 7600"></label><label>To house number<span class="hint">Where it ends; shops in between are included</span><input type="number" min="0" step="1" data-f="to" value="${d.to}" placeholder="e.g. 8399"></label></div>
+          <div class="ed-row"><label>Name<span class="hint">The page title</span><input data-f="name" maxlength="60" value="${esc(d.name)}" placeholder="e.g. SE Stark Street"></label><label>Short name<span class="hint">For cards and buttons where space is tight</span><input data-f="short" maxlength="30" value="${esc(d.short)}" placeholder="e.g. SE Stark"></label></div>
+          <label>Business area <span class="muted">(optional)</span><span class="hint">A name locals use for this stretch, shown with the street</span><input data-f="district" maxlength="40" value="${esc(d.district ?? '')}" placeholder="e.g. Gateway"></label>
+          <label>Blurb <span class="muted" data-blurb-count></span><textarea data-f="blurb" rows="3" maxlength="200" placeholder="e.g. Montavilla's main street: vintage furniture, a game shop and an international grocer within a few blocks.">${esc(d.blurb)}</textarea></label>
+          <label>Reason (required, goes in the log)<input data-f="reason" maxlength="160" placeholder="e.g. Adding the Halsey stretch in Gateway after the Nov 22 walk"></label>
         </div>
         <div class="ed-preview" data-preview aria-live="polite"></div>
       </div>
@@ -579,6 +676,7 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
       const hu = form.querySelector<HTMLElement>('.heads-up')!;
       hu.hidden = !c.flag; hu.innerHTML = c.flag ? `<strong>Heads-up:</strong> ${esc(c.flag)}.` : '';
       form.querySelector<HTMLElement>('[data-s-reason-label]')!.textContent = label;
+      form.querySelector<HTMLInputElement>('input')!.placeholder = ({ remove: 'e.g. Most shops on this stretch closed this year', restore: 'e.g. Two new shops opened; enough to feature again', approve: 'e.g. Checked the range covers 76th to 82nd and read the blurb', reject: 'e.g. Overlaps the existing Stark Street feature' } as Record<string, string>)[m!] ?? '';
       form.querySelector<HTMLButtonElement>('.btn-primary')!.textContent = `Confirm: ${m![0].toUpperCase()}${m!.slice(1)}`;
       form.hidden = false; form.querySelector('input')!.focus();
     };
@@ -653,6 +751,7 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
       const hu = form.querySelector<HTMLElement>('.heads-up')!;
       hu.hidden = !c.flag; hu.innerHTML = c.flag ? `<strong>Heads-up:</strong> ${esc(c.flag)}.` : '';
       form.querySelector<HTMLElement>('[data-d-label]')!.textContent = `${LABEL[mode]} (required, goes in the log)`;
+      form.querySelector<HTMLInputElement>('input')!.placeholder = ({ remove: 'e.g. Out of date; most of these shops have changed', restore: 'e.g. Removed by mistake', approve: 'e.g. Read it through; accurate and only about local shops', reject: 'e.g. Mentions a chain store' } as Record<string, string>)[mode] ?? '';
       form.querySelector<HTMLButtonElement>('.btn-primary')!.textContent = `Confirm: ${mode[0].toUpperCase()}${mode.slice(1)}`;
       form.hidden = false; form.querySelector('input')!.focus();
     }));
@@ -734,7 +833,7 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
     const rows: { place: string; all: number; claimed: number }[] = [];
     const add = (place: string, hs?: string[]) => { const m = members(c, hs); rows.push({ place, all: m.length, claimed: m.filter(isClaimed).length }); };
     if (c.scope === 'portland') {
-      add('Portland (city page)');
+      add(`${CITY_NAME} (city page)`);
       for (const a of places.areas) add(a.name, a.hoods);
       for (const h of places.hoods.filter((x) => x.hasPage)) add(h.name, [h.slug]);
     } else {
@@ -760,7 +859,7 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
         const dh = decisionHtml(c, colKind);
         const r = reach(c); const live = r.filter((x) => x.claimed >= 3).map((x) => x.place);
         return `<article class="item card" data-col="${esc(c.slug)}">
-          <div class="item-head">${dh.badge}<h3>${esc(c.title)}</h3><span class="muted small">${c.scope === 'portland' ? 'All of Portland' : esc(hoodName(c.scope)) + ' only'}</span></div>
+          <div class="item-head">${dh.badge}<h3>${esc(c.title)}</h3><span class="muted small">${c.scope === 'portland' ? `All of ${esc(CITY_NAME)}` : esc(hoodName(c.scope)) + ' only'}</span></div>
           <p>${esc(c.note)}</p>
           <p class="muted small">Categories: ${c.chips.map(chipLabel).join(', ')} · ${members(c, c.scope === 'portland' ? undefined : [c.scope]).length} matching shops · ${live.length ? `appears on ${esc(live.join(', '))}` : 'not enough claimed shops to appear anywhere yet'}</p>
           ${dh.notes}<div class="btn-row">${!c.pending && c.status !== 'proposed' && c.status !== 'removed' ? '<button type="button" class="btn" data-col-edit>Edit</button>' : ''}${dh.buttons}</div>${dh.form}
@@ -801,11 +900,11 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
     host.innerHTML = `<article class="card street-editor" data-col-editor>
       <h3>${isNew ? 'New collection' : `Edit ${esc(d.title)}`}</h3>
       <div class="ed-grid"><div class="ed-fields">
-        <label>Title<input data-cf="title" maxlength="40" value="${esc(d.title)}" placeholder="e.g. Good dogs"></label>
-        <label>Note <span class="muted" data-cf-count></span><input data-cf="note" maxlength="100" value="${esc(d.note)}" placeholder="One line shown under the title."></label>
+        <label>Title<span class="hint">A short theme name shoppers see in Highlights</span><input data-cf="title" maxlength="40" value="${esc(d.title)}" placeholder="e.g. Good dogs"></label>
+        <label>Note <span class="muted" data-cf-count></span><input data-cf="note" maxlength="100" value="${esc(d.note)}" placeholder="e.g. Shops that keep a water bowl by the door"></label>
         <fieldset class="chip-pick"><legend>Categories</legend>${chipList.map((ch) => `<label><input type="checkbox" value="${ch.key}" ${d.chips.includes(ch.key) ? 'checked' : ''}> ${esc(ch.label)}</label>`).join('')}</fieldset>
-        <label>Where it can appear<select data-cf="scope"><option value="portland">All of Portland</option>${places.hoods.filter((h) => h.hasPage).map((h) => `<option value="${h.slug}" ${d.scope === h.slug ? 'selected' : ''}>${esc(h.name)} only</option>`).join('')}</select></label>
-        <label>Reason (required, goes in the log)<input data-cf="reason" maxlength="160" placeholder="Why add or change this collection?"></label>
+        <label>Where it can appear<span class="hint">Pages that may show it. It only appears where at least three claimed shops fit its categories.</span><select data-cf="scope"><option value="portland">All of ${esc(CITY_NAME)}</option>${places.hoods.filter((h) => h.hasPage).map((h) => `<option value="${h.slug}" ${d.scope === h.slug ? 'selected' : ''}>${esc(h.name)} only</option>`).join('')}</select></label>
+        <label>Reason (required, goes in the log)<input data-cf="reason" maxlength="160" placeholder="e.g. A gift theme for December"></label>
       </div><div class="ed-preview" data-col-preview aria-live="polite"></div></div>
       <p class="heads-up" data-col-headsup hidden></p><div class="result" data-col-result aria-live="polite"></div>
       <div class="btn-row"><button type="button" class="btn btn-primary" data-col-save>Save</button><button type="button" class="btn" data-col-cancel>Cancel</button></div>
@@ -886,18 +985,19 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
       <p class="muted small">Fix unclaimed shops' facts. Owners manage their own pages, so claimed shops only take removals here. Category and status changes show on shopper pages in this browser right away; address, map position and merges apply when the site is rebuilt from the exported file. Hiding a listing or marking it not a fit waits ${WAIT_DAYS} days, with the owner notified.</p>
       <section class="card add-shop" data-add-shop><h3>Add a shop</h3><p class="muted small">For a shop found on a walk or a storefront day (decision 0013). Owners can also add their own shop, and shoppers can suggest one; those come through the queue.</p>
         <form class="add-shop-form">
-          <div class="fix-row"><input name="name" placeholder="Shop name" required><select name="hood">${places.hoods.slice().sort((a, b) => a.name.localeCompare(b.name)).map((h) => `<option value="${h.slug}">${esc(h.name)}</option>`).join('')}</select></div>
-          <div class="fix-row"><input name="number" type="number" min="1" placeholder="Number"><input name="street" placeholder="Street, e.g. Southeast Stark Street"></div>
+          <div class="fix-row"><input name="name" placeholder="Shop name, e.g. Storied Vintage" required title="The name on the sign"><select name="hood" title="The neighborhood the shop is in">${places.hoods.slice().sort((a, b) => a.name.localeCompare(b.name)).map((h) => `<option value="${h.slug}">${esc(h.name)}</option>`).join('')}</select></div>
+          <div class="fix-row"><input name="number" type="number" min="1" placeholder="Number, e.g. 7920" title="House number; places the shop in the street view"><input name="street" placeholder="Street, e.g. Southeast Stark Street" title="Spelled out in full, as in the address"></div>
           <p class="geo-note" data-geo-note aria-live="polite" hidden></p>
-          <div class="fix-row"><select name="chip">${chipList.map((c) => `<option value="${c.key}">${esc(c.label)}</option>`).join('')}</select><input name="phone" placeholder="Phone (optional)"><input name="website" placeholder="Website (optional)"></div>
-          <div class="fix-row"><select name="confirmed"><option value="">How was it confirmed open?</option><option>Volunteer visit</option><option>Two independent sources</option><option>The owner, in person</option></select></div>
-          <div class="fix-row"><input name="reason" placeholder="Reason (required, goes in the log)"></div>
+          <div class="fix-row"><select name="chip" title="Closest category; drives filters and collections">${chipList.map((c) => `<option value="${c.key}">${esc(c.label)}</option>`).join('')}</select><input name="phone" placeholder="Phone (optional), e.g. 503-555-0142" title="The shop's public number, from its sign, website or a visit"><input name="website" placeholder="Website (optional), e.g. storiedvintage.com" title="The shop's own site, not a social page"></div>
+          <div class="fix-row"><select name="confirmed" title="Required: decision 0013 lists a shop only once it's confirmed open"><option value="">How was it confirmed open?</option><option>Volunteer visit</option><option>Two independent sources</option><option>The owner, in person</option></select></div>
+          <p class="hint">Volunteer visit: you or a steward saw it open. Two independent sources: for example OpenStreetMap and the shop's own website. The owner, in person: you met them at the shop or a storefront day.</p>
+          <div class="fix-row"><input name="reason" placeholder="Reason, for the log (e.g. Found open on the Stark St walk, Nov 22)"></div>
           <p class="muted small" data-add-dups></p>
           <div class="btn-row"><button class="btn btn-primary">Add as an unclaimed listing</button></div>
           <div class="result" aria-live="polite"></div>
         </form>
       </section>
-      <label class="fix-pick">Find a shop<input list="fix-shop-list" data-fix-find placeholder="Type a shop name"><datalist id="fix-shop-list">${fixShops.map((x) => `<option value="${esc(x.name)} · ${esc(x.hood)}"></option>`).join('')}</datalist></label>
+      <label class="fix-pick">Find a shop<input list="fix-shop-list" data-fix-find placeholder="Type a shop name, e.g. Storied Vintage"><datalist id="fix-shop-list">${fixShops.map((x) => `<option value="${esc(x.name)} · ${esc(x.hood)}"></option>`).join('')}</datalist></label>
       <div data-fix-editor-host></div>
       <h3 class="sugg-h">Needs a look</h3>
       <p class="muted small">Generated from the shop data. Pick one to fix it.</p>
@@ -967,14 +1067,14 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
     host.innerHTML = `<article class="card street-editor fix-editor" data-fix-editor>
       <div class="item-head"><h3><a href="${x.url}">${esc(x.name)}</a> <span class="muted">· ${esc(x.hood)}${x.claimed ? ' · claimed' : ' · unclaimed'}</span></h3>${st ? `<span class="status-flag sf-${st.status}">${esc(st.label)}</span>` : ''}</div>
       <p class="muted small">${esc(x.address ?? 'No street address')} · ${esc(chipLabel(f.category ?? x.chip))}${x.website ? ` · ${esc(x.website)}` : ''}${x.websiteWarning ? ` · <strong>${esc(x.websiteWarning)}</strong>` : ''}${x.fitReason ? ` · Eligibility: ${esc(x.fitReason)}` : ''}</p>
-      <label class="fix-reason">Reason (required for any change; goes in the log)<input data-fix-reason maxlength="160" placeholder="What did you check?"></label>
+      <label class="fix-reason">Reason (required for any change; goes in the log)<input data-fix-reason maxlength="160" placeholder="e.g. The shop's website says it moved to 7920 SE Stark"></label>
       <div class="fix-grid">
-        <section><h4>Category</h4>${owned || `<div class="fix-row"><select data-fix-cat>${chipList.map((c) => `<option value="${c.key}" ${(f.category ?? x.chip) === c.key ? 'selected' : ''}>${esc(c.label)}</option>`).join('')}</select><button type="button" class="btn" data-fix-do="category">Save category</button></div><p class="muted small">Shows right away: awnings, filters, collections.</p>`}</section>
-        <section><h4>Address and map position</h4>${owned || `<div class="fix-row"><input data-fix-num type="number" min="1" placeholder="Number" value="${f.number ?? x.number ?? ''}"><input data-fix-street placeholder="Street, e.g. Southeast Stark Street" value="${esc(f.street ?? x.street ?? '')}"></div>
-          <div class="fix-row"><input data-fix-lat type="number" step="0.00001" value="${f.lat ?? x.lat}"><input data-fix-lon type="number" step="0.00001" value="${f.lon ?? x.lon}"><button type="button" class="btn" data-fix-do="address">Save</button></div><p class="muted small">Applies when the site is rebuilt. ${os?.kind === 'moved' ? `Marked moved to ${esc(os.movedTo ?? '')}.` : ''}</p>`}</section>
-        <section><h4>Neighborhood</h4><div class="fix-row"><select data-fix-hood>${places.hoods.slice().sort((a, b) => a.name.localeCompare(b.name)).map((h) => `<option value="${h.slug}" ${(f.neighborhood ?? x.hoodSlug) === h.slug ? 'selected' : ''}>${esc(h.name)}</option>`).join('')}${(f.neighborhood ?? x.hoodSlug) === 'unassigned' ? '<option value="unassigned" selected>(unassigned)</option>' : ''}</select><button type="button" class="btn" data-fix-do="neighborhood">Save neighborhood</button></div><p class="muted small">Applies when the site is rebuilt.</p></section>
-        <section><h4>Status</h4>${owned || `<div class="fix-row"><select data-fix-status><option value="">Open (clear status)</option><option value="temporary" ${os?.kind === 'temporary' ? 'selected' : ''}>Closed for a while</option><option value="moved" ${os?.kind === 'moved' ? 'selected' : ''}>Moved</option></select><input data-fix-status-extra placeholder="Back on (YYYY-MM-DD) or new address" value="${esc(os?.kind === 'moved' ? os.movedTo ?? '' : os?.until ?? '')}"><button type="button" class="btn" data-fix-do="status">Save status</button></div><p class="muted small">For shops with no owner here to set it. Shows right away.</p>`}</section>
-        <section><h4>Merge a duplicate</h4><div class="fix-row"><select data-fix-into>${others.map((y) => `<option value="${y.slug}">${dupOf.includes(y.slug) ? '★ ' : ''}${esc(y.name)} · ${esc(y.address ?? y.hood)}</option>`).join('')}</select><button type="button" class="btn" data-fix-do="merge">Merge into</button></div><p class="muted small">This entry folds into the one chosen and disappears from listings. Moderators and region admins.</p></section>
+        <section><h4>Category</h4>${owned || `<div class="fix-row"><select data-fix-cat title="Closest category for this shop">${chipList.map((c) => `<option value="${c.key}" ${(f.category ?? x.chip) === c.key ? 'selected' : ''}>${esc(c.label)}</option>`).join('')}</select><button type="button" class="btn" data-fix-do="category">Save category</button></div><p class="muted small">Shows right away: awnings, filters, collections.</p>`}</section>
+        <section><h4>Address and map position</h4>${owned || `<div class="fix-row"><input data-fix-num type="number" min="1" placeholder="Number, e.g. 7920" title="House number" value="${f.number ?? x.number ?? ''}"><input data-fix-street placeholder="Street, e.g. Southeast Stark Street" value="${esc(f.street ?? x.street ?? '')}"></div>
+          <div class="fix-row"><input data-fix-lat type="number" step="0.00001" value="${f.lat ?? x.lat}" placeholder="Latitude, e.g. 45.51898" title="Latitude: north–south position, about ${LAT_RANGE} for shops here"><input data-fix-lon type="number" step="0.00001" value="${f.lon ?? x.lon}" placeholder="Longitude, e.g. -122.58312" title="Longitude: east–west position, about ${LON_RANGE} for shops here"><button type="button" class="btn" data-fix-do="address">Save</button></div><p class="muted small">Map position is latitude and longitude; copy them from a map app by long-pressing the shop's door. Applies when the site is rebuilt. ${os?.kind === 'moved' ? `Marked moved to ${esc(os.movedTo ?? '')}.` : ''}</p>`}</section>
+        <section><h4>Neighborhood</h4><div class="fix-row"><select data-fix-hood title="Which neighborhood page lists this shop">${places.hoods.slice().sort((a, b) => a.name.localeCompare(b.name)).map((h) => `<option value="${h.slug}" ${(f.neighborhood ?? x.hoodSlug) === h.slug ? 'selected' : ''}>${esc(h.name)}</option>`).join('')}${(f.neighborhood ?? x.hoodSlug) === 'unassigned' ? '<option value="unassigned" selected>(unassigned)</option>' : ''}</select><button type="button" class="btn" data-fix-do="neighborhood">Save neighborhood</button></div><p class="muted small">Applies when the site is rebuilt.</p></section>
+        <section><h4>Status</h4>${owned || `<div class="fix-row"><select data-fix-status title="Only for shops whose owner isn't here to set it"><option value="">Open (clear status)</option><option value="temporary" ${os?.kind === 'temporary' ? 'selected' : ''}>Closed for a while</option><option value="moved" ${os?.kind === 'moved' ? 'selected' : ''}>Moved</option></select><input data-fix-status-extra placeholder="Back on, e.g. 2027-01-06, or new address" title="Closed for a while: the reopening date, or leave empty for until further notice. Moved: the new street address." value="${esc(os?.kind === 'moved' ? os.movedTo ?? '' : os?.until ?? '')}"><button type="button" class="btn" data-fix-do="status">Save status</button></div><p class="muted small">For shops with no owner here to set it. Shows right away.</p>`}</section>
+        <section><h4>Merge a duplicate</h4><div class="fix-row"><select data-fix-into title="The entry to keep. ★ marks likely duplicates (same name or address).">${others.map((y) => `<option value="${y.slug}">${dupOf.includes(y.slug) ? '★ ' : ''}${esc(y.name)} · ${esc(y.address ?? y.hood)}</option>`).join('')}</select><button type="button" class="btn" data-fix-do="merge">Merge into</button></div><p class="muted small">★ marks likely duplicates. This entry folds into the one chosen and disappears from listings. Moderators and region admins.</p></section>
         <section><h4>Remove</h4><div class="btn-row"><button type="button" class="btn drastic" data-fix-do="hide-listing">Hide from listings <small>waits ${WAIT_DAYS} days</small></button><button type="button" class="btn drastic" data-fix-do="reject-eligibility">Not a fit <small>waits ${WAIT_DAYS} days</small></button></div><p class="muted small">The owner is notified and can counter. Moderators and region admins.</p></section>
       </div>
       <div class="result" data-fix-result aria-live="polite"></div>
@@ -1066,7 +1166,7 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
         <div class="item-head">${dh.badge}<h3>${r.title}</h3><span class="muted small">${esc(r.sub)}</span></div>
         ${dh.notes}
         ${!r.d.pending && r.d.status !== 'proposed' ? `${r.input(r.value)}${r.extra ?? ''}
-          <label class="t-reason">Reason (required, goes in the log)<input data-t-reason maxlength="160"></label>
+          <label class="t-reason">Reason (required, goes in the log)<input data-t-reason maxlength="160" placeholder="e.g. Tightened the wording after feedback from the neighborhood association"></label>
           <div class="btn-row"><button type="button" class="btn btn-primary" data-t-save>Save</button>${dh.buttons}</div>` : `<div class="btn-row">${dh.buttons}</div>`}
         ${dh.form}
       </article>`;
@@ -1127,13 +1227,13 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
       <p class="muted small">How this community is organized. Districts are optional: a layer between the city and its neighborhoods for larger communities (Portland uses its district coalitions). Every neighborhood belongs to a district when there are districts. This decides which pages exist, so it applies when the site is rebuilt. Boundary files are optional (decision 0018).</p>
       <div class="ed-grid">
         <div class="ed-fields">
-          <label><span><strong>1. Districts</strong> <span class="muted">(optional; one per line)</span></span><textarea class="region-text districts-text" data-districts rows="5" spellcheck="false" placeholder="Leave empty if you don't need districts">${esc(regionDraft.districts.join('\n'))}</textarea></label>
+          <label><span><strong>1. Districts</strong> <span class="muted">(optional; one per line)</span></span><textarea class="region-text districts-text" data-districts rows="5" spellcheck="false" placeholder="e.g.&#10;East Portland&#10;Southeast&#10;Northeast&#10;(leave empty if you don't need districts)">${esc(regionDraft.districts.join('\n'))}</textarea></label>
           <div data-district-renames></div>
           <label><span><strong>2. Neighborhoods</strong> <span class="muted">in</span></span>
-            <select data-district-pick></select></label>
-          <label><span class="muted small">One neighborhood per line</span><textarea class="region-text" data-hoods rows="12" spellcheck="false"></textarea></label>
+            <select data-district-pick></select><span class="hint">Pick a district to edit the neighborhoods in it.</span></label>
+          <label><span class="muted small">One neighborhood per line, as residents name it. Renaming one keeps its shops; you'll be asked to confirm.</span><textarea class="region-text" data-hoods rows="12" spellcheck="false" placeholder="e.g.&#10;Montavilla&#10;Mill Park&#10;Hazelwood"></textarea></label>
           <div data-renames></div>
-          <label>Reason (required, goes in the log)<input data-region-reason maxlength="160"></label>
+          <label>Reason (required, goes in the log)<input data-region-reason maxlength="160" placeholder="e.g. Matching the neighborhood association's own list"></label>
           <div class="btn-row"><button type="button" class="btn btn-primary" data-region-save>Save districts and neighborhoods</button></div>
           <div class="result" data-region-result aria-live="polite"></div>
         </div>
@@ -1265,7 +1365,7 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
   // 1. Describe the area → 2. copy a prompt for any LLM → 3. import its "browse-local-seed/1" files.
   // Imported shops arrive unconfirmed; listing needs two sources or an admin's check. Everything is logged.
   const doesntFit: [string, string][] = JSON.parse(root.dataset.doesnt!);
-  const seedOpts = { community: 'Portland', region: 'Oregon', area: '', known: '' };
+  const seedOpts = { community: CITY_NAME, region: STATE_NAME, area: '', known: '' };
   let seedFiles: SeedFile[] = [];
   let screened: ScreenedShop[] = [];
   function renderSeed() {
@@ -1274,19 +1374,19 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
     host.innerHTML = `<div class="streets-head"><h2>Seed with an LLM</h2></div>
       <p class="muted small">Finding a community's districts, neighborhoods and shops is a research job an LLM can do well, with people checking the results. Describe the area, copy the prompt into an LLM of your choice (one that can browse the web works best), and import the file it returns. Nothing goes live unchecked: imported shops arrive unconfirmed, and listing them needs two sources or an admin's check (decision 0020).</p>
       <section class="card seed-step"><h3>1. Describe the area</h3>
-        <div class="ed-row"><label>Community<input data-so="community" value="${esc(seedOpts.community)}"></label><label>State or region<input data-so="region" value="${esc(seedOpts.region)}"></label></div>
+        <div class="ed-row"><label>Community<span class="hint">The city or town being seeded</span><input data-so="community" value="${esc(seedOpts.community)}" placeholder="e.g. Portland"></label><label>State or region<span class="hint">Helps the LLM find the right place</span><input data-so="region" value="${esc(seedOpts.region)}" placeholder="e.g. Oregon"></label></div>
         <label>Area to cover<textarea data-so="area" rows="2" placeholder="e.g. the Woodstock, Sellwood-Moreland and Brooklyn neighborhoods of Southeast Portland">${esc(seedOpts.area)}</textarea></label>
         <label>What you already know <span class="muted">(optional)</span><textarea data-so="known" rows="2" placeholder="e.g. The city publishes official neighborhood boundaries; districts follow the neighborhood coalitions. Skip downtown.">${esc(seedOpts.known)}</textarea></label>
       </section>
       <section class="card seed-step"><h3>2. Copy the prompt</h3>
         <p class="muted small">Paste it into the LLM as is. It includes Browse Local's purpose, who it's for, the data rules (facts only, sources for everything, nothing copied from Google, Yelp or social media) and the file format to return.</p>
-        <textarea class="region-text prompt-text" data-prompt rows="14" readonly></textarea>
+        <textarea class="region-text prompt-text" data-prompt rows="14" readonly aria-label="Generated prompt to copy into an LLM"></textarea>
         <div class="btn-row"><button type="button" class="btn btn-primary" data-copy-prompt>Copy prompt</button><button type="button" class="btn" data-dl-prompt>Download prompt.txt</button></div>
       </section>
       <section class="card seed-step"><h3>3. Import the results</h3>
         <p class="muted small">Upload one or more files the LLM returned, or paste one. The format is <code>browse-local-seed/1</code>: <button type="button" class="linklike" data-dl-example>download an example</button>.</p>
         <pre class="format-doc">${esc(FORMAT_DOC)}</pre>
-        <label>Files<input type="file" accept=".json,application/json,text/plain" multiple data-seed-files></label>
+        <label>Files<span class="hint">JSON files in the browse-local-seed/1 format; several at once is fine</span><input type="file" accept=".json,application/json,text/plain" multiple data-seed-files></label>
         <label>Or paste a file<textarea class="region-text" data-seed-paste rows="5" placeholder='{"format": "browse-local-seed/1", ...}'></textarea></label>
         <div class="btn-row"><button type="button" class="btn btn-primary" data-seed-check>Check the files</button></div>
         <div data-seed-preview></div>
@@ -1405,9 +1505,9 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
   }));
 
   // ---- Governance (decision 0011, provisional) -----------------------------------------------
-  const regionOpts = () => [{ key: 'portland', label: 'Portland' }, ...places.areas.map((a) => ({ key: a.slug, label: `${a.name} (district)` })), ...places.hoods.filter((h) => h.hasPage).map((h) => ({ key: h.slug, label: h.name }))];
+  const regionOpts = () => [{ key: 'portland', label: CITY_NAME }, ...places.areas.map((a) => ({ key: a.slug, label: `${a.name} (district)` })), ...places.hoods.filter((h) => h.hasPage).map((h) => ({ key: h.slug, label: h.name }))];
   const regionLabel = (k: string) => regionOpts().find((r) => r.key === k)?.label ?? k;
-  const ROLES: Role[] = ['Steward', 'Moderator', 'Region admin'];
+  const ROLES: Role[] = ['Steward', 'Moderator', 'Region admin', 'Super admin']; // only a super admin can add a super admin (T-18)
   let govKind = 'add-admin';
 
   function renderGovernance() {
@@ -1424,26 +1524,28 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
     const adminOpt = (name: string) => opt(ADMINS.map((a) => ({ key: a.id, label: `${a.name} · ${a.role}, ${a.regionLabel}` })), name);
     const roleOpt = (name: string, blank = false) => `<select name="${name}">${blank ? '<option value="">(no change)</option>' : ''}${ROLES.map((r) => `<option>${r}</option>`).join('')}</select>`;
     const regionOpt = (name: string, blank = false) => `<select name="${name}">${blank ? '<option value="">(no change)</option>' : ''}${regionOpts().map((r) => `<option value="${r.key}">${esc(r.label)}</option>`).join('')}</select>`;
+    const ROLE_HINT = '<span class="hint">Steward: handles reports and shop fixes, and proposes content changes. Moderator or region admin: also approves proposals, takes drastic and emergency actions, and proposes governance changes. Super admin: any action anywhere, with no waiting period; flagged and reversible, and only a super admin can add one.</span>';
+    const HOME_HINT = `<span class="hint">Where their queue comes from: ${esc(CITY_NAME)}, a district or a neighborhood. They can still act anywhere; outside it is flagged.</span>`;
     const fields: Record<string, string> = {
-      'add-admin': `<label>Name<input name="name" maxlength="40" required></label><label>Role${roleOpt('role')}</label><label>Home area${regionOpt('region')}</label><label>Declared affiliations <span class="muted">(shop or organization, and how)</span><input name="aff" maxlength="120" placeholder="e.g. Rose City Comics, co-owner"></label>`,
-      'change-admin': `<label>Admin${adminOpt('adminId')}</label><label>New role${roleOpt('role', true)}</label><label>New home area${regionOpt('region', true)}</label>`,
-      'remove-admin': `<label>Admin${adminOpt('adminId')}</label>`,
-      'region-setting': `<label>Region${regionOpt('region')}</label><label>Unclaimed shops in Highlights<select name="stubs"><option value="0">Not allowed (pilot rule, decision 0002)</option><option value="1">Allowed</option></select></label>`,
+      'add-admin': `<label>Name<input name="name" maxlength="40" required placeholder="e.g. Jordan Lee"></label><label>Role${ROLE_HINT}${roleOpt('role')}</label><label>Home area${HOME_HINT}${regionOpt('region')}</label><label>Declared affiliations <span class="muted">(shop or organization, and how)</span><span class="hint">Shops they own or work at, and groups they belong to. Used for conflict flags; visible to all admins.</span><input name="aff" maxlength="120" placeholder="e.g. Rose City Comics, co-owner"></label>`,
+      'change-admin': `<label>Admin${adminOpt('adminId')}</label><label>New role${ROLE_HINT}${roleOpt('role', true)}</label><label>New home area${HOME_HINT}${regionOpt('region', true)}</label>`,
+      'remove-admin': `<label>Admin<span class="hint">They lose admin access once the wait ends. Their past log entries stay.</span>${adminOpt('adminId')}</label>`,
+      'region-setting': `<label>Region${regionOpt('region')}</label><label>Unclaimed shops in Highlights<span class="hint">Whether shops that haven't been claimed can fill Highlights slots here. Allowing it helps pages with few claimed shops (C-18).</span><select name="stubs"><option value="0">Not allowed (pilot rule, decision 0002)</option><option value="1">Allowed</option></select></label>`,
     };
     host.innerHTML = `<h2 class="gov-h">Governance</h2>
       <p class="muted small">Changes to who the admins are, and to region settings, aren't about one shop, so there's no owner to counter them. Under decision 0011's provisional rule, a moderator or region admin proposes one, all admins are told, and it takes effect after ${WAIT_DAYS} days unless an admin objects; an objection sends it to the home organization. Nobody can propose a change about themselves.</p>
       <div class="gov-grid">
         <form class="card gov-form" data-gov-form>
           <h3>Propose a change</h3>
-          <label>Change<select data-gov-kind>${[['add-admin', 'Add an admin'], ['change-admin', "Change an admin's role or home area"], ['remove-admin', 'Remove an admin'], ['region-setting', 'Change a region setting']].map(([k, l]) => `<option value="${k}" ${k === govKind ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+          <label>Change<span class="hint">Changes wait ${WAIT_DAYS} days and all admins are told; an objection sends it to the home organization.</span><select data-gov-kind>${[['add-admin', 'Add an admin'], ['change-admin', "Change an admin's role or home area"], ['remove-admin', 'Remove an admin'], ['region-setting', 'Change a region setting']].map(([k, l]) => `<option value="${k}" ${k === govKind ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
           <div class="gov-fields">${fields[govKind]}</div>
-          <label>Reason (required, goes in the log)<input name="reason" maxlength="160" required></label>
+          <label>Reason (required, goes in the log)<input name="reason" maxlength="160" required placeholder="${esc(({ 'add-admin': 'e.g. Nominated by the business association to steward Montavilla', 'change-admin': 'e.g. Now volunteers mostly in Gateway', 'remove-admin': 'e.g. Inactive for six months and asked to step down', 'region-setting': 'e.g. Too few claimed shops here for Highlights to fill' } as Record<string, string>)[govKind] ?? '')}"></label>
           <div class="btn-row"><button class="btn btn-primary">Propose</button></div>
           <div class="result" aria-live="polite"></div>
         </form>
         <section class="card gov-settings"><h3>Region settings</h3><p class="muted small">Can unclaimed shops appear in Highlights? (C-18.) The most specific setting wins: neighborhood, then district, then Portland.</p>
           <table class="reach"><thead><tr><th>Region</th><th>Set here</th><th>Applies</th></tr></thead><tbody>
-          ${setRow('portland', 'Portland', ['portland'])}
+          ${setRow('portland', CITY_NAME, ['portland'])}
           ${places.areas.map((a) => setRow(a.slug, a.name, [a.slug, 'portland'])).join('')}
           ${places.hoods.filter((h) => h.hasPage).map((h) => setRow(h.slug, `· ${h.name}`, [h.slug, h.areaSlug, 'portland'])).join('')}
           </tbody></table></section>
@@ -1496,6 +1598,7 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
         if (mode === 'wait') { await govTakeEffect(s, id); toast('No objection in a week: it took effect. Logged.'); render(); return; }
         if (mode === 'approve' || mode === 'decline') { await homeOrgDecide(s, id, mode === 'approve'); toast(`The home organization ${mode === 'approve' ? 'approved' : 'declined'} it. Logged.`); render(); return; }
         f.querySelector<HTMLElement>('[data-g-label]')!.textContent = mode === 'object' ? 'Why do you object? (goes to the home organization and the log)' : 'Why withdraw it?';
+        f.querySelector<HTMLInputElement>('input')!.placeholder = mode === 'object' ? "e.g. They co-own a shop two doors down; a second steward would be better" : 'e.g. Talked it over with the others; not needed yet';
         f.hidden = false; f.querySelector('input')!.focus();
       }));
       f.querySelector('[data-cancel]')!.addEventListener('click', () => (f.hidden = true));
@@ -1513,9 +1616,11 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
   // Nothing is blocked for who an admin is; instead, flagged log entries are gathered here so patterns are
   // easy to spot in the periodic activity review: per admin, repeats on the same shop, and the entries.
   const FLAG_KINDS: Record<string, { label: string; test: (f: string) => boolean }> = {
-    rival: { label: FLAG_RIVAL, test: (f) => f === FLAG_RIVAL },
-    own: { label: FLAG_OWN, test: (f) => f === FLAG_OWN },
-    merge: { label: FLAG_MERGE, test: (f) => f === FLAG_MERGE },
+    rival: { label: FLAG_RIVAL, test: (f) => f.split('; ').includes(FLAG_RIVAL) },
+    own: { label: FLAG_OWN, test: (f) => f.split('; ').includes(FLAG_OWN) },
+    merge: { label: FLAG_MERGE, test: (f) => f.split('; ').includes(FLAG_MERGE) },
+    super: { label: FLAG_SUPER, test: (f) => f.split('; ').includes(FLAG_SUPER) },
+    emergency: { label: FLAG_EMERGENCY, test: (f) => f.split('; ').includes(FLAG_EMERGENCY) },
   };
   let flagFilter = { admin: '', kind: '' };
   function renderFlagged() {
@@ -1541,8 +1646,8 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
           ${repeats.length ? `<ul class="fix-list">${repeats.map((r) => `<li><span><strong>${esc(r.name)}</strong> · ${esc(r.shop)}</span><span class="count">${r.n} flagged</span></li>`).join('')}</ul>` : '<p class="muted small">None: no admin has more than one flagged action on the same shop.</p>'}</section>
       </div>
       <div class="flag-filters">
-        <label>Admin<select data-ff="admin"><option value="">Everyone</option>${people.map((p) => `<option value="${p.id}" ${flagFilter.admin === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
-        <label>Flag<select data-ff="kind"><option value="">Any</option>${Object.entries(FLAG_KINDS).map(([k, d]) => `<option value="${k}" ${flagFilter.kind === k ? 'selected' : ''}>${esc(d.label)}</option>`).join('')}</select></label>
+        <label>Admin<span class="hint">Show one admin's flags</span><select data-ff="admin"><option value="">Everyone</option>${people.map((p) => `<option value="${p.id}" ${flagFilter.admin === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
+        <label>Flag<span class="hint">Show one kind of flag</span><select data-ff="kind"><option value="">Any</option>${Object.entries(FLAG_KINDS).map(([k, d]) => `<option value="${k}" ${flagFilter.kind === k ? 'selected' : ''}>${esc(d.label)}</option>`).join('')}</select></label>
       </div>
       <div class="log-wrap"><table class="log"><thead><tr><th>#</th><th>When</th><th>Who</th><th>Action</th><th>Shop or item</th><th>Before → after</th><th>Reason</th><th>Flag</th></tr></thead>
       <tbody>${shown.map((e) => `<tr><td>${e.seq}</td><td class="nowrap">${when(e.at)}</td><td>${esc(e.actorName)}</td><td>${esc(e.action)}</td><td>${esc(e.targetName)}</td><td>${esc(e.before)} → <strong>${esc(e.after)}</strong></td><td>${esc(e.reason)}</td><td><span class="flag">⚑ ${esc(e.flag!)}</span></td></tr>`).join('') || '<tr><td colspan="8" class="muted">No flagged actions match.</td></tr>'}</tbody></table></div>`;
@@ -1597,6 +1702,24 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
   .item.done { opacity: .7; }
   .item-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem .7rem; }
   .item-head h3 { margin: 0; font-size: 1.05rem; flex: 1 1 auto; }
+  .emergency { margin-top: .5rem; padding: .5rem .7rem; border: 1px dashed var(--closed); border-radius: 10px; display: grid; gap: .5rem; }
+  .emergency summary { cursor: pointer; font-weight: 600; color: var(--closed); }
+  .emergency label { display: grid; gap: .2rem; font-size: .88rem; font-weight: 600; max-width: 22rem; }
+  .emergency select { font: inherit; min-height: 40px; padding: .3rem .7rem; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+  .reverse-box { margin-top: .4rem; display: grid; gap: .4rem; }
+  .reverse-form { display: flex; flex-wrap: wrap; gap: .5rem; align-items: end; }
+  .reverse-form label { display: grid; gap: .2rem; font-size: .88rem; font-weight: 600; flex: 1 1 18rem; }
+  .reverse-form input { font: inherit; min-height: 40px; padding: .3rem .7rem; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+  .super-signin { max-width: 420px; padding: 1.2rem; border: 1px solid var(--line); }
+  .super-signin::backdrop { background: #0006; }
+  .super-signin form { display: grid; gap: .7rem; }
+  .super-signin h2 { margin: 0; }
+  .super-signin label { display: grid; gap: .3rem; font-weight: 600; }
+  .super-signin input { font: inherit; font-size: 1.2rem; letter-spacing: .1em; min-height: 44px; padding: .4rem .7rem; border-radius: 10px; border: 1px solid var(--line); max-width: 12rem; }
+  .claim-error { margin: 0; color: var(--closed); font-weight: 600; }
+  .claim-error:empty { display: none; }
+  .result.ok { color: var(--open); font-weight: 600; }
+  .review-flag { margin: .2rem 0 0; padding: .35rem .6rem; border-radius: 8px; font-size: .88rem; font-weight: 600; background: color-mix(in srgb, var(--lit) 40%, var(--surface)); }
   .kind { font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; padding: .15rem .5rem; border-radius: 999px; background: var(--surface-2); color: var(--ink-2); }
   .kind-report { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--ink); }
   .kind-dispute, .kind-drastic { background: color-mix(in srgb, var(--closed) 22%, transparent); color: var(--ink); }

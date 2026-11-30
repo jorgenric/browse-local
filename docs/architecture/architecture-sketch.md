@@ -59,7 +59,7 @@ Choices are the defaults from [decision 0006](../decisions/0006-stack-and-licens
 - **Activation:** a region gets its own page, slots and digest at five published shops; below that, the parent region's page shows its shops as a section.
 - **Geometry:** region boundaries and shop points live in PostGIS. Membership is a point-in-polygon check, cached in the region membership table so page and search queries don't redo the geometry.
 - **Roll-up:** a shop's primary region is the smallest place that contains it. Ancestor regions include it through the path, not through duplicate rows.
-- **Routing:** URLs mirror the place path (`/or/portland/alberta-arts/alberta-st`). Community areas get their own path under the place that contains them, plus a short alias. Every listing, search, feed and API endpoint takes a region parameter.
+- **Routing:** URLs mirror the place path below the state (`/portland/alberta-arts/alberta-st`); each instance is one state, so the state isn't in the path ([decision 0025](../decisions/0025-state-instances-and-top-level.md)). Community areas get their own path under the place that contains them, plus a short alias. Every listing, search, feed and API endpoint takes a region parameter.
 - **Placement by presence type:** storefronts use their address point, studios and home-based sellers an approximate neighborhood point, market vendors their market's region plus dates, and online-first brands their home neighborhood.
 - **Static builds:** each region page is generated like a shop page, and a shop change rebuilds its pages and its ancestor regions' feeds.
 
@@ -76,9 +76,10 @@ Choices are the defaults from [decision 0006](../decisions/0006-stack-and-licens
 
 ## Claims
 
-- **Verification methods:** postcard code (30-day expiry), phone or text code to the pre-recorded public number (15 minutes), email at the shop website's domain, association or market vouch, or a steward in person. Five attempts per claim ([decision 0002](../decisions/0002-independence-stub-pages-and-claims.md)).
+- **Verification methods:** phone or text code to the shop's number on record (15 minutes), email at the shop website's domain (7 days), association or market vouch, or a steward in person. Postcards, and registry plus video call, are arranged on request. Five attempts per claim. A verified claim goes live; an admin confirms independence afterward and can hide the shop if it can't be confirmed ([decision 0024](../decisions/0024-claim-flow.md)).
 - **Data:** an owner claim records its method and verifier. Each shop has one primary owner and up to five editors.
 - **Disputes and transfers:** a competing claim locks the page to its current content and opens a two-admin review. A transfer waits 14 days for the previous owner to object.
+- **Full design:** screens, states, limits, editors, transfers, disputes and volunteer drafts are in [claim-flow.md](claim-flow.md) (T-13).
 - **Stub pages:** a shop's status (stub, claimed, hidden) controls what the page renders and keeps stubs out of featured slots.
 
 ## Tunable settings

@@ -4,6 +4,7 @@
 import { hoursToOsm, parseMoreItems, type Draft } from './builder-store';
 import { publicFacts } from './accessibility';
 import { channels } from './channels';
+import { themeStyle, renderFreeform } from './shop-themes';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 const list = (s: string) => s.split(/[,;\n]/).map((x) => x.trim()).filter(Boolean);
@@ -11,7 +12,7 @@ const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Satu
 const fmt = (t: string) => { const [h, m] = t.split(':').map(Number); const ap = h < 12 ? 'am' : 'pm'; const h12 = h % 12 || 12; return m ? `${h12}:${String(m).padStart(2, '0')}${ap}` : `${h12}${ap}`; };
 const ago = (ms: number) => { const d = Math.floor((Date.now() - ms) / 864e5); return d < 1 ? 'today' : d === 1 ? 'yesterday' : `${d} days ago`; };
 
-export interface Photos { storefront: string | null; owner: string | null; interior: Record<string, string>; shelf: Record<string, string> }
+export interface Photos { storefront: string | null; owner: string | null; interior: Record<string, string>; shelf: Record<string, string>; logo?: string | null }
 export interface Chip { label: string; color: string }
 
 export function renderOwnerPage(d: Draft, p: Photos, chips: Record<string, Chip>, opts: { compact?: boolean } = {}) {
@@ -27,12 +28,12 @@ export function renderOwnerPage(d: Draft, p: Photos, chips: Record<string, Chip>
   ].filter(([, v]) => v && v.trim()) as Array<[string, string]>;
 
   return `
-  <div class="op ${opts.compact ? 'op-compact' : ''}">
+  <div class="op op-themed ${opts.compact ? 'op-compact' : ''}" data-shop-theme="${esc(d.theme || 'classic')}" style="${themeStyle(d.theme)}">
     <div class="op-hero">
       <div class="op-front">${p.storefront ? `<img src="${p.storefront}" alt="Storefront of ${esc(d.name)}">` : `<div class="op-empty">Your storefront photo goes here</div>`}</div>
       <div>
         <p class="op-eyebrow" style="color:${chip.color}">${esc(d.chips.map((c) => chips[c]?.label).filter(Boolean).join(' · ') || 'Add what you carry')}</p>
-        <h1 class="op-name">${esc(d.name || 'Your shop')}</h1>
+        <div class="op-title">${p.logo ? `<img class="op-logo" src="${p.logo}" alt="${esc(d.name)} logo">` : ''}<h1 class="op-name">${esc(d.name || 'Your shop')}</h1></div>
         ${d.tagline ? `<p class="op-tagline">${esc(d.tagline)}</p>` : `<p class="op-placeholder">A one-line description of your shop</p>`}
         <p><span class="op-badge">Owner page${d.published ? ` · updated ${ago(d.updatedAt)}` : ' · draft'}</span>
           ${hasHours ? `<span class="open-status" data-hours="${esc(hoursToOsm(d.hours))}" hidden></span>` : ''}</p>
@@ -103,6 +104,12 @@ export function renderOwnerPage(d: Draft, p: Photos, chips: Record<string, Chip>
       <div class="op-interior">${interior.map((i) => `<figure><img src="${p.interior[i.id]}" alt="${esc(i.caption || 'Inside the shop')}" loading="lazy">${i.caption ? `<figcaption>${esc(i.caption)}</figcaption>` : ''}</figure>`).join('')}</div>
     </section>` : ''}
 
+    ${d.freeform?.trim() ? `
+    <section class="op-free">
+      <h2>More from ${esc(d.name || 'the shop')}</h2>
+      <div class="op-free-body">${renderFreeform(d.freeform)}</div>
+    </section>` : ''}
+
     ${(() => {
       const links = channels({ website: d.website, links: d.links ?? [] });
       if (!links.length) return '';
@@ -119,14 +126,23 @@ export function renderOwnerPage(d: Draft, p: Photos, chips: Record<string, Chip>
 // Shared styles for the owner page, injected once wherever it's rendered.
 export const OWNER_PAGE_CSS = `
 .op { display: grid; gap: 1.6rem; }
-.op h2 { font-family: var(--serif); font-size: 1.35rem; margin: 0 0 .5rem; }
-.op h3 { font-family: var(--serif); font-size: 1.05rem; margin: 0 0 .4rem; }
+/* The owner's theme (shop-themes.ts) sets the color tokens and heading font on this wrapper. */
+.op-themed { background: var(--bg); color: var(--ink); padding: clamp(.8rem, 3vw, 1.6rem); border-radius: var(--radius); }
+.op-themed a { color: var(--accent); }
+.op h2 { font-family: var(--op-heading, var(--serif)); font-size: 1.35rem; margin: 0 0 .5rem; }
+.op h3 { font-family: var(--op-heading, var(--serif)); font-size: 1.05rem; margin: 0 0 .4rem; }
+.op-title { display: flex; align-items: center; gap: .8rem; }
+.op-logo { flex: 0 0 auto; width: 72px; height: 72px; object-fit: contain; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 4px; box-sizing: border-box; }
+.op-free { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.1rem; }
+.op-free-body { display: grid; gap: .6rem; }
+.op-free-body p, .op-free-body ul, .op-free-body ol, .op-free-body h3 { margin: 0; }
+.op-free-body ul, .op-free-body ol { padding-left: 1.2rem; display: grid; gap: .2rem; }
 .op-hero { display: grid; gap: 1.2rem; align-items: end; }
 @media (min-width: 760px) { .op:not(.op-compact) .op-hero { grid-template-columns: minmax(260px, 380px) 1fr; } }
 .op-front img, .op-empty { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius); }
 .op-empty { display: grid; place-items: center; border: 2px dashed var(--line); color: var(--ink-2); font-size: .9rem; background: var(--surface-2); }
 .op-eyebrow { text-transform: uppercase; letter-spacing: .08em; font-size: .75rem; font-weight: 700; margin: 0 0 .3rem; }
-.op-name { font-family: var(--serif); font-size: clamp(1.7rem, 5vw, 2.6rem); margin: 0 0 .3rem; }
+.op-name { font-family: var(--op-heading, var(--serif)); font-size: clamp(1.7rem, 5vw, 2.6rem); margin: 0 0 .3rem; }
 .op-tagline { font-family: var(--serif); font-size: 1.15rem; margin: 0 0 .5rem; }
 .op-placeholder { color: var(--ink-2); font-style: italic; margin: 0 0 .5rem; }
 .op-badge { display: inline-block; font-size: .75rem; font-weight: 700; padding: .15rem .55rem; border-radius: 999px; background: var(--lit); color: #3b2f12; margin-right: .5rem; }

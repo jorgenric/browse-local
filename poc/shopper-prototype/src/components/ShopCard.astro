@@ -1,13 +1,14 @@
 ---
 import ShopVisual from './ShopVisual.astro';
-import { url, shortAddress, type Shop } from '../lib/data';
+import { url, shortAddress, hoodBySlug, type Shop } from '../lib/data';
 import { CHIPS, chipColor } from '../lib/chips';
 
 interface Props { shop: Shop; showHood?: boolean }
 const { shop, showHood = false } = Astro.props;
 const chip = CHIPS[shop.chip];
+const district = hoodBySlug.get(shop.hoodSlug)?.areaSlug ?? ''; // for the district and neighborhood filters in Find a shop
 ---
-<a class="shop-card card" href={url.shop(shop)} data-chip={shop.chip} data-claimed={shop.claimed ? '1' : '0'} data-slug={shop.slug} data-name={shop.name} data-updated={shop.updated ?? ''} data-street-label={shop.street && shop.number != null ? (shortAddress(shop)?.replace(/^\S+\s+/, '') ?? '') : ''} data-street-key={shop.street && shop.number != null ? `${shop.street}|${String(shop.number).padStart(6, '0')}` : ''}>
+<a class="shop-card card" href={url.shop(shop)} data-hood={shop.hoodSlug} data-district={district} data-chip={shop.chip} data-claimed={shop.claimed ? '1' : '0'} data-slug={shop.slug} data-name={shop.name} data-updated={shop.updated ?? ''} data-street-label={shop.street && shop.number != null ? (shortAddress(shop)?.replace(/^\S+\s+/, '') ?? '') : ''} data-street-key={shop.street && shop.number != null ? `${shop.street}|${String(shop.number).padStart(6, '0')}` : ''}>
   <ShopVisual shop={shop} />
   <div class="body">
     <h3>{shop.name}</h3>

@@ -1,6 +1,6 @@
 # 0011: Home areas instead of region limits; drastic actions wait for a counter instead of a second admin
 
-- Status: accepted
+- Status: accepted; super admins and emergency actions skip the wait ([decision 0026](0026-super-admins-and-emergency-actions.md))
 - Date: 2026-11-27
 - Decided by: Eric
 - Supersedes: the region limits in [decision 0010](0010-admin-regions.md) (its region levels and routing stay), and the second-admin rule for drastic actions in [decision 0004](0004-administration-defaults.md)

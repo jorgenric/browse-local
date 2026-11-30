@@ -1,29 +1,30 @@
 ---
-// An area (shown as a "section"): the level between city and neighborhood (decision 0009), one of Portland's district coalitions
+// An area (shown as a "section"): the level between city and neighborhood (decision 0009), in Portland one of the district coalitions
 // under a plain name. Same shape as a neighborhood page; its street view picks a neighborhood, then a street.
-// Every neighborhood gets the same card, listing its shops.
-import Base from '../../../../layouts/Base.astro';
-import HoodCard from '../../../../components/HoodCard.astro';
-import StreetCard from '../../../../components/StreetCard.astro';
-import JustAdded from '../../../../components/JustAdded.astro';
-import Slots from '../../../../components/Slots.astro';
-import MiniMap from '../../../../components/MiniMap.astro';
-import Storefront from '../../../../components/Storefront.astro';
-import FindShops from '../../../../components/FindShops.astro';
-import WalkStreet from '../../../../components/WalkStreet.astro';
-import { areas, crumbsFor, url, hoodBySlug, PARTIAL_SECTIONS, type Area } from '../../../../lib/data';
+// Every neighborhood gets the same card: its size, main street and main kinds of shop.
+import Base from '../../../layouts/Base.astro';
+import HoodCard from '../../../components/HoodCard.astro';
+import StreetCard from '../../../components/StreetCard.astro';
+import JustAdded from '../../../components/JustAdded.astro';
+import Slots from '../../../components/Slots.astro';
+import MiniMap from '../../../components/MiniMap.astro';
+import Storefront from '../../../components/Storefront.astro';
+import FindShops from '../../../components/FindShops.astro';
+import WalkStreet from '../../../components/WalkStreet.astro';
+import { areas, crumbsFor, url, hoodBySlug, PARTIAL_SECTIONS, CITY, ROOT, shows, type Area } from '../../../lib/data';
 
 export function getStaticPaths() {
-  return areas.map((a) => ({ params: { area: a.slug }, props: { area: a } }));
+  // District pages exist when shoppers see districts, or when one district is the starting page (decision 0025).
+  return areas.filter((a) => shows('district') || ROOT.district === a.slug && ROOT.level === 'district').map((a) => ({ params: { city: CITY.slug, area: a.slug }, props: { area: a } }));
 }
 interface Props { area: Area }
 const { area } = Astro.props;
 const withPages = area.hoods.filter((h) => h.hasPage);
 const claimed = area.shops.filter((s) => s.claimed).length;
 ---
-<Base title={area.name} crumbs={crumbsFor('area', { area })} description={`Independent shops in ${area.name}, Portland.`}>
+<Base title={area.name} crumbs={crumbsFor('area', { area })} description={`Independent shops in ${area.name}, ${CITY.name}.`}>
   <div class="intro">
-    <p class="eyebrow">District · Portland</p>
+    <p class="eyebrow">District · {CITY.name}</p>
     <h1 data-c={`section.${area.slug}.name`}>{area.name}</h1>
     <p class="lede">
       {area.shops.length} independent shops in {area.hoods.length} neighborhoods{withPages.length > 0 && <>, most in {withPages.slice(0, 2).map((h) => h.name).join(' and ')}</>}.
@@ -75,7 +76,7 @@ const claimed = area.shops.filter((s) => s.claimed).length;
     <div class="where-map">
       <MiniMap frame={area.hoods} shops={area.shops} corridors={area.corridors} label={`Map of ${area.name}'s neighborhoods and shops`} />
     </div>
-    {area.official && <p class="muted small">{area.name} follows the City of Portland's {area.official} district coalition, which groups these neighborhoods.</p>}
+    {area.official && <p class="muted small">{area.name} follows {CITY.name}'s {area.official} district coalition, which groups these neighborhoods.</p>}
   </section>
 
   <section class="follow card" id="follow">

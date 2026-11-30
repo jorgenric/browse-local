@@ -34,7 +34,7 @@ Guiding principles:
 | Pure services (salons, contractors, consultants), restaurants, cafes | Out | Already inherently local and well served by Google Maps and Yelp |
 | Chains and franchises, cannabis | Out | Not independent, or not sold online |
 
-**Independent and local** means not a franchise or chain location, independently owned (not part of a larger company), and no more than five retail locations ([decision 0021](../decisions/0021-no-regional-ownership-rule.md)). Co-op members such as True Value stores, and local nonprofit shops, count. Owners attest when they claim, and a moderator checks the business registry ([decision 0002](../decisions/0002-independence-stub-pages-and-claims.md)).
+**Independent and local** means not a franchise or chain location, independently owned (not part of a larger company), and no more than five retail locations ([decision 0021](../decisions/0021-no-regional-ownership-rule.md)). Co-op members such as True Value stores, and local nonprofit shops, count. Owners attest when they claim, and an admin confirms it afterward; a shop whose independence can't be confirmed can be hidden until the owner follows up ([decision 0024](../decisions/0024-claim-flow.md)).
 
 Physical storefronts are not required. Each page has a **"how to find us"** type:
 
@@ -53,7 +53,7 @@ The application is regional at its core. Every page, list, feed and featured slo
 
 | Level | Example | Typical use |
 | --- | --- | --- |
-| State | Oregon | Statewide themes and seasonal collections; entry point to cities |
+| State | Oregon | The instance itself: one deployment per state. Never shown to shoppers as a choice; shoppers start at the broadest level that offers a real choice ([decision 0025](../decisions/0025-state-instances-and-top-level.md)) |
 | City or town | Portland | City-wide browsing, search and digests |
 | District (optional) | Southeast | A group of whole neighborhoods, set up by each community's admins ([decision 0019](../decisions/0019-districts.md)); in Portland, the seven district coalitions under plain names ([decision 0009](../decisions/0009-areas-from-district-coalitions.md)) |
 | Neighborhood | Alberta Arts | The everyday "my area" view |
@@ -70,7 +70,7 @@ The levels are not fixed. Optional metro or county and district levels are avail
 
 **How it works for shoppers**
 
-- **A link for every level.** Each region has a stable, readable address, such as `/or/portland/alberta-arts/alberta-st`. Any page can be shared at the level it shows.
+- **A link for every level.** Each region has a stable, readable address, such as `/portland/alberta-arts/alberta-st`. Any page can be shared at the level it shows.
 - **Zoom in and out.** Breadcrumbs and a level switcher move from a street out to its neighborhood, city or state and back, keeping search terms, interest chips and themes.
 - **Filter anything by region.** Search, theme pages, featured-item feeds, events and "surprise me" all take a region filter at any level.
 - **Shops roll up.** A shop belongs to the smallest region that contains it and appears automatically in every region above it. An Alberta St shop shows up in Alberta Arts, Portland and Oregon.
@@ -195,7 +195,7 @@ Design choices:
 - A fixed structure with a few themes, so every page works in search, maps and the street view
 - Phone-first, with autosave and a progress meter ("your storefront is 60% complete")
 - **Volunteer-assisted setup:** helpers can draft a page during a storefront day for the owner to review and claim
-- **Claiming and verification:** any one of a postcard code mailed to the shop, a call or text to the shop's public number, an email at the shop website's domain, a vouch from a business association or market organizer, or meeting a steward in person. Each page has one primary owner who can invite up to five editors. Disputed claims lock the page while two unconflicted admins decide, and a new owner takes over after the previous owner has 14 days to object ([decision 0002](../decisions/0002-independence-stub-pages-and-claims.md)).
+- **Claiming and verification:** any one of a call or text to the shop's public number, an email at the shop website's domain, a vouch from a business association or market organizer, or meeting a steward in person; a postcard or a registry check with a video call on request ([decision 0024](../decisions/0024-claim-flow.md)). Each page has one primary owner who can invite up to five editors. Disputed claims lock the page while two unconflicted admins decide, and a new owner takes over after the previous owner has 14 days to object ([decision 0002](../decisions/0002-independence-stub-pages-and-claims.md)).
 - Owners can export their content and point their own domain at their page
 
 ## Hub role
@@ -303,7 +303,7 @@ The ODbL obligations and any data-sharing agreement should get a quick review fr
 The service is run at the city or neighborhood level as a community project, with low running costs and a stable local home so it outlasts any single volunteer.
 
 - **Home organization:** a business association, neighborhood group, library or co-op that can hold a small budget and own the domain; Prosper Portland and LocalFirst PDX are potential partners
-- **Regional growth:** new streets, neighborhoods and cities join as registered regions under the same service; the software stays open source under AGPL-3.0, so a region can run its own instance if it prefers ([decision 0006](../decisions/0006-stack-and-license.md))
+- **Regional growth:** each state runs one instance. New streets, neighborhoods and cities in a state join that state's instance; a community in another state starts its own state's instance from the open-source software (AGPL-3.0, [decision 0006](../decisions/0006-stack-and-license.md); [decision 0025](../decisions/0025-state-instances-and-top-level.md))
 - **Low-cost architecture:** pages generated from structured data, photos on inexpensive object storage, a small admin app for the builder, moderation and feedback queues
 - **People:** region-scoped admins drawn from shop owners and business groups, region stewards and volunteers for storefront days and in-person checks, rotating guest curators (see Administration and accountability)
 - **Reach:** QR posters in shop windows, printed neighborhood maps, storefront days and events, partner newsletters; physical presence matters more than ads
@@ -317,7 +317,7 @@ Start with one neighborhood done well, then widen features and geography only on
 2. **Phase 1, pilot neighborhood:** the nested region tree (Oregon, Portland, the pilot neighborhood), optional featured streets, region links and filters, storefront builder, shop pages, links out, schema.org markup, the street view, wildcard and curated slots, private feedback, the admin action log and conflict-of-interest checks, QR window posters, region digest sign-up. Seed from OSM plus a storefront day. *Gate:* 25 or more claimed storefronts and steady visits.
 3. **Phase 2, engagement:** community favorites with voting gates, owner updates and digests, interest chips, neighborhood passport, image tagging and "what we carry" search, exposure dashboard. *Gate:* owners updating pages without prompting.
 4. **Phase 3, reach and sync:** Google Business Profile sync, calendar and RSS feeds, OSM contribution pipeline, embeddable widgets, community region registration open to outside groups, more neighborhoods and featured streets.
-5. **Phase 4, regional growth:** more Oregon cities as regions in the same service, plus a packaged playbook and software for places that want their own instance.
+5. **Phase 4, regional growth:** more Oregon cities joining the Oregon instance, plus a packaged playbook and configurable software so communities in other states can start their own state's instance ([decision 0025](../decisions/0025-state-instances-and-top-level.md)).
 
 ## Open questions
 

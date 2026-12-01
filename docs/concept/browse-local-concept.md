@@ -118,7 +118,7 @@ Browsing should feel like window shopping: quick to follow an interest, full of 
 **Ways to wander**
 
 - **Browse a neighborhood:** swipe storefront to storefront, grouped by street and in house-number order, with a sign showing which street you're on; then step inside a shop page. It's an introduction to the shops, not an exact map. Owners or admins can also highlight a featured street
-- **Interest chips:** books, plants, tools, vintage, kids, kitchen, crafts; picked on first visit and stored only in the browser
+- **Interest chips:** the instance's shop categories (for example books, plants, tools, vintage), maintained by its admins; picked on first visit and stored only in the browser. Categories are for browsing, not for deciding who fits ([decision 0027](../decisions/0027-categories-for-browsing.md))
 - **Surprise me:** a shuffle button that jumps to a random shop or block
 - **Next door and shops like this:** every page leads to two or three more, so browsing never dead-ends
 - **Themes and seasons:** "gifts for gardeners," "holiday markets this weekend," "where to find a pumpkin carving kit"

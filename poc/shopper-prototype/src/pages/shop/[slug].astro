@@ -18,7 +18,7 @@ const corridor = corridorFor(shop);
 const hood = hoods.find((h) => h.slug === shop.hoodSlug);
 // The walk is the neighborhood street view. Going back starts it at this shop, not at the beginning.
 // Small neighborhoods without their own page have no walk, so "back" goes to the starting page.
-// In a street-only instance (decision 0025) the street view is the featured street's.
+// In a street-only instance (decision 0025) the street view is the shopping block's.
 const streetRoot = ROOT.level === 'street';
 const walk = hood?.hasPage && shows('neighborhood') ? walkNeighbors(shop) : null;
 const backToWalk = walk ? `${url.hood(shop.hoodSlug)}?at=${shop.slug}#browse` : streetRoot ? `${url.root()}?at=${shop.slug}#browse` : null;
@@ -89,7 +89,7 @@ const daysAgo = (d: number) => (d <= 1 ? 'today' : d < 7 ? `${d} days ago` : d <
     <div class="hero">
       <div class:list={['facade', { 'with-photo': shop.photos.length > 0 || Boolean(STREETVIEW_KEY) }]}><ShopVisual shop={shop} credit eager size="hero" /></div>
       <div class="hero-text">
-        <p class="eyebrow" style={`color:${chipColor(shop.chip)}`}>{chip.label} · {shop.neighborhood}</p>
+        <p class="eyebrow" style={`color:${chipColor(shop.chip)}`}><span data-cat-label={shop.chip}>{chip.label}</span> · {shop.neighborhood}</p>
         <h1>{shop.name}</h1>
         {s ? <p class="tagline">{s.tagline}</p> : od?.tagline && <p class="tagline">{od.tagline}</p>}
         <p class="row">
@@ -102,6 +102,8 @@ const daysAgo = (d: number) => (d <= 1 ? 'today' : d < 7 ? `${d} days ago` : d <
           {tel && <a class="btn btn-primary" href={tel}>Call</a>}
           <a class="btn" href={directions} target="_blank" rel="noopener">Directions</a>
           {shop.website && <a class="btn" href={shop.website} target="_blank" rel="noopener">Website</a>}
+          {/* Likes (decision 0028): a hidden popularity signal, never confirmed, counts never shown. */}
+          <button type="button" class="btn like-btn" data-like={shop.slug} aria-pressed="false" title="Tell us you like this shop. It helps neighbors discover it; nobody sees the count."><span aria-hidden="true">♡</span> Like this store</button>
         </div>
         {tel && <p class="call-tip muted">Calling to ask? Try: <em>"Hi, do you carry anything like…?"</em></p>}
       </div>
@@ -191,7 +193,7 @@ const daysAgo = (d: number) => (d <= 1 ? 'today' : d < 7 ? `${d} days ago` : d <
           {s?.visit.calls && <><dt>Calls about stock</dt><dd>{s.visit.calls}</dd></>}
         </dl>
         {backToWalk && <p><a href={backToWalk}>See it on the {hood!.name} street view →</a></p>}
-        {corridor && <p data-c-hide={`street.${corridor.slug}`}><a href={`${url.corridor(corridor)}?at=${shop.slug}`}>Part of the featured street <span data-c={`street.${corridor.slug}.name`}>{corridor.name}</span> →</a></p>}
+        {corridor && <p data-c-hide={`street.${corridor.slug}`}><a href={`${url.corridor(corridor)}?at=${shop.slug}`}>Part of the shopping block <span data-c={`street.${corridor.slug}.name`}>{corridor.name}</span> →</a></p>}
       </div>
       <div>
         <h2>Hours</h2>
@@ -311,6 +313,20 @@ const daysAgo = (d: number) => (d <= 1 ? 'today' : d < 7 ? `${d} days ago` : d <
 </Base>
 
 <style is:inline set:html={OWNER_PAGE_CSS}></style>
+
+<script>
+  // "Like this store": counts right away, no confirmation; the count is hidden and helps on a scale that levels off.
+  import { like, unlike, likedHere } from '../../lib/likes';
+  for (const b of document.querySelectorAll<HTMLButtonElement>('[data-like]')) {
+    const slug = b.dataset.like!;
+    const show = () => { const on = likedHere(slug); b.setAttribute('aria-pressed', String(on)); b.innerHTML = on ? '<span aria-hidden="true">♥</span> You like this store' : '<span aria-hidden="true">♡</span> Like this store'; };
+    show();
+    b.addEventListener('click', () => {
+      if (likedHere(slug)) unlike(slug); else { like(slug); const t = document.querySelector<HTMLElement>('.toast'); if (t) { t.textContent = 'Thanks! Likes help neighbors discover shops. Nobody sees the count.'; t.hidden = false; setTimeout(() => (t.hidden = true), 3500); } }
+      show();
+    });
+  }
+</script>
 
 <script>
   import { loadDraft, photoUrl } from '../../lib/builder-store';
@@ -442,6 +458,7 @@ const daysAgo = (d: number) => (d <= 1 ? 'today' : d < 7 ? `${d} days ago` : d <
   @media (min-width: 760px) { .stub { grid-template-columns: 1.3fr 1fr; } }
   .owner-notice { padding: .9rem 1.1rem; margin-bottom: 1rem; border-left: 5px solid var(--accent); }
   .owner-notice p { margin: 0 0 .4rem; }
+  .like-btn[aria-pressed='true'] { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
   .claim { padding: 1.1rem; border-style: dashed; margin-top: 2.2rem; align-self: start; }
   .visit { display: grid; gap: 1.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
   dl { display: grid; grid-template-columns: max-content 1fr; gap: .3rem 1rem; margin: 0 0 1rem; }

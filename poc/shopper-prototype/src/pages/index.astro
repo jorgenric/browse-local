@@ -6,7 +6,8 @@ import Storefront from '../components/Storefront.astro';
 import ShopCard from '../components/ShopCard.astro';
 import Carousel from '../components/Carousel.astro';
 import FitGuide from '../components/FitGuide.astro';
-import { shops, hoods, areas, corridors, url, hoodBySlug, CITY, ROOT, ROOT_NAME, shows, type Shop } from '../lib/data';
+import FeaturedPlaces from '../components/FeaturedPlaces.astro';
+import { shops, hoods, areas, corridors, url, hoodBySlug, CITY, CITIES, ROOT, ROOT_NAME, shows, type Shop } from '../lib/data';
 import { CHIPS } from '../lib/chips';
 
 // A spread of storefronts for the opening row: one per category first, then more, across neighborhoods.
@@ -22,16 +23,16 @@ for (const list of byChip.values()) { const pick = list.find((s) => s.photos.len
 const withPages = shows('neighborhood') ? hoods.filter((h) => h.hasPage) : [];
 const places = [
   ...areas.filter(() => shows('district')).map((a) => ({ kind: 'District', name: a.name, href: url.area(a.slug), line: `${a.shops.length} shops in ${a.hoods.filter((h) => h.shops.length).length} neighborhoods`, text: a.intro || a.hoods.filter((h) => h.shops.length).map((h) => h.name).join(', '), strip: [...a.hoods.flatMap((h) => h.walk.flatMap((g) => g.shops).slice(0, 2)), ...a.walk.flatMap((g) => g.shops)].filter((x, i, l) => l.indexOf(x) === i).slice(0, 5) })),
-  ...corridors.map((c) => ({ kind: 'Featured street', name: c.name, href: url.corridor(c), line: `${c.shops.length} shops · ${[c.hoodSlug, ...c.alsoIn].map((x) => hoodBySlug.get(x)?.name).filter(Boolean).join(', ')}`, text: c.blurb, strip: c.shops.slice(0, 5) })),
+  ...corridors.map((c) => ({ kind: 'Shopping block', name: c.name, href: url.corridor(c), line: `${c.shops.length} shops · ${[c.hoodSlug, ...c.alsoIn].map((x) => hoodBySlug.get(x)?.name).filter(Boolean).join(', ')}`, text: c.blurb, strip: c.shops.slice(0, 5) })),
   ...withPages.map((h) => ({ kind: 'Neighborhood', name: h.name, href: url.hood(h.slug), line: `${h.shops.length} shops${h.walk[0]?.street ? ` · mostly on ${h.walk[0].short}` : ''}`, text: h.intro || `Browse ${h.name} street by street, in house-number order.`, strip: h.walk.flatMap((g) => g.shops).slice(0, 5) })),
 ];
 const categories = [...byChip.keys()].length;
 // The counts line and the places intro follow what this instance has (decision 0025).
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-const counts = [plural(shops.length, 'shop', 'shops'), withPages.length && plural(withPages.length, 'neighborhood', 'neighborhoods'), shows('district') && areas.length && plural(areas.length, 'district', 'districts'), corridors.length && plural(corridors.length, 'featured street', 'featured streets'), plural(categories, 'kind of shop', 'kinds of shop')].filter(Boolean).join(' · ');
+const counts = [plural(shops.length, 'shop', 'shops'), withPages.length && plural(withPages.length, 'neighborhood', 'neighborhoods'), shows('district') && areas.length && plural(areas.length, 'district', 'districts'), corridors.length && plural(corridors.length, 'shopping block', 'shopping blocks'), plural(categories, 'kind of shop', 'kinds of shop')].filter(Boolean).join(' · ');
 const placesIntro = ROOT.level === 'street' ? `Browse Local here covers ${ROOT_NAME}, storefront by storefront.`
-  : shows('district') ? `${ROOT_NAME} is organized into districts, then neighborhoods. Featured streets are stretches worth a look that can cross neighborhood lines.`
-  : `${ROOT_NAME} is organized into neighborhoods.${corridors.length ? ' Featured streets are stretches worth a look that can cross neighborhood lines.' : ''}`;
+  : shows('district') ? `${ROOT_NAME} is organized into districts, then neighborhoods. Shopping blocks are stretches of street where shops cluster, and can cross neighborhood lines.`
+  : `${ROOT_NAME} is organized into neighborhoods.${corridors.length ? ' Shopping blocks are stretches of street where shops cluster, and can cross neighborhood lines.' : ''}`;
 ---
 <Base title="Independent shops near you" description="A community-run way to discover the independent shops near you, before you order it online.">
   <section class="hero">
@@ -57,31 +58,13 @@ const placesIntro = ROOT.level === 'street' ? `Browse Local here covers ${ROOT_N
     <h2>Why it exists</h2>
     <div class="why-grid">
       <div><h3>Look around the corner first</h3><p>A lot of what we order online is sold a few blocks away by someone who knows the stock. Browse Local makes those shops as easy to browse as a website, so they're the first place you look.</p></div>
-      <div><h3>No ads, no paid ranking</h3><p>Nobody buys a better spot. Highlights rotate fairly, there are no star ratings to game, and shops aren't ranked by who pays or who shouts loudest.</p></div>
+      <div><h3>No ads, no paid ranking</h3><p>Nobody buys a better spot. Featured places rotate fairly, there are no star ratings to game, and shops aren't ranked by who pays or who shouts loudest.</p></div>
       <div><h3>Nothing tracks you</h3><p>No account is needed to browse. Your filters and choices stay in your own browser.</p></div>
-      <div><h3>Run by the community</h3><p>It's a civic project, not a business: run by neighbors, shop owners and local groups, with open data and open-source code.</p></div>
+      <div><h3>Run by the community</h3><p>It's a civic project, not a business: run by neighbors, shop owners and local groups, with open data and open-source code. Every admin action is logged, and <a href="/activity/">a monthly summary</a> is public.</p></div>
     </div>
   </section>
 
   <FitGuide variant="summary" />
-
-  <section>
-    <h2>Places to browse</h2>
-    <p class="muted">{placesIntro}</p>
-    <Carousel label="Places to browse" auto>
-      {places.map((p) => (
-        <a class="place card" href={p.href}>
-          <div class="mini-street" aria-hidden="true">{p.strip.map((s) => <Storefront shop={s} label={false} />)}</div>
-          <div class="body">
-            <p class="eyebrow">{p.kind}</p>
-            <h3>{p.name}</h3>
-            <p class="muted small">{p.line}</p>
-            <p class="small p-text">{p.text}</p>
-          </div>
-        </a>
-      ))}
-    </Carousel>
-  </section>
 
   <section class="roles" aria-labelledby="roles-h">
     <h2 id="roles-h">Who does what</h2>
@@ -119,22 +102,6 @@ const placesIntro = ROOT.level === 'street' ? `Browse Local here covers ${ROOT_N
     </div>
   </section>
 
-  <section>
-    <h2>Shops to meet</h2>
-    <p class="muted">A few of the {shops.length} shops in this prototype, across {categories} kinds of shop. Pages marked "Owner page" were built by the owner; the rest show public facts until the owner claims them.</p>
-    <Carousel label="Shops to meet" auto>
-      {meet.map((s) => <ShopCard shop={s} showHood />)}
-    </Carousel>
-  </section>
-
-  <section class="fair card">
-    <h2>How it stays fair</h2>
-    <ul>
-      <li><strong>Featuring is fair:</strong> highlights rotate, and a shop can't pay to appear.</li>
-      <li><strong>Open by default:</strong> shop facts come from open data (OpenStreetMap) and owners, admin actions are logged, and the code is open source.</li>
-    </ul>
-  </section>
-
   <section class="start">
     <h2>Where to start</h2>
     <div class="start-grid">
@@ -144,6 +111,51 @@ const placesIntro = ROOT.level === 'street' ? `Browse Local here covers ${ROOT_N
       <a class="card start-card" href="/suggest/"><strong>Suggest a shop</strong><span class="muted">Tell us who we're missing.</span></a>
     </div>
   </section>
+
+  {/* Several cities in this instance (decision 0025): the home page is where shoppers pick one. */}
+  {ROOT.level === 'instance' && (
+    <section id="cities" class="cities">
+      <h2>Cities and towns</h2>
+      <p class="muted">Pick a place to browse its independent shops.</p>
+      <div class="city-grid">
+        {CITIES.map((c) => (
+          <a class="card city-card" href={c.url}>
+            <strong>{c.name}</strong>
+            <span class="muted small">{c.shopCount} shops · {c.hoodCount} neighborhoods{c.districtCount > 1 ? ` in ${c.districtCount} districts` : ''}</span>
+          </a>
+        ))}
+      </div>
+    </section>
+  )}
+
+  <FeaturedPlaces heading="Featured today" />
+
+  <section>
+    <h2>Places to browse</h2>
+    <Carousel label="Places to browse" auto>
+      <p class="muted" slot="desc">{placesIntro}</p>
+      {places.map((p) => (
+        <a class="place card" href={p.href}>
+          <div class="mini-street" aria-hidden="true">{p.strip.map((s) => <Storefront shop={s} label={false} />)}</div>
+          <div class="body">
+            <p class="eyebrow">{p.kind}</p>
+            <h3>{p.name}</h3>
+            <p class="muted small">{p.line}</p>
+            <p class="small p-text">{p.text}</p>
+          </div>
+        </a>
+      ))}
+    </Carousel>
+  </section>
+
+  <section>
+    <h2>Shops to meet</h2>
+    <Carousel label="Shops to meet" auto>
+      <p class="muted" slot="desc">A few of the {shops.length} shops in this prototype, across {categories} kinds of shop. Pages marked "Owner page" were built by the owner; the rest show public facts until the owner claims them.</p>
+      {meet.map((s) => <ShopCard shop={s} showHood />)}
+    </Carousel>
+  </section>
+
 </Base>
 
 <style>
@@ -175,9 +187,9 @@ const placesIntro = ROOT.level === 'street' ? `Browse Local here covers ${ROOT_N
   .role { padding: 1.1rem 1.2rem; }
   .role h3 { margin: .1rem 0 .6rem; }
   .role ul { margin: 0; padding-left: 1.1rem; display: grid; gap: .45rem; }
-  .fair { padding: 1.2rem 1.4rem; margin: 2.4rem 0; }
-  .fair h2 { margin-top: 0; }
-  .fair ul { margin: 0; padding-left: 1.1rem; display: grid; gap: .45rem; }
+  .city-grid { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); }
+  .city-card { display: grid; gap: .25rem; padding: 1rem; text-decoration: none; }
+  .city-card strong { font-family: var(--serif); font-size: 1.2rem; }
   .start-grid { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); }
   .start-card { display: grid; gap: .2rem; padding: 1rem; text-decoration: none; }
 </style>

@@ -1,0 +1,105 @@
+---
+// Sign in (simulated): enter an email, get a one-time link, open it. No passwords. Shoppers don't need an
+// account; owners and admins do. Prototype: the "email" is shown on screen, and sample accounts sign in in one
+// click. The real service sends the link and keeps sessions on the server (T-25).
+import Base from '../layouts/Base.astro';
+import { crumbsFor } from '../lib/data';
+import { SAMPLE_ACCOUNTS } from '../lib/session';
+---
+<Base title="Sign in" crumbs={[...crumbsFor('city'), { label: 'Sign in', level: 'Account' }]} description="Sign in to Browse Local with a link sent to your email. No password needed.">
+  <div class="signin" data-signin>
+    <p class="eyebrow">For owners and admins</p>
+    <h1>Sign in</h1>
+    <p class="lede">No password: we email you a link, and opening it signs you in on this device. You only need an account to run a shop's page or help as an admin; browsing never needs one.</p>
+
+    <section class="card step" data-step-email>
+      <form data-email-form>
+        <label>Your email<span class="hint">The one you'll use for your shop or admin work. If you're claiming a shop, it doesn't need to be at the shop's own website.</span>
+          <input type="email" required autocomplete="email" maxlength="120" placeholder="e.g. maria@example.com"></label>
+        <p class="claim-error" data-error aria-live="polite"></p>
+        <div class="btn-row"><button class="btn btn-primary">Email me a sign-in link</button></div>
+      </form>
+    </section>
+
+    <section class="card step" data-step-sent hidden>
+      <h2>Check your email</h2>
+      <p>We've sent a sign-in link to <strong data-sent-to></strong>. It works once, for the next 15 minutes. Open it on this device.</p>
+      <div class="fake-email" aria-label="Simulated email">
+        <p class="muted small">Prototype: here's the email we'd send.</p>
+        <p><strong>Your Browse Local sign-in link</strong></p>
+        <p>Tap to sign in: <a href="#" data-link>Sign in to Browse Local</a></p>
+        <p class="muted small">Didn't ask for this? Ignore it; nobody can sign in without opening the link.</p>
+      </div>
+      <p class="muted small"><button type="button" class="linklike" data-again>Use a different email</button></p>
+    </section>
+
+    <section class="card step" data-step-in hidden>
+      <h2>You're signed in</h2>
+      <p data-in-text></p>
+      <div class="btn-row"><a class="btn btn-primary" data-continue href="/">Continue</a><button type="button" class="btn" data-signout>Sign out</button></div>
+    </section>
+
+    <details class="samples">
+      <summary>Prototype: sign in as a sample account</summary>
+      <p class="muted small">One click instead of the email step, to see what each kind of account can do.</p>
+      <ul>
+        {SAMPLE_ACCOUNTS.map((a) => <li><button type="button" class="linklike" data-sample={a.email}>{a.name}</button> <span class="muted small">· {a.note} · {a.email}</span></li>)}
+      </ul>
+    </details>
+  </div>
+</Base>
+
+<script>
+  import { sendLink, useLink, currentAccount, signOut, validEmail, shopsFor } from '../lib/session';
+
+  const root = document.querySelector<HTMLElement>('[data-signin]')!;
+  const next = (() => { const n = new URLSearchParams(location.search).get('next') || '/'; return n.startsWith('/') && !n.startsWith('//') ? n : '/'; })();
+  const show = (k: string) => root.querySelectorAll<HTMLElement>('.step').forEach((el) => (el.hidden = !el.hasAttribute(`data-step-${k}`)));
+  const esc = (x: string) => x.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+
+  function signedIn() {
+    const a = currentAccount(); if (!a) return show('email');
+    const mine = shopsFor(a.email);
+    root.querySelector('[data-in-text]')!.innerHTML = `Signed in as <strong>${esc(a.name)}</strong> (${esc(a.email)}).${mine.length ? ` Your shops: ${mine.map((m) => `<a href="/shop/${m.slug}/owner/">${esc(m.name)}</a>${m.role === 'editor' ? ' (editor)' : ''}`).join(', ')}.` : ''}`;
+    root.querySelector<HTMLAnchorElement>('[data-continue]')!.href = next;
+    show('in');
+  }
+  function sent(email: string) {
+    const link = sendLink(email, next);
+    root.querySelector('[data-sent-to]')!.textContent = link.email;
+    root.querySelector<HTMLAnchorElement>('[data-link]')!.onclick = (e) => {
+      e.preventDefault();
+      const r = useLink(link.token);
+      if (r.ok) location.href = r.next; else { root.querySelector('[data-error]')!.textContent = r.message; show('email'); }
+    };
+    show('sent');
+  }
+  root.querySelector<HTMLFormElement>('[data-email-form]')!.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const email = (e.target as HTMLFormElement).querySelector('input')!.value;
+    if (!validEmail(email)) { root.querySelector('[data-error]')!.textContent = 'That doesn\'t look like an email address.'; return; }
+    sent(email);
+  });
+  root.querySelector('[data-again]')!.addEventListener('click', () => show('email'));
+  root.querySelector('[data-signout]')!.addEventListener('click', () => { signOut(); show('email'); });
+  root.querySelectorAll<HTMLButtonElement>('[data-sample]').forEach((b) => b.addEventListener('click', () => { const l = sendLink(b.dataset.sample!, next); const r = useLink(l.token); if (r.ok) location.href = r.next; }));
+  if (currentAccount()) signedIn();
+</script>
+
+<style>
+  .signin { max-width: 620px; }
+  .step { padding: 1.1rem 1.2rem; margin: 1rem 0; display: grid; gap: .6rem; }
+  .step h2 { margin: 0; }
+  .step p { margin: 0; }
+  .step form { display: grid; gap: 1rem; }
+  .step .btn-row { margin: 0; }
+  .step label { display: grid; gap: .3rem; font-weight: 600; }
+  .step input { font: inherit; font-weight: 400; min-height: 46px; padding: .5rem .8rem; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+  .fake-email { border: 1px dashed var(--line); border-radius: 10px; padding: .8rem 1rem; background: var(--surface-2); display: grid; gap: .3rem; }
+  .claim-error { color: var(--closed); font-weight: 600; }
+  .claim-error:empty { display: none; }
+  .samples { margin-top: 1.5rem; }
+  .samples summary { cursor: pointer; font-weight: 600; }
+  .samples ul { list-style: none; padding: 0; display: grid; gap: .35rem; }
+  .small { font-size: .85rem; }
+</style>

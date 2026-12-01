@@ -1,6 +1,6 @@
 # 0007: Replace competitor blocking with a heads-up
 
-- Status: accepted
+- Status: accepted; the rival check now uses the shop's kind, not its category ([decision 0027](0027-categories-for-browsing.md))
 - Date: 2026-11-27
 - Decided by: Eric
 - Supersedes: the "Competitors (C-08)" section of [decision 0004](0004-administration-defaults.md)

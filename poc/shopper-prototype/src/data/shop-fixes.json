@@ -1,4 +1,8 @@
 {
-  "_note": "Admin fixes to shop data, keyed by shop slug, applied at build time. Exported from the admin page's Content tab (Shop fixes). Fields: category (a chip key), number and street (address), lat and lon (map position), mergeInto (slug of the entry this duplicate folds into), hidden or notFit (true: left out of listings after the 7-day wait with no counter).",
-  "fixes": {}
+  "_note": "Admin fixes to shop data, keyed by shop slug, applied at build time. Exported from the admin page's Content tab (Shop fixes). Fields: category (a chip key), number and street (address), lat and lon (map position), mergeInto (slug of the entry this duplicate folds into), hidden or notFit (true: left out of listings after the 7-day wait with no counter). bolt-fabric merged into bolt (2026-11-29): the same shop, listed twice by the import; the Bolt entry has the address.",
+  "fixes": {
+    "bolt-fabric": {
+      "mergeInto": "bolt"
+    }
+  }
 }

@@ -1,5 +1,5 @@
 // Turns the seed data into the shapes the prototype needs: shops, a region tree
-// (city › districts › neighborhoods, plus featured streets) within this instance's state, and lookups between them.
+// (city › districts › neighborhoods, plus shopping blocks) within this instance's state, and lookups between them.
 // The seed data is copied from poc/parkrose-seed-data (see README) so this PoC stays self-contained.
 import seed from '../data/shops.json';
 import hoodsGeo from '../data/neighborhoods.geojson?raw';
@@ -19,7 +19,7 @@ import { browseRoot, levelShown, type Root } from './nav';
 // Point on each shop's own street in front of it (scripts/fetch-frontage.mjs), used to aim Street View.
 export const FRONTAGE = ((frontageData as any).frontage ?? {}) as Record<string, { point: [number, number]; metres: number; street: string }>;
 import { SAMPLE_CONTENT, type SampleContent } from './sample-content';
-import { CHIPS, type ChipKey } from './chips';
+import { CHIPS, CHIP_KEYS, resolveCategory, type ChipKey } from './chips';
 
 // An openly licensed photo (Wikimedia Commons), stored in public/photos/ with its attribution.
 export interface Photo {
@@ -76,7 +76,7 @@ export interface Shop {
   ownerDetails?: { tagline: string; knownFor: string; story: string; access: string; gettingThere: string }; // from Add your shop, once an admin confirmed them (decision 0023)
 }
 
-// Featured streets (optional): a stretch of street an admin or owner chose to highlight
+// Shopping blocks: stretches of street with shops close together, found in the data or named by an admin
 // (src/data/corridors.json). Neighborhood street views don't depend on these.
 export interface Corridor {
   slug: string;
@@ -86,6 +86,7 @@ export interface Corridor {
   hoodSlug: string;          // neighborhood with most of its shops (worked out from the shops)
   alsoIn: string[];          // other neighborhoods its shops are in
   district?: string;         // community area it belongs to, if any
+  auto?: boolean;            // found in the shop data rather than set by admins (decision 0028)
   blurb: string;
   shops: Shop[];             // in walking order
 }
@@ -100,7 +101,7 @@ export interface Hood {
   areaSlug: string;          // the area (district coalition) it belongs to
   intro: string;             // admin-written intro (src/data/intros.json), or ''
   shops: Shop[];
-  corridors: Corridor[];     // featured streets that include this neighborhood
+  corridors: Corridor[];     // shopping blocks that include this neighborhood
   walk: WalkGroup[];         // the neighborhood street view, grouped by street
   hasPage: boolean;          // decision 0003: own page at five or more published shops
   geometry: { type: string; coordinates: any } | null; // optional boundary (decision 0018)
@@ -202,7 +203,8 @@ export const shops: Shop[] = raw
       fitReason: s.fitReason ?? null,
       websiteWarning: s.websiteWarning ?? null,
       category: s.category,
-      chip: (af?.category && af.category in CHIPS ? af.category : s.chip && s.chip in CHIPS ? s.chip : 'home') as ChipKey,
+      // Category ids are stable; old ids and labels resolve through aliases (decision 0027).
+      chip: resolveCategory(af?.category) ?? resolveCategory(s.chip) ?? fallbackCategory(),
       // The neighborhood comes from the seed data (official boundaries), an admin fix, or an alias; shops whose
       // neighborhood isn't on the community's list are "unassigned" until an admin places them.
       neighborhood: HOOD_NAMES.get(HOOD_ALIAS.get(af?.neighborhood ?? slugify(s.neighborhood)) ?? '') ?? s.neighborhood,
@@ -240,6 +242,9 @@ function inScope(s: Shop): boolean {
   return Boolean(d && s.street === d.street && s.number != null && s.number >= d.from && s.number <= d.to);
 }
 
+// A shop whose category no longer exists goes to Home, or the first category, until an admin re-sorts it.
+function fallbackCategory(): ChipKey { return resolveCategory('home') ?? CHIP_KEYS[0]; }
+
 // Shops added after seeding (decision 0013), from src/data/added-shops.json.
 function isOsmHours(h: unknown) { return /^(Mo|Tu|We|Th|Fr|Sa|Su|PH|24\/7)\b/.test(String(h ?? '')); }
 // "yarn shop" → wool, so search treats an added shop like a mapped one; else fall back to its category.
@@ -251,7 +256,7 @@ function addedShops(): Shop[] {
     usedSlugs.add(a.slug);
     return {
       id: `added-${a.slug}`, photos: [], name: a.name, slug: a.slug, fit: 'core', fitReason: null, websiteWarning: null,
-      category: `shop=${osmOf(a)}`, chip: (a.chip in CHIPS ? a.chip : 'home') as ChipKey,
+      category: `shop=${osmOf(a)}`, chip: resolveCategory(a.chip) ?? fallbackCategory(),
       neighborhood: HOOD_NAMES.get(HOOD_ALIAS.get(a.hoodSlug) ?? '') ?? names.get(a.hoodSlug) ?? a.hoodSlug, hoodSlug: HOOD_ALIAS.get(a.hoodSlug) ?? 'unassigned', sharedArea: false,
       address: a.number && a.street ? `${a.number} ${a.street}` : a.place || null, number: a.number ?? null, street: a.street ?? null,
       // Hours in OpenStreetMap's format ("Mo-Sa 10:00-18:00") drive the open-now badge; anything else is shown as text.
@@ -275,7 +280,36 @@ export const corridors: Corridor[] = (corridorData as any).corridors.map((d: any
     .sort((a, b) => a.number! - b.number!);
   const hoodsOn = mostCommon(on.map((s) => s.hoodSlug));
   return { slug: d.slug, name: d.name, short: d.short, street: d.street, hoodSlug: hoodsOn[0] ?? '', alsoIn: hoodsOn.slice(1), district: d.district ?? undefined, blurb: d.blurb, shops: on };
-}).filter((c: Corridor) => !SCOPE || (SCOPE.kind === 'street' ? c.slug === SCOPE.slug : c.shops.length > 0));
+}).filter((c: Corridor) => !SCOPE || (SCOPE.kind === 'street' ? c.slug === SCOPE.slug : c.shops.length > 0))
+  .concat(SCOPE?.kind === 'street' ? [] : autoStreets((corridorData as any).corridors, (corridorData as any).hidden ?? []));
+
+// Shopping blocks found in the data (decision 0028): on each street, the stretch of about ten blocks with the most
+// shops, when it has at least AUTO_STREET_MIN. Stretches that overlap an admin-named shopping block are left to it, so
+// its name and blurb win. A function declaration, so it's ready while module setup runs.
+// Every block found in the shop data, including ones admins hid (the admin page lists them so they can be unhidden).
+export const foundBlocks = () => autoStreets((corridorData as any).corridors);
+function autoStreets(made: any[], hidden: string[] = []): Corridor[] {
+  const AUTO_STREET_MIN = 5, SPAN = 1000;
+  const byStreet = new Map<string, Shop[]>();
+  for (const s of shops) if (s.street && s.number != null) { if (!byStreet.has(s.street)) byStreet.set(s.street, []); byStreet.get(s.street)!.push(s); }
+  const out: Corridor[] = [];
+  for (const [street, list] of byStreet) {
+    list.sort((a, b) => a.number! - b.number!);
+    let best: Shop[] = [];
+    for (let i = 0; i < list.length; i++) { const run = list.filter((x) => x.number! >= list[i].number! && x.number! <= list[i].number! + SPAN); if (run.length > best.length) best = run; }
+    if (best.length < AUTO_STREET_MIN) continue;
+    const from = Math.floor(best[0].number! / 100) * 100, to = Math.floor(best[best.length - 1].number! / 100) * 100 + 99;
+    if (made.some((d) => d.street === street && d.from <= to && d.to >= from)) continue;
+    const short = shortStreetName(street);
+    const avenue = / Avenue$/.test(street);
+    const name = avenue ? `${short}, ${from}–${to - 99} blocks` : `${short}, ${crossStreet(from, street).replace(/^(NE|SE) /, '')} to ${crossStreet(to, street).replace(/^(NE|SE) /, '')}`;
+    const hoodsOn = mostCommon(best.map((s) => s.hoodSlug));
+    const kinds = mostCommon(best.map((s) => CHIPS[s.chip]?.label ?? '')).filter(Boolean).slice(0, 3).map((x) => x.toLowerCase());
+    if (hidden.includes(slugifyName(`${short}-${from}`))) continue; // hidden by an admin
+    out.push({ slug: slugifyName(`${short}-${from}`), name, short, street, hoodSlug: hoodsOn[0] ?? '', alsoIn: hoodsOn.slice(1), blurb: `${best.length} independent shops within about ten blocks, mostly ${kinds.join(', ').replace(/, ([^,]*)$/, ' and $1')}.`, shops: best, auto: true });
+  }
+  return out.sort((a, b) => b.shops.length - a.shops.length);
+}
 
 // Group shops by street (busiest street first), then by house number; shops without an address last.
 export function walkGroups(list: Shop[], elsewhereLabel: string): WalkGroup[] {
@@ -290,9 +324,9 @@ export function walkGroups(list: Shop[], elsewhereLabel: string): WalkGroup[] {
   if (none.length) groups.push({ street: null, short: elsewhereLabel, shops: none.sort((a, b) => a.name.localeCompare(b.name)) });
   return groups;
 }
-const shortStreetName = (n: string) => n
+function shortStreetName(n: string) { return n
   .replace(/^Northeast /, 'NE ').replace(/^Southeast /, 'SE ').replace(/^Northwest /, 'NW ').replace(/^Southwest /, 'SW ').replace(/^North /, 'N ')
-  .replace(/ Avenue$/, ' Ave').replace(/ Street$/, ' St').replace(/ Boulevard$/, ' Blvd').replace(/ Drive$/, ' Dr').replace(/ Way$/, ' Way').replace(/ Circle$/, ' Cir');
+  .replace(/ Avenue$/, ' Ave').replace(/ Street$/, ' St').replace(/ Boulevard$/, ' Blvd').replace(/ Drive$/, ' Dr').replace(/ Way$/, ' Way').replace(/ Circle$/, ' Cir'); }
 
 // ---- Neighborhoods -----------------------------------------------------------
 const geo = JSON.parse(hoodsGeo);
@@ -366,9 +400,17 @@ const rootUrl = (): string =>
   ROOT.level === 'street' ? `${cityPath}streets/${ROOT.street}/`
   : ROOT.level === 'neighborhood' ? `${cityPath}${ROOT.district}/${ROOT.hood}/`
   : ROOT.level === 'district' ? `${cityPath}${ROOT.district}/`
+  : ROOT.level === 'instance' ? '/#cities' // several cities: the home page lists them (decision 0025)
   : cityPath;
+// The instance's cities and towns, for the home page's list when there's more than one. The prototype's data has
+// one community (neighborhoods.json); a second city would add its own entry here.
+export const CITIES = [{ slug: CITY.slug, name: CITY.name, url: cityPath, shopCount: shops.length, hoodCount: hoods.filter((h) => h.shops.length).length, districtCount: areas.filter((a) => a.named).length }];
 // Every page keeps its full path below the state, so links survive when the site widens. A link to a
 // level that has no page goes to the starting page instead.
+// District colors, shared by the city map and the district list so each district reads the same everywhere.
+export const AREA_TINTS = ['#c98b4a', '#5f8fb0', '#8a6fb0', '#5f9b6a', '#b0605f', '#9b8f4a', '#4a9b94'];
+export const areaTint = (slug: string) => AREA_TINTS[Math.max(0, areas.findIndex((a) => a.slug === slug)) % AREA_TINTS.length];
+
 export const url = {
   root: rootUrl,
   city: () => (shows('city') ? cityPath : rootUrl()),
@@ -380,7 +422,7 @@ export const url = {
     if (x.hasPage || ROOT.hood === h) return `${cityPath}${x.areaSlug}/${h}/`;
     return `${url.area(x.areaSlug)}#${h}`;
   },
-  corridor: (c: Corridor) => `${cityPath}streets/${c.slug}/`, // featured streets sit beside neighborhoods, not under one
+  corridor: (c: Corridor) => `${cityPath}streets/${c.slug}/`, // shopping blocks sit beside neighborhoods, not under one
   shop: (s: Shop) => `/shop/${s.slug}/`,
 };
 
@@ -390,7 +432,7 @@ export const ROOT_NAME: string =
   : ROOT.level === 'neighborhood' ? (hoodBySlug.get(ROOT.hood!)?.name ?? CITY.name)
   : ROOT.level === 'district' ? (areaBySlug.get(ROOT.district!)?.name ?? CITY.name)
   : CITY.name;
-const ROOT_LEVEL_LABEL = { instance: 'Home', city: 'City', district: 'District', neighborhood: 'Neighborhood', street: 'Featured street' }[ROOT.level];
+const ROOT_LEVEL_LABEL = { instance: 'Home', city: 'City', district: 'District', neighborhood: 'Neighborhood', street: 'Shopping block' }[ROOT.level];
 
 export interface Crumb { label: string; href?: string; level: string; c?: string } // c: content key for live renames
 
@@ -403,7 +445,7 @@ export function crumbsFor(level: 'city' | 'area' | 'hood' | 'corridor' | 'shop',
     const area = opts.area ?? (hood ? areaBySlug.get(hood.areaSlug) : undefined);
     if (area && (shows('district') || ROOT.district === area.slug) && ROOT.level !== 'neighborhood' && ROOT.level !== 'street') c.push({ label: area.name, href: url.area(area.slug), level: 'District', c: `section.${area.slug}.name` });
     if (hood && shows('neighborhood')) c.push({ label: hood.name, href: url.hood(hood.slug), level: 'Neighborhood' });
-    if (opts.corridor) c.push({ label: opts.corridor.short, href: url.corridor(opts.corridor), level: 'Featured street' });
+    if (opts.corridor) c.push({ label: opts.corridor.short, href: url.corridor(opts.corridor), level: 'Shopping block' });
     if (level === 'shop' && opts.shop) c.push({ label: opts.shop.name, level: 'Shop' });
   }
   // Pages outside the place tree (search, add a shop) and a street-only site start from the starting page.

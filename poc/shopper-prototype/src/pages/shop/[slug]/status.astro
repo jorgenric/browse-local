@@ -19,7 +19,7 @@ const crumbs = [...crumbsFor('shop', { shop }).slice(0, -1), { label: shop.name,
     <p class="eyebrow">For the owner</p>
     <h1>Shop status</h1>
     <p class="lede">Closed for a while, closing for good, or moving? Tell shoppers here. It shows on {shop.name}'s page, its cards and the street view right away, and you can change it back at any time.</p>
-    <p class="muted small">Prototype: anyone can act as the owner, and it's saved in this browser only.</p>
+    <p class="access card" data-access hidden></p>
 
     <section class="current card" data-current></section>
 
@@ -56,11 +56,21 @@ const crumbs = [...crumbsFor('shop', { shop }).slice(0, -1), { label: shop.name,
 <script>
   import { loadOwnerStatus, saveOwnerStatus, statusOf, localToday, type OwnerStatus, type OwnerStatusKind } from '../../../lib/shop-status';
   import { logOwnerStatus } from '../../../lib/admin';
+  import { currentAccount, roleFor, signInUrl } from '../../../lib/session';
 
   const root = document.querySelector<HTMLElement>('[data-status-page]')!;
   const slug = root.dataset.slug!, name = root.dataset.name!;
   const form = root.querySelector<HTMLFormElement>('[data-form]')!;
   const current = root.querySelector<HTMLElement>('[data-current]')!;
+  // Only the shop's owner and editors set its status (simulated sign-in).
+  {
+    const me = currentAccount(), role = roleFor(root.dataset.slug!), access = root.querySelector<HTMLElement>('[data-access]')!;
+    if (!me || !role) {
+      form.hidden = true; current.hidden = true; access.hidden = false;
+      access.innerHTML = !me ? `<strong>Sign in to change this shop's status.</strong> <a href="${signInUrl(location.pathname)}">Sign in with your email</a>; only the owner and editors can.`
+        : `<strong>Only this shop's owner and editors can change its status.</strong> You're signed in as ${me.email.replace(/[<>&"]/g, '')}.`;
+    }
+  }
   const result = root.querySelector<HTMLElement>('[data-result]')!;
   const confirmBox = root.querySelector<HTMLElement>('[data-confirm]')!;
   const esc = (x: string) => x.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
@@ -146,4 +156,5 @@ const crumbs = [...crumbsFor('shop', { shop }).slice(0, -1), { label: shop.name,
   .result:empty { display: none; }
   .result.bad { color: var(--closed); }
   .result.ok { color: var(--open); }
+  .access { padding: .9rem 1.1rem; border-left: 4px solid var(--accent); }
 </style>

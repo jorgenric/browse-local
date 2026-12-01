@@ -14,7 +14,7 @@ const present = [...counts.entries()].sort((a, b) => b[1] - a[1]);
   <span class="label">Filter by category{hint && <span class="hint"> {hint}</span>}</span>
   {present.map(([key, n]) => (
     <button type="button" class="chip" aria-pressed="false" data-chip-toggle={key} style={`--c:${chipColor(key)}`}>
-      {CHIPS[key].label} <span class="n">{n}</span>
+      <span data-cat-label={key}>{CHIPS[key].label}</span> <span class="n">{n}</span>
     </button>
   ))}
   <button type="button" class="chip clear" data-chip-clear hidden>Show everything</button>

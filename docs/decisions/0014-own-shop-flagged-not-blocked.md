@@ -1,6 +1,6 @@
 # 0014: Nothing blocked for who an admin is; only damaging actions flagged; targeted queues
 
-- Status: accepted
+- Status: accepted; the rival check now uses the shop's kind, not its category ([decision 0027](0027-categories-for-browsing.md))
 - Date: 2026-11-28
 - Decided by: Eric
 - Supersedes: the own-shop rule in [decision 0004](0004-administration-defaults.md), as kept by decisions [0007](0007-competitor-heads-up-not-block.md) and [0011](0011-home-areas-and-countered-actions.md); narrows 0007's competitor heads-up to drastic actions and drops 0011's home-area flag

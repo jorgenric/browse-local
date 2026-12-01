@@ -145,7 +145,8 @@ export interface ScreenedShop {
 }
 const NOT_FIT = [
   [/\b(salon|barber|nails?|spa|tattoo|massage|cleaners|laundr|tailor(ing)? services|auto repair|car wash)\b/i, 'Looks like a service'],
-  [/\b(restaurant(?! (equipment|supply|supplies))|cafe|café|coffee house|bar|pub|taproom|brewpub|pizzeria|diner|food truck)\b/i, 'Looks like a restaurant, café or bar'],
+  // Letter boundaries rather than \b, which doesn't count accented letters: "café" never matched.
+  [/(?<!\p{L})(restaurant(?! (equipment|supply|supplies))|cafe|café|coffee house|bar|pub|taproom|brewpub|pizzeria|diner|food truck)(?!\p{L})/iu, 'Looks like a restaurant, café or bar'],
   [/\b(cabinets?|cabinetmakers?|cabinetry|countertops?|granite|remodel(ing|ers?)?|hvac|flooring install|blinds? install)\b/i, 'Looks like project work (decision 0016)'],
   [/\b(tobacco|smoke shop|vape|cannabis|dispensary|marijuana|liquor store)\b/i, 'Tobacco, vape, liquor or cannabis'],
 ] as const;
@@ -164,7 +165,13 @@ export function parseSeed(text: string): { file?: SeedFile; errors: string[] } {
   return errors.length ? { errors } : { file: data as SeedFile, errors };
 }
 
-export function screenShops(file: SeedFile, knownHoods: string[], existing: { name: string; address: string | null }[]): ScreenedShop[] {
+// Addresses compared in one spelling: "3811 North Mississippi Avenue" and "3811 N Mississippi Ave" match.
+const ADDR_WORDS: Record<string, string> = { north: 'n', south: 's', east: 'e', west: 'w', northeast: 'ne', northwest: 'nw', southeast: 'se', southwest: 'sw', avenue: 'ave', street: 'st', boulevard: 'blvd', road: 'rd', drive: 'dr', place: 'pl', court: 'ct', lane: 'ln', highway: 'hwy', parkway: 'pkwy' };
+export const normAddress = (a: string) => a.toLowerCase().replace(/[.,#]/g, ' ').split(/\s+/).filter(Boolean).map((w) => ADDR_WORDS[w] ?? w).join(' ');
+// A shop's own site, compared by host without "www.": two entries with the same site are the same shop.
+const siteKey = (u?: string | null) => { try { return u ? new URL(u).hostname.replace(/^www\./, '') : ''; } catch { return ''; } };
+
+export function screenShops(file: SeedFile, knownHoods: string[], existing: { name: string; address: string | null; website?: string | null }[]): ScreenedShop[] {
   const norm = (n: string) => n.toLowerCase().replace(/&/g, 'and').replace(/\b(llc|inc|co|the|company)\b/g, '').replace(/[^a-z0-9]/g, '');
   const hoods = new Set([...knownHoods, ...file.neighborhoods.map((n) => n.name)].map((n) => n.toLowerCase()));
   const seen = new Set<string>();
@@ -182,7 +189,8 @@ export function screenShops(file: SeedFile, knownHoods: string[], existing: { na
     const text = `${shop?.name ?? ''} ${shop?.kind ?? ''}`;
     for (const [re, why] of NOT_FIT) if (re.test(text)) { issues.push(why); if (status === 'ready') status = 'not-fit'; }
     const key = norm(shop?.name ?? '');
-    const dupe = existing.find((e) => (key && norm(e.name) === key) || (shop?.address && e.address && e.address.toLowerCase() === shop.address.toLowerCase()));
+    const site = siteKey(shop?.website);
+    const dupe = existing.find((e) => (key && norm(e.name) === key) || (shop?.address && e.address && normAddress(e.address) === normAddress(shop.address)) || (site && siteKey(e.website) === site));
     if (dupe) { duplicateOf = dupe.name; issues.push(`Possible duplicate of ${dupe.name}`); if (status === 'ready') status = 'duplicate'; }
     else if (key && seen.has(key)) { issues.push('Listed twice in the import'); if (status === 'ready') status = 'duplicate'; }
     seen.add(key);

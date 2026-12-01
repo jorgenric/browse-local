@@ -2,7 +2,7 @@
 // including their categories and accessibility details.
 import { publishedSlugs, loadDraft, parseMoreItems } from './builder-store';
 import { CHIPS } from './chips';
-import { CHIP_OSM, type IndexEntry } from './search';
+import { osmForChip, exampleWords, type IndexEntry } from './search';
 
 export function mergeOwnerDrafts(index: IndexEntry[]) {
   const list = (s: string) => s.split(/[,;\n]/).map((x) => x.trim()).filter(Boolean);
@@ -13,9 +13,12 @@ export function mergeOwnerDrafts(index: IndexEntry[]) {
     e.shelf = d.shelf.flatMap((i) => [i.title, i.caption]).filter(Boolean);
     e.more = parseMoreItems(d.moreItems ?? '').items;
     if (d.chips.length) {
-      e.chipLabel = d.chips.map((c) => CHIPS[c as keyof typeof CHIPS]?.label ?? c).join(' ');
+      e.chipLabel = d.chips.map((c) => CHIPS[c]?.label ?? c).join(' ');
       e.chip = d.chips[0];
-      e.extraOsm = d.chips.map((c) => CHIP_OSM[c]).filter(Boolean);
+      // Every category the owner picked counts: its kind (or its base category's) and its examples (decision 0027).
+      e.extraOsm = d.chips.map((c) => osmForChip(c, CHIPS[c]?.base)).filter((x): x is string => !!x);
+      e.chipBases = d.chips.map((c) => CHIPS[c]?.base ?? c);
+      e.catWords = d.chips.flatMap((c) => exampleWords(CHIPS[c]?.carries));
     }
     const a = d.a11y;
     if (a?.entranceSteps === '0' || a?.altEntrance) e.hints = [...e.hints, 'step-free entrance', 'wheelchair accessible', 'no steps'];

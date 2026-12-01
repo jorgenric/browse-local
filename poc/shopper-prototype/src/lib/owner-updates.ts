@@ -1,5 +1,5 @@
 // Owner updates: short notes owners post from Owner tools ("New cotton saris are in"). Shown on the shop
-// page and, for 30 days, in Highlights' "Fresh from owners." Prototype: saved in this browser
+// page, and recent ones count toward Featured places (decision 0028). Prototype: saved in this browser
 // (ww:updates:<slug>); admins can hide one from the queue (ids in ww:admin hiddenUpdates).
 export const UPDATE_TAGS = ['', 'Just in', 'Back in stock', 'Event', 'Seasonal', 'Hours'] as const;
 export const FRESH_DAYS = 30;

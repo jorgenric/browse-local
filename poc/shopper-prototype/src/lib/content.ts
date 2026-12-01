@@ -1,11 +1,11 @@
-// Admin-edited content that can't be generated from shop data (featured streets first; collections,
+// Admin-edited content that can't be generated from shop data (shopping blocks first; collections,
 // shop fixes and intro text follow). Prototype: stored in this browser's localStorage, and every edit is
 // written to the admin log by the admin page.
 //
 // Two kinds of change:
 // - Text (names, blurbs, districts) and removals apply right away on shopper pages in this browser:
 //   pages mark editable text with data-c="<key>" and removable cards with data-c-hide="<key>".
-// - Changes that decide which pages exist or which shops they hold (a featured street's range, a new
+// - Changes that decide which pages exist or which shops they hold (a shopping block's range, a new
 //   street) apply when the site is rebuilt from the exported data file.
 
 export interface StreetDef {
@@ -15,7 +15,7 @@ export interface StreetDef {
   proposedBy?: string;                  // admin id of a steward's proposal
   pending?: Omit<StreetDef, 'pending'>; // a steward's proposed change to a live street, awaiting approval
 }
-// Collections for Highlights. They're chosen in the browser on every visit, so edits apply right away.
+// Collections for the Collections section. They're chosen in the browser on every visit, so edits apply right away.
 export interface CollectionDef {
   slug: string; title: string; note: string; chips: string[];
   scope: string;                        // 'portland' or a neighborhood slug
@@ -32,7 +32,7 @@ export interface SectionNameDef { slug: string; name: string; status?: 'live' | 
 // The community's neighborhood list (decision 0018), as edited on the admin page.
 export interface RegionDef { community?: { name: string; region: string; country: string }; sections: { name: string; official?: string; neighborhoods: (string | { name: string; aliases?: string[] })[] }[] }
 export const exportRegion = (r: RegionDef) => ({ _note: "The community's neighborhoods, grouped into optional sections, maintained by admins on the admin page (Content › Neighborhoods) as a newline-separated list. Boundaries are optional: src/data/neighborhoods.geojson, when a neighborhood's name matches, lets new shops be placed automatically and maps draw (decision 0018). aliases keep shops attached when a neighborhood is renamed.", ...r });
-export interface Content { version: 1; region?: RegionDef; streets?: StreetDef[]; collections?: CollectionDef[]; fixes?: Record<string, ShopFixDef>; intros?: IntroDef[]; sectionNames?: SectionNameDef[] }
+export interface Content { version: 1; region?: RegionDef; streets?: StreetDef[]; hiddenBlocks?: string[]; collections?: CollectionDef[]; fixes?: Record<string, ShopFixDef>; intros?: IntroDef[]; sectionNames?: SectionNameDef[] }
 export const exportIntros = (list: IntroDef[]) => ({ _note: 'Intro text for region pages, written by admins on the admin page\'s Content tab. Keys are hood:<slug> or area:<slug> (sections).', intros: Object.fromEntries(list.filter((x) => (x.status ?? 'live') === 'live' && x.text).map((x) => [x.slug, x.text])) });
 export const exportSectionNames = (list: SectionNameDef[]) => ({ _note: 'Plain names for sections (Portland\'s district coalitions, decision 0009), confirmed or renamed by admins on the admin page\'s Content tab. Keyed by section slug; sections not listed use the default names in src/lib/data.ts.', names: Object.fromEntries(list.filter((x) => (x.status ?? 'live') === 'live').map((x) => [x.slug, x.name])) });
 
@@ -49,7 +49,7 @@ export function liveCollections(built: CollectionDef[]): CollectionDef[] {
 }
 export function exportCollections(list: CollectionDef[]) {
   return {
-    _note: 'Curated collections for the Highlights section, set by admins. scope is "portland" (every region page) or a neighborhood slug (that neighborhood and its section). A collection appears where at least three eligible shops fit its categories.',
+    _note: 'Curated collections for the Collections section, set by admins. scope is "portland" (every region page) or a neighborhood slug (that neighborhood and its section). A collection appears where at least three eligible shops fit its categories.',
     collections: list.filter((x) => (x.status ?? 'live') === 'live').map(({ slug, title, note, chips, scope }) => ({ slug, title, note, chips, scope })),
   };
 }
@@ -66,6 +66,8 @@ export function resetContent() { try { localStorage.removeItem(KEY); } catch {} 
 function overrides(c: Content) {
   const text: Record<string, string> = {};
   const hide = new Set<string>();
+  // Shopping blocks found in the data that an admin hid (decision 0028).
+  for (const slug of c.hiddenBlocks ?? []) hide.add(`street.${slug}`);
   for (const st of c.streets ?? []) {
     if (st.status === 'removed') { hide.add(`street.${st.slug}`); continue; }
     if (st.status === 'proposed') continue;
@@ -82,7 +84,7 @@ function overrides(c: Content) {
 
 export function applyContent(root: ParentNode = document) {
   const c = loadContent();
-  if (!c.streets && !c.intros && !c.sectionNames) return;
+  if (!c.streets && !c.intros && !c.sectionNames && !c.hiddenBlocks) return;
   const { text, hide } = overrides(c);
   root.querySelectorAll<HTMLElement>('[data-c]').forEach((el) => { const v = text[el.dataset.c!]; if (v != null && el.textContent !== v) el.textContent = v; if (el.dataset.c!.startsWith('intro.') && v != null) el.hidden = !v; });
   root.querySelectorAll<HTMLElement>('[data-c-hide]').forEach((el) => (el.hidden = hide.has(el.dataset.cHide!)));
@@ -90,10 +92,11 @@ export function applyContent(root: ParentNode = document) {
 }
 
 // The data file a rebuild reads (src/data/corridors.json), from the live streets.
-export function exportStreets(list: StreetDef[]) {
+export function exportStreets(list: StreetDef[], hidden: string[] = []) {
   return {
-    _note: 'Featured streets: optional, set by admins or owners to highlight a stretch of street. Each is a street and a house-number range, with a name and blurb. Neighborhoods are worked out from the shops on it. Neighborhood street views don\'t depend on this file.',
+    _note: 'Shopping blocks named by admins (decision 0028). Most shopping blocks are found in the shop data; a block here gives one a name and blurb (it replaces any found block it overlaps), or adds one the data misses. hidden lists found blocks (by slug) that admins hid. Each is a street and a house-number range, with a name and blurb. Neighborhoods are worked out from the shops on it. Neighborhood street views don\'t depend on this file.',
     corridors: list.filter((s) => (s.status ?? 'live') === 'live').map(({ slug, street, from, to, name, short, district, blurb }) => ({ slug, street, from, to, name, short, district, blurb })),
+    hidden,
   };
 }
 

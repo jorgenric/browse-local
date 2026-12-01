@@ -7,6 +7,7 @@ export type ClaimIntent = 'new' | 'transfer' | 'dispute';
 
 export interface Claim {
   slug: string; name: string;
+  account?: string;            // the signed-in account making the claim; it becomes the owner
   intent: ClaimIntent;
   method: ClaimMethod;
   to?: string;                 // where the code went: the phone number, or the email address
@@ -20,6 +21,22 @@ export interface Claim {
 }
 
 export const TERMS_VERSION = '1.0';
+// The terms in force (T-23): the latest governance update in the admin state, or the default version.
+export function currentTerms(): { version: string; summary: string; material: boolean; at?: string } {
+  try { const t = JSON.parse(localStorage.getItem('ww:admin') || 'null')?.terms; if (t?.version) return t; } catch {}
+  return { version: TERMS_VERSION, summary: '', material: false };
+}
+// Which version each account agreed to (adding or claiming a shop, or agreeing again after a change).
+const agreed = (): Record<string, string> => { try { return JSON.parse(localStorage.getItem('ww:terms-agreed') || '{}'); } catch { return {}; } };
+export function recordTermsAgreed(email: string, version = currentTerms().version) { const a = agreed(); a[email] = version; try { localStorage.setItem('ww:terms-agreed', JSON.stringify(a)); } catch {} }
+// An owner needs to agree again only after a change that matters; owners who never agreed in this browser are
+// assumed to have agreed to the default version when they claimed.
+export function needsTermsAgreement(email: string | null): boolean {
+  if (!email) return false;
+  const t = currentTerms();
+  if (!t.material) return false;
+  return (agreed()[email] ?? TERMS_VERSION) !== t.version;
+}
 export const MAX_ATTEMPTS = 5;
 export const TRANSFER_DAYS = 14;
 export const METHOD_LABEL: Record<ClaimMethod, string> = {

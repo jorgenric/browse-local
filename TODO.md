@@ -27,11 +27,12 @@ Product and policy questions to settle. Most end in a [decision record](docs/dec
   - the coalitions' current status, since city funding for them has been changing; if they're restructured, keep the boundaries as Browse Local's own
   - whether a sextant filter (NE, SE and so on) is worth building, for neighborhoods like Montavilla that straddle Burnside
 - [ ] **C-18** Decide whether unclaimed pages may fill the wildcard slot during the pilot [P1]. The admin prototype can now set this per region (neighborhood, section or Portland) as a governance change. With [decision 0002](docs/decisions/0002-independence-stub-pages-and-claims.md) applied strictly, region pages with few claimed shops have nearly empty featured slots. The prototype controls let you compare both.
+- [ ] **C-20** Check the independence of chains the imports listed [P1]: Miller Paint (two listings) and Grand Central Bakery (three) appear to have more than five locations, which fails the rule in [decision 0021](docs/decisions/0021-no-regional-ownership-rule.md). Confirm, then mark them not a fit or keep them.
 - [ ] **C-16** Review the default values after three months of pilot data [P1]:
   - the five-location independence limit ([0002](docs/decisions/0002-independence-stub-pages-and-claims.md); the Oregon/SW Washington ownership rule was dropped in [0021](docs/decisions/0021-no-regional-ownership-rule.md))
   - the five-shop region minimum ([0003](docs/decisions/0003-region-defaults.md))
   - the share of admin actions flagged by the same-category heads-up, and whether patterns appear ([0007](docs/decisions/0007-competitor-heads-up-not-block.md))
-  - favorites thresholds and cooldowns ([0005](docs/decisions/0005-featuring-and-freshness-parameters.md))
+  - favorites thresholds and cooldowns ([0005](docs/decisions/0005-featuring-and-freshness-parameters.md)), and featured-place values: ten-block stretches, five shops, the like curve, the quiet pool's quarter and 1 in 10 ([0028](docs/decisions/0028-featured-places-and-likes.md))
   - whether the full admin log should become public
 
 ## Organizational
@@ -75,10 +76,12 @@ Proofs of concept, stack choices and build setup. PoCs go in [poc/](poc/).
 
 **Design and data**
 - [ ] **T-22** Further page customization beyond T-19 (backlog). For example, letting owners override individual theme colors; readability would be the owner's choice, with a contrast warning that never blocks.
-- [ ] **T-23** Terms of use for owners [P1]: a default, updatable terms of use shown to owners when they add or claim a shop, with protections against spam and hate speech. Default text: [terms-of-use.md](docs/policy/terms-of-use.md)
-  - Owners agree to the current version before publishing; each accepted version and date is stored, and material changes need agreeing again at the next sign-in.
-  - Updates go through governance (decision 0011) with a public changelog and 30 days' notice for material changes.
-  - Prototype done: `/terms/` reads the default text, and Add your shop and the claim step require agreeing and record the version. Still to build: updating the terms through governance, and asking owners to agree again after a material change.
+- [ ] **T-25** Real accounts and sign-in, with the production build (T-12) [P1]. The prototype simulates them (`src/lib/session.ts`); the real service needs:
+  - magic-link sign-in by email (Postmark), no passwords: one-time links that expire in 15 minutes, rate limits per address, and sessions kept on the server with secure cookies
+  - a second factor for super admins (an authenticator app), with recovery codes, and sign-out of all devices
+  - account roles from the database: shop ownership from verified claims, editors from invites, admin roles from the roster, so one account can be shopper, owner and admin
+  - account recovery when someone loses their email (handled as a change of hands, per claim-flow.md), and deleting an account
+  - needed before real owners' pages must last or work across devices, which is the start of the pilot
 - [ ] **T-14** Contribute verified corrections from the seed data back to OpenStreetMap: closed or moved shops, mis-tagged shops and missing chain tags [P1]
 
 **Repo and build**
@@ -114,6 +117,14 @@ Proofs of concept, stack choices and build setup. PoCs go in [poc/](poc/).
 
 **Completed**
 
+- [x] Highlights replaced: Collections have their own section (one at a time, random on each visit), and Featured places is a carousel of eight; the wildcard shop and "Fresh from owners" list are gone: [decision 0028](docs/decisions/0028-featured-places-and-likes.md) (2026-11-30)
+- [x] "Featured streets" renamed **shopping blocks**; the admin editor lists every block (found in the shop data or named by an admin), with Name it and Hide (logged, undoable) on found ones, in place of suggested stretches: [decision 0028](docs/decisions/0028-featured-places-and-likes.md) (2026-11-30)
+- [x] Featured places: neighborhoods and streets (streets found in the shop data) picked on every page load, weighted by shop count, new shops, owner updates and likes, with 1 pick in 10 from the quiet pool; "Like this store" counts without confirmation on a capped, diminishing scale; rate limiting waits for the real platform (T-25, T-04): [decision 0028](docs/decisions/0028-featured-places-and-likes.md) (2026-11-30)
+- [x] **T-23** Terms of use for owners: default text at `/terms/`; owners agree when adding or claiming a shop; admins update the terms through governance (a change that matters gives 30 days' notice in Owner tools, then owners agree again in a banner before publishing) (2026-11-29)
+- [x] Prototype gaps closed: hidden photos now show as illustrations everywhere and the owner's photos are replaced by a note; Bolt Fabric merged into Bolt; category names, examples and colors edited by admins show across the site at once; a home-page list of cities for instances with more than one (2026-11-29)
+- [x] Simulated accounts in the prototype: sign-in with an on-screen emailed link, sample accounts, an account menu in the header; claims, added shops, the builder, Owner tools and Shop status belong to the signed-in owner or editors, and admin tools act as the signed-in admin (super admins take a second step). Real accounts are T-25 (2026-11-29)
+- [x] Public Admin activity page (`/activity/`), linked from the footer and homepage: the monthly summary from decision 0004 by month and district, now including emergency and super admin actions, reversals and appeals (2026-11-29)
+- [x] Categories are for browsing, not eligibility, and admins maintain them per instance: stable ids and aliases, renames, additions and splits at once, removal only when no claimed shop uses one, colors may repeat but not side by side; the rival check uses the shop's kind: [decision 0027](docs/decisions/0027-categories-for-browsing.md) (2026-11-29)
 - [x] **T-18** Super admins: declared in the instance settings, second-factor sign-in, any action anywhere with no wait, every action flagged and reversible, appeals to another super admin (none when there's only one): [decision 0026](docs/decisions/0026-super-admins-and-emergency-actions.md) (2026-11-29)
 - [x] **T-21** Emergency actions for moderators, region admins and super admins: hide listing, hide all photos, freeze page; immediate, reversible, flagged, with the owner's counter as an appeal to someone else: [decision 0026](docs/decisions/0026-super-admins-and-emergency-actions.md) (2026-11-29)
 - [x] **T-17** Claim flow in the prototype: claim steps with terms, methods, five tries and "Request another way"; independence check, alternate verification, disputes and revocation in the admin queue; owner-only notices; editors; changes of hands; postcards behind a request on Add your shop: [claim-flow.md](docs/architecture/claim-flow.md#in-the-prototype) (2026-11-29)
@@ -121,7 +132,7 @@ Proofs of concept, stack choices and build setup. PoCs go in [poc/](poc/).
 - [x] **T-20** Dark mode dropped platform-wide for now: the Appearance switch and dark color tokens are gone from the prototype; every palette is light only (2026-11-29)
 - [x] Website audit: of 511 shop websites shown, 32 removed (11 belong to another business or a directory, 4 unconfirmed, 17 dead) and 1 replaced; decisions and reasons in `poc/shopper-prototype/src/data/website-audit.json`. The dead and wrong links are also corrections to send back to OpenStreetMap (T-14) (2026-11-29)
 - [x] Add your shop saves the shop first; it goes public once the owner enters their code on the shop's page. The form explains what happens next and how long each step takes; owners waiting on a person get a "Request review" button (once every 3 days) that flags and moves up their admin queue item, and a reminder bar until the shop is public (2026-11-29)
-- [x] Search by shop name: any search box returns shops whose name includes the search text (ignoring case and punctuation), listed first and marked "Name match", ahead of "likely carries" results (2026-11-29)
+- [x] Search is for discovering shops by what they carry, mostly from what owners list: shop names never count toward a match; only when nothing matches on stock are shops with the word in their name shown, labeled "Name only." No separate name search, since general search engines already find shops by name (2026-11-30; replaces the 2026-11-29 name search)
 - [x] **T-24** Prototype made instance-configurable: `instance.json` settings, `/<city>/...` addresses with redirects from `/or/...`, starting level computed from what's configured, and a scope setting to try one district, neighborhood or street: [decision 0025](docs/decisions/0025-state-instances-and-top-level.md) (2026-11-29)
 - [x] **C-07** One instance per state; communities in a state join it; shoppers start at the broadest level that offers a real choice, and never pick the state: [decision 0025](docs/decisions/0025-state-instances-and-top-level.md) (2026-11-29)
 - [x] **T-13** Claim flow design: verified claims go live, independence confirmed afterward with a hide and owner notice if it can't be, postcards on request: [decision 0024](docs/decisions/0024-claim-flow.md) and [claim-flow.md](docs/architecture/claim-flow.md) (2026-11-28)

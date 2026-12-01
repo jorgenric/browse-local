@@ -23,6 +23,7 @@ export interface AddedShop {
   verification?: { method: string; code: string; attempts: number; sentAt: number; confirmedAt?: number; to?: string }; // to: the email address, for email codes
   fitUnsure?: boolean; // the owner chose "Not sure we fit": after confirming, it waits for an admin
   terms?: string;            // the terms of use version the owner agreed to (T-23)
+  owner?: string;            // the account that added it (owner-added shops)
   reviewRequests?: number[]; // times the owner pressed "Request review" while waiting on a person
 }
 export interface ShopDetails {

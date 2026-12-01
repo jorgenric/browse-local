@@ -73,7 +73,22 @@ export function statusOf(slug: string): StatusInfo | null {
 
 // Small badges on shop cards, street-view storefronts and street-view details; closed shops lose their
 // "open now" badge.
+// Shops whose photos an admin hid (emergency or "Hide all photos"): pictures fall back to illustrations, and the
+// owner's photos on their page are replaced by a note. Read from the admin state in this browser (prototype).
+function photosHidden(): Record<string, true> { try { return JSON.parse(localStorage.getItem('ww:admin') || 'null')?.photosHidden ?? {}; } catch { return {}; } }
+export function applyPhotoHides(root: ParentNode = document) {
+  const off = photosHidden();
+  root.querySelectorAll<HTMLElement>('.visual[data-shop-slug]').forEach((v) => v.classList.toggle('photos-off', !!off[v.dataset.shopSlug!]));
+  root.querySelectorAll<HTMLElement>('[data-owner-page][data-slug]').forEach((p) => {
+    const hide = !!off[p.dataset.slug!];
+    p.querySelectorAll<HTMLImageElement>('.op img:not(.op-logo)').forEach((img) => (img.hidden = hide));
+    let note = p.querySelector<HTMLElement>('.photos-off-note');
+    if (hide && !note) { note = document.createElement('p'); note.className = 'photos-off-note muted small'; note.textContent = 'Photos on this page are hidden by an admin for now.'; p.prepend(note); }
+    if (!hide) note?.remove();
+  });
+}
 export function applyStatusBadges(root: ParentNode = document) {
+  applyPhotoHides(root);
   root.querySelectorAll<HTMLElement>('.shop-card[data-slug], .front[data-slug], [data-detail][data-slug]').forEach((el) => {
     el.querySelector(':scope .status-flag')?.remove();
     const st = statusOf(el.dataset.slug!);

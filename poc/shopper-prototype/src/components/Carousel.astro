@@ -1,15 +1,19 @@
 ---
 // A carousel: a row of slides that scrolls sideways (swipe, scroll, or the arrow buttons; arrow keys when
 // focused). With auto, it advances every few seconds, pausing on hover or focus, with its own pause button,
-// and never for people who prefer reduced motion.
+// and never for people who prefer reduced motion. The section's description goes in the "desc" slot, so the
+// arrow buttons sit beside it on the right and the cards start right under it.
 interface Props { label: string; auto?: boolean; id?: string }
 const { label, auto = false, id } = Astro.props;
 ---
 <section class="carousel" aria-roledescription="carousel" aria-label={label} data-carousel data-auto={auto ? '1' : ''} id={id}>
-  <div class="c-controls">
-    <button type="button" class="c-btn" data-c-prev aria-label={`Previous: ${label}`}>←</button>
-    <button type="button" class="c-btn" data-c-next aria-label={`Next: ${label}`}>→</button>
-    {auto && <button type="button" class="c-btn c-pause" data-c-pause aria-pressed="false">Pause</button>}
+  <div class="c-head">
+    <div class="c-desc"><slot name="desc" /></div>
+    <div class="c-controls">
+      <button type="button" class="c-btn" data-c-prev aria-label={`Previous: ${label}`}>←</button>
+      <button type="button" class="c-btn" data-c-next aria-label={`Next: ${label}`}>→</button>
+      {auto && <button type="button" class="c-btn c-pause" data-c-pause aria-pressed="false">Pause</button>}
+    </div>
   </div>
   <div class="c-track" tabindex="0" data-c-track>
     <slot />
@@ -47,8 +51,12 @@ const { label, auto = false, id } = Astro.props;
 </script>
 
 <style>
-  .carousel { position: relative; margin: 1rem 0 2.2rem; }
-  .c-controls { display: flex; justify-content: flex-end; gap: .4rem; margin-bottom: .5rem; }
+  .carousel { position: relative; margin: .4rem 0 2.2rem; }
+  .c-head { display: flex; align-items: flex-end; justify-content: space-between; gap: .5rem 1.2rem; margin-bottom: .6rem; }
+  .c-desc { flex: 1 1 auto; min-width: 0; }
+  .c-desc > :global(*) { margin-bottom: 0; }
+  .c-desc:empty { display: none; }
+  .c-controls { display: flex; flex: 0 0 auto; gap: .4rem; margin-left: auto; }
   .c-btn { font: inherit; font-weight: 700; min-width: 44px; min-height: 40px; padding: .2rem .7rem; border-radius: 999px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
   .c-btn:hover { border-color: var(--accent); }
   .c-pause { font-size: .85rem; }

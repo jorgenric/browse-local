@@ -1,7 +1,7 @@
 ---
 // "Who Browse Local is for": the kinds of businesses it lists and doesn't (decisions 0001, 0002, 0016).
-// variant "full" (Add your shop), "summary" (homepage) or "brief" (Suggest a shop). The "what fits" list is
-// built from the shop categories, with how many of each are listed now.
+// variant "full" (Add your shop), "summary" (homepage) or "brief" (Suggest a shop). Who fits is the rule, not a
+// list of categories (decision 0027); the categories are shown as examples of what shoppers find, with counts.
 import { shops } from '../lib/data';
 import { CHIPS, chipColor, type ChipKey } from '../lib/chips';
 import { DOESNT_FIT, CASE_BY_CASE } from '../lib/fit';
@@ -23,11 +23,13 @@ const CASE = CASE_BY_CASE;
   <div class="fit-cols">
     <div class="fit-yes">
       <h3>Fits</h3>
+      <p class="fit-rule"><strong>Any independent shop that sells goods people might otherwise buy online.</strong> That's the whole test. Some of what shoppers find here now:</p>
       <ul class="kinds">
         {(variant === 'summary' ? kinds.slice(0, 8) : kinds).map(([k, n]) => (
-          <li style={`--c:${chipColor(k)}`}><strong>{CHIPS[k].label}</strong><span class="muted">: {CHIPS[k].carries} · {n} listed</span></li>
+          <li style={`--c:${chipColor(k)}`}><strong data-cat-label={k}>{CHIPS[k].label}</strong><span class="muted">: <span data-cat-carries={k}>{CHIPS[k].carries}</span> · {n} listed</span></li>
         ))}
       </ul>
+      <p class="muted small fit-more">Not one of these? It still fits if it passes the test: a yarn shop, a lighting store, a map and globe shop. Categories only help shoppers browse, and local admins add new ones as shops need them.</p>
     </div>
     <div class="fit-no">
       <h3>Doesn't fit</h3>
@@ -60,4 +62,6 @@ const CASE = CASE_BY_CASE;
   .fit-no h3 + ul + h3 { margin-top: 1rem; }
   .small { font-size: .9rem; margin: .8rem 0 0; }
   .fit-brief { font-size: .95rem; padding: .6rem .8rem; border-radius: 10px; background: var(--surface-2); }
+  .fit-rule { margin: 0 0 .5rem; }
+  .fit-more { margin: .6rem 0 0; }
 </style>

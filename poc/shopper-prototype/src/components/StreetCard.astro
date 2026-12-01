@@ -11,7 +11,7 @@ const through = [c.hoodSlug, ...c.alsoIn].map((x) => hoodBySlug.get(x)?.name).fi
 <a class="street-card card" href={url.corridor(c)} data-c-hide={`street.${c.slug}`}>
   <div class="mini-street" aria-hidden="true">{c.shops.slice(0, 6).map((s) => <Storefront shop={s} label={false} />)}</div>
   <div class="body">
-    <p class="eyebrow">Featured street<span data-c={`street.${c.slug}.district`}>{c.district ? ` · ${c.district}` : ''}</span></p>
+    <p class="eyebrow">Shopping block<span data-c={`street.${c.slug}.district`}>{c.district ? ` · ${c.district}` : ''}</span></p>
     <h3 data-c={`street.${c.slug}.name`}>{c.name}</h3>
     <p class="muted">{c.shops.length} shops · {through.join(', ')}</p>
     <p class="blurb" data-c={`street.${c.slug}.blurb`}>{c.blurb}</p>

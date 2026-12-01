@@ -9,8 +9,11 @@ import ChipBar from './ChipBar.astro';
 import { ROOT_NAME, areas, hoodBySlug, shows, type Shop } from '../lib/data';
 import { buildIndex } from '../lib/search-index';
 
-interface Props { shops: Shop[]; regionName: string; scope?: string; showHood?: boolean; heading?: string; chips?: boolean }
-const { shops, regionName, scope = '', showHood = false, heading, chips = true } = Astro.props;
+// sortWalk: the street view in the walk slot can be sorted (the city page's every-shop view), so the sort stays.
+interface Props { shops: Shop[]; regionName: string; scope?: string; showHood?: boolean; heading?: string; chips?: boolean; sortWalk?: boolean }
+const { shops, regionName, scope = '', showHood = false, heading, chips = true, sortWalk = false } = Astro.props;
+// A sortable street view starts by street, so its street signs show; a plain list starts A to Z.
+const firstSort = sortWalk ? 'street' : 'name';
 const index = buildIndex(shops);
 const hasWalk = Astro.slots.has('walk');
 const id = `find-${scope || 'all'}`.replace(/[^a-z0-9-]/gi, '-');
@@ -24,8 +27,8 @@ const hoodFilter = shows('neighborhood') && hoodsHere.length > 1;
 <section class="find" id="find" data-find data-everywhere={ROOT_NAME} data-index={JSON.stringify(index)} data-scope={scope} aria-labelledby={`${id}-h`}>
   <h2 id={`${id}-h`}>{heading ?? `Find a shop in ${regionName}`}</h2>
   <form class="find-form" role="search" onsubmit="return false">
-    <label class="sr" for={`${id}-q`}>Search shops in {regionName} by name or what they carry</label>
-    <input id={`${id}-q`} type="search" data-find-q placeholder={`Search ${shops.length} shops by name or a thing: "canning jars," "bike tube"…`} autocomplete="off" enterkeyhint="search" />
+    <label class="sr" for={`${id}-q`}>Search what shops in {regionName} carry</label>
+    <input id={`${id}-q`} type="search" data-find-q placeholder={`Search what ${shops.length} shops carry: "canning jars," "bike tube"…`} autocomplete="off" enterkeyhint="search" />
   </form>
   {(districtFilter || hoodFilter) && (
     <div class="find-where" role="group" aria-label="Where">
@@ -34,22 +37,23 @@ const hoodFilter = shows('neighborhood') && hoodsHere.length > 1;
     </div>
   )}
   {chips && <ChipBar shops={shops} />}
+  {/* Sort sits under the category filter; on the city page it orders the every-shop street view. */}
+  <div class="find-sort" hidden={hasWalk && !sortWalk} data-sort-walk={sortWalk ? '1' : undefined} role="radiogroup" aria-labelledby={`${id}-sort-l`}>
+    <span class="sort-label" id={`${id}-sort-l`}>Sort by</span>
+    {[['name', 'A to Z'], ['street', 'By street'], ['updated', 'Recently updated']].map(([v, l], i) => (
+      <button type="button" class="sort-pill" role="radio" aria-checked={v === firstSort ? 'true' : 'false'} tabindex={v === firstSort ? 0 : -1} data-sort={v}>{l}</button>
+    ))}
+    {/* The pills drive this hidden select, which holds the current sort for the script below. */}
+    <select data-find-sort hidden aria-hidden="true" tabindex="-1">
+      <option value="name" selected={firstSort === 'name'}>A to Z</option>
+      <option value="street" selected={firstSort === 'street'}>By street</option>
+      <option value="updated">Recently updated</option>
+    </select>
+  </div>
   <p class="find-summary muted" data-find-summary aria-live="polite"></p>
   {hasWalk && <div class="find-walk"><slot name="walk" /></div>}
   {/* With a street view, the street picker replaces the shop list. The list stays in the page, hidden,
       as the source for featured-slot cards and the filter counts. */}
-  <div class="find-sort" hidden={hasWalk} role="radiogroup" aria-labelledby={`${id}-sort-l`}>
-    <span class="sort-label" id={`${id}-sort-l`}>Sort by</span>
-    {[['name', 'A to Z'], ['street', 'By street'], ['updated', 'Recently updated']].map(([v, l], i) => (
-      <button type="button" class="sort-pill" role="radio" aria-checked={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1} data-sort={v}>{l}</button>
-    ))}
-    {/* The pills drive this hidden select, which holds the current sort for the script below. */}
-    <select data-find-sort hidden aria-hidden="true" tabindex="-1">
-      <option value="name">A to Z</option>
-      <option value="street">By street</option>
-      <option value="updated">Recently updated</option>
-    </select>
-  </div>
   <div data-filterable hidden={hasWalk}>
     <div class="grid" data-find-grid>
       {shops.map((s) => <ShopCard shop={s} showHood={showHood} />)}
@@ -169,10 +173,10 @@ const hoodFilter = shows('neighborhood') && hoodsHere.length > 1;
           why.innerHTML = whyHtml(hit.r, esc);
           d.firstElementChild!.append(why);
         }
-        const named = results.filter((r) => r.nameMatch).length, carry = results.length - named;
-        summary.textContent = results.length
-          ? [named && `${named} ${named === 1 ? 'shop' : 'shops'} with "${q}" in the name`, carry && `${carry} ${named ? 'more' : carry === 1 ? 'shop' : 'shops'} likely ${carry === 1 ? 'carries' : 'carry'} "${q}". Call to check before you go`].filter(Boolean).join('; ') + '.'
-          : '';
+        const nameOnly = results.length > 0 && results.every((r) => r.nameOnly);
+        summary.textContent = !results.length ? ''
+          : nameOnly ? `No shop here lists "${q}". ${results.length} ${results.length === 1 ? 'has' : 'have'} the word in the name, which may not mean they carry it.`
+          : `${results.length} ${results.length === 1 ? 'shop' : 'shops'} likely ${results.length === 1 ? 'carries' : 'carry'} "${q}". Call to check before you go.`;
         empty.hidden = results.length > 0;
         empty.innerHTML = `No shop here mentions "${esc(q)}" yet. Try a broader word, or <a href="/search/?q=${encodeURIComponent(q)}">search all of ${esc(root.dataset.everywhere ?? '')}</a>.`;
       }
@@ -193,7 +197,11 @@ const hoodFilter = shows('neighborhood') && hoodsHere.length > 1;
       });
     });
     syncPills();
-    sortSel.addEventListener('change', () => { try { localStorage.setItem('ww:sort', sortSel.value); } catch {} syncPills(); resort(); run(); });
+    // With a sortable street view, the sort reorders its storefronts too.
+    const walkEl = root.dataset.sortWalk === '1' || root.querySelector('[data-sort-walk]') ? root.querySelector<HTMLElement>('[data-walk]') : null;
+    const sortWalkNow = () => walkEl?.dispatchEvent(new CustomEvent('ww:sort', { detail: sortSel.value }));
+    sortSel.addEventListener('change', () => { try { localStorage.setItem('ww:sort', sortSel.value); } catch {} syncPills(); resort(); run(); sortWalkNow(); });
+    if (walkEl) requestAnimationFrame(() => requestAnimationFrame(sortWalkNow)); // the remembered sort, once the street view is ready
     // Search results keep their relevance order; the sort applies when there's no search.
     if (sortSel.value !== 'name') run();
     let t: number | undefined;
@@ -219,8 +227,7 @@ const hoodFilter = shows('neighborhood') && hoodsHere.length > 1;
   .find-sort[hidden] { display: none; }
   .find-where { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin: .2rem 0 .6rem; }
   .find-where label { display: grid; gap: .2rem; font-size: .82rem; font-weight: 600; color: var(--ink-2); }
-  /* Our own arrow, inset from the rounded edge (the browser's sits against it). */
-  .find-where select { min-height: 42px; padding: .35rem .85rem; border-radius: 999px; border: 1.5px solid var(--line); background-color: var(--surface); color: var(--ink); font: inherit; font-size: .95rem; max-width: 100%; appearance: none; -webkit-appearance: none; padding-right: 2.4rem; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23777' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 1rem center; background-size: 12px 8px; }
+  .find-where select { min-height: 42px; padding: .35rem .85rem; border-radius: 999px; border: 1.5px solid var(--line); background-color: var(--surface); color: var(--ink); font: inherit; font-size: .95rem; max-width: 100%; }
   .find-walk { margin-top: 1rem; }
   .sort-label { font-family: var(--serif); font-weight: 700; font-size: 1rem; margin-right: .2rem; }
   .sort-pill { font: inherit; font-size: .9rem; font-weight: 600; min-height: 40px; padding: .3rem 1rem; border-radius: 999px; border: 1.5px solid var(--accent); background: var(--surface); color: var(--ink); cursor: pointer; }

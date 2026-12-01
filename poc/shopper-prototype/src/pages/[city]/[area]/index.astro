@@ -5,8 +5,9 @@
 import Base from '../../../layouts/Base.astro';
 import HoodCard from '../../../components/HoodCard.astro';
 import StreetCard from '../../../components/StreetCard.astro';
+import FeaturedPlaces from '../../../components/FeaturedPlaces.astro';
 import JustAdded from '../../../components/JustAdded.astro';
-import Slots from '../../../components/Slots.astro';
+import Collections from '../../../components/Collections.astro';
 import MiniMap from '../../../components/MiniMap.astro';
 import Storefront from '../../../components/Storefront.astro';
 import FindShops from '../../../components/FindShops.astro';
@@ -24,27 +25,33 @@ const claimed = area.shops.filter((s) => s.claimed).length;
 ---
 <Base title={area.name} crumbs={crumbsFor('area', { area })} description={`Independent shops in ${area.name}, ${CITY.name}.`}>
   <div class="intro">
-    <p class="eyebrow">District · {CITY.name}</p>
-    <h1 data-c={`section.${area.slug}.name`}>{area.name}</h1>
-    <p class="lede">
-      {area.shops.length} independent shops in {area.hoods.length} neighborhoods{withPages.length > 0 && <>, most in {withPages.slice(0, 2).map((h) => h.name).join(' and ')}</>}.
-      {claimed > 0 ? ` ${claimed} ${claimed === 1 ? 'owner has' : 'owners have'} built a page so far.` : ' No owners have claimed their pages yet.'}
-    </p>
-    {PARTIAL_SECTIONS[area.slug] && <p class="muted small partial-note">{PARTIAL_SECTIONS[area.slug]}</p>}
-    <p class="intro-copy" data-c={`intro.area.${area.slug}`} hidden={!area.intro}>{area.intro}</p>
-    <nav class="btn-row" aria-label="On this page">
-      <a class="btn" href="#highlights">Highlights</a>
-      <a class="btn btn-primary" href="#browse">Browse {area.name}</a>
-      <a class="btn" href="#hoods">Neighborhoods</a>
-      {area.corridors.length > 0 && <a class="btn" href="#streets">Featured streets</a>}
-      <a class="btn" href="#map">Map</a>
-      <a class="btn" href="#follow">Follow</a>
-    </nav>
+    <div>
+      <p class="eyebrow">District · {CITY.name}</p>
+      <h1 data-c={`section.${area.slug}.name`}>{area.name}</h1>
+      <p class="lede">
+        {area.shops.length} independent shops in {area.hoods.length} neighborhoods{withPages.length > 0 && <>, most in {withPages.slice(0, 2).map((h) => h.name).join(' and ')}</>}.
+        {claimed > 0 ? ` ${claimed} ${claimed === 1 ? 'owner has' : 'owners have'} built a page so far.` : ' No owners have claimed their pages yet.'}
+      </p>
+      {PARTIAL_SECTIONS[area.slug] && <p class="muted small partial-note">{PARTIAL_SECTIONS[area.slug]}</p>}
+      <nav class="btn-row" aria-label="On this page">
+        <a class="btn btn-primary" href="#browse">Browse {area.name}</a>
+        <a class="btn" href="#collections">Collections</a>
+        <a class="btn" href="#featured">Featured</a>
+        {area.corridors.length > 0 && <a class="btn" href="#streets">Shopping blocks</a>}
+        <a class="btn" href="#hoods">Neighborhoods</a>
+        <a class="btn" href="#follow">Follow</a>
+      </nav>
+    </div>
+    <div class="intro-map" id="map">
+      <MiniMap frame={area.hoods} shops={area.shops} corridors={area.corridors} label={`Map of ${area.name}'s neighborhoods and shops`} frameLabel={`${area.name}'s neighborhoods`} />
+      {area.official && <p class="muted small">{area.name} follows {CITY.name}'s {area.official} district coalition, which groups these neighborhoods.</p>}
+    </div>
   </div>
 
-  <Slots shops={area.shops} regionName={area.name} scopeHoods={area.hoods.map((h) => h.slug)} regionKeys={[area.slug, 'portland']} />
-
   <JustAdded hoods={area.hoods.map((h) => h.slug)} regionName={area.name} />
+
+  {/* The admins' intro (Content › Intro text) sits right above the shops. */}
+  <p class="intro-copy region-intro" data-c={`intro.area.${area.slug}`} hidden={!area.intro}>{area.intro}</p>
 
   <FindShops shops={area.shops} regionName={area.name} scope={`a:${area.slug}`} showHood>
     <div slot="walk">
@@ -54,29 +61,24 @@ const claimed = area.shops.filter((s) => s.claimed).length;
     </div>
   </FindShops>
 
+  <Collections shops={area.shops} regionName={area.name} scopeHoods={area.hoods.map((h) => h.slug)} regionKeys={[area.slug, 'portland']} />
+
+  {/* Featured places in this district (decision 0028), picked on every visit. */}
+  <FeaturedPlaces heading={`Featured in ${area.name}`} area={area.slug} />
+
+  {area.corridors.length > 0 && (
+    <section class="blocks card" id="streets">
+      <h2>Shopping blocks in {area.name} <span class="count muted">{area.corridors.length}</span></h2>
+      <p class="muted small">Stretches of street with shops close together. Each has its own page, and some run on into other neighborhoods.</p>
+      <ul>{area.corridors.map((c) => <li data-c-hide={`street.${c.slug}`}><a href={url.corridor(c)} data-c={`street.${c.slug}.name`}>{c.name}</a> <span class="muted small">· {c.shops.length} shops</span></li>)}</ul>
+    </section>
+  )}
+
   <section id="hoods">
     <h2>Neighborhoods in {area.name}</h2>
     <div class="dest">
       {area.hoods.filter((h) => h.shops.length).map((h) => <HoodCard hood={h} />)}
     </div>
-  </section>
-
-  {area.corridors.length > 0 && (
-    <section id="streets">
-      <h2>Featured streets in {area.name}</h2>
-      <div class="dest">
-        {area.corridors.map((c) => <StreetCard corridor={c} />)}
-      </div>
-    </section>
-  )}
-
-  <section id="map">
-    <h2>{area.name} Map</h2>
-    <p class="muted small">The official boundaries of {area.name}'s neighborhoods, with each shop as a dot. Neighborhoods with their own pages are links.</p>
-    <div class="where-map">
-      <MiniMap frame={area.hoods} shops={area.shops} corridors={area.corridors} label={`Map of ${area.name}'s neighborhoods and shops`} />
-    </div>
-    {area.official && <p class="muted small">{area.name} follows {CITY.name}'s {area.official} district coalition, which groups these neighborhoods.</p>}
   </section>
 
   <section class="follow card" id="follow">
@@ -103,10 +105,18 @@ const claimed = area.shops.filter((s) => s.claimed).length;
   .dest-card h3 { margin: 0; }
   .dest-card p { margin: 0; }
   .blurb { font-size: .9rem; margin-top: .35rem !important; }
-  .where-map { max-width: 520px; }
   .follow { padding: 1.2rem; margin-top: 2.5rem; }
   .follow h2 { margin-top: 0; }
   .follow-form { display: flex; flex-wrap: wrap; gap: .5rem; }
   .follow-form input { flex: 1 1 14rem; min-height: 44px; padding: .5rem .8rem; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .region-intro { margin: 1.6rem 0 0; font-size: 1.05rem; line-height: 1.55; max-width: 70ch; }
+  .intro { display: grid; gap: 1.5rem; align-items: center; grid-template-columns: 1fr; }
+  @media (min-width: 820px) { .intro { grid-template-columns: 1fr 1fr; } }
+  .intro-map p { margin: .4rem 0 0; }
+  .blocks { padding: 1.1rem 1.2rem; margin: 2rem 0; }
+  .blocks h2 { margin: 0 0 .2rem; }
+  .blocks .count { font-size: .9rem; font-weight: 600; }
+  .blocks ul { columns: 18rem auto; column-gap: 2rem; padding-left: 1.1rem; margin: .7rem 0 0; }
+  .blocks li { break-inside: avoid; margin-bottom: .25rem; }
 </style>

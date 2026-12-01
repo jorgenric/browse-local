@@ -13,7 +13,7 @@ const district = hoodBySlug.get(shop.hoodSlug)?.areaSlug ?? ''; // for the distr
   <div class="body">
     <h3>{shop.name}</h3>
     <p class="meta">
-      <span class="chip-dot" style={`--c:${chipColor(shop.chip)}`}></span>{chip.label}
+      <span class="chip-dot" style={`--c:${chipColor(shop.chip)}`}></span><span data-cat-label={shop.chip}>{chip.label}</span>
       {showHood && <span class="muted"> · {shop.neighborhood}</span>}
     </p>
     {shortAddress(shop) && <p class="addr muted">{shortAddress(shop)}</p>}

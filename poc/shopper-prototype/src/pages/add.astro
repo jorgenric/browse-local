@@ -22,13 +22,22 @@ const chipOpts = Object.entries(CHIPS).map(([k, c]) => ({ key: k, label: c.label
 
     <FitGuide variant="full" />
 
+    <p class="signin-gate card" data-signin-gate hidden>To add a shop, first <a data-signin-link href="/signin/">sign in with your email</a>. No password: we send a link. The shop is tied to your account, so you can come back to it from any page.</p>
+    <p class="signed-as muted small" data-signed-as hidden></p>
     <form class="card add-form" data-form>
+      <fieldset class="fit"><legend>Does it fit? <a class="fit-link" href="#who-its-for">See who Browse Local is for</a></legend>
+        <label><input type="checkbox" name="fit-indep" required> <span>We're independent: not a chain or franchise, independently owned, with five or fewer locations</span></label>
+        <label><input type="radio" name="fit" value="yes" checked> <span>We sell things people might otherwise order online, and we're not a service, restaurant, or remodeling or installation business. <span class="muted">Your page goes up as soon as you've confirmed it's yours.</span></span></label>
+        <label><input type="radio" name="fit" value="unsure"> <span>Not sure we fit. <span class="muted">A local admin checks first, usually within a few days, and lets you know.</span></span></label>
+        <label class="note-label"><span>Anything an admin should know? <span class="muted">(optional)</span></span><textarea name="note" rows="2" maxlength="300" placeholder="e.g. We're mainly a repair shop, but half the store is parts and accessories for sale."></textarea></label>
+      </fieldset>
+
       <label>Shop name<span class="hint">The name on your sign, or the one customers know you by</span><input name="name" maxlength="80" required autocomplete="organization" placeholder="e.g. Rose City Yarn"></label>
 
       <fieldset class="presence"><legend>How do people buy from you?</legend>
-        <label><input type="radio" name="presence" value="storefront" checked> A storefront with regular hours</label>
-        <label><input type="radio" name="presence" value="market"> A stall at a market</label>
-        <label><input type="radio" name="presence" value="studio"> A studio or home, by appointment <span class="muted">(your address is never shown)</span></label>
+        <label><input type="radio" name="presence" value="storefront" checked> <span>A storefront with regular hours</span></label>
+        <label><input type="radio" name="presence" value="market"> <span>A stall at a market</span></label>
+        <label><input type="radio" name="presence" value="studio"> <span>A studio or home, by appointment <span class="muted">(your address is never shown)</span></span></label>
       </fieldset>
 
       <div class="row2" data-for="storefront"><label>Number<input name="number" type="number" min="1" placeholder="e.g. 7920"></label><label>Street<input name="street" maxlength="60" placeholder="e.g. Southeast Stark Street"></label></div>
@@ -38,7 +47,7 @@ const chipOpts = Object.entries(CHIPS).map(([k, c]) => ({ key: k, label: c.label
       <div class="row2"><label>Closest category<select name="chip">{chipOpts.map((c) => <option value={c.key}>{c.label}</option>)}</select></label><label>Phone <span class="muted">(optional)</span><span class="hint">Your shop's public number, the one on your sign or website</span><input name="phone" type="tel" maxlength="20" placeholder="e.g. 503-555-0142"></label></div>
       <label>Website or online store <span class="muted">(optional)</span><span class="hint">Your own site lets you confirm by email at its domain</span><input name="website" type="url" maxlength="120" placeholder="e.g. https://rosecityyarn.com"></label>
 
-      <p class="muted small cat-note">Pick the one that fits best. You can say exactly what you sell below, or on your page later.</p>
+      <p class="muted small cat-note">Pick the one that fits best; categories only help shoppers browse, and any shop that passes the test fits. You can say exactly what you sell below, or on your page later. If none is close, mention it in the note for admins: they can add a category.</p>
       <div class="dups" data-dups hidden></div>
 
       <section class="extended" aria-labelledby="ext-h">
@@ -61,14 +70,6 @@ const chipOpts = Object.entries(CHIPS).map(([k, c]) => ({ key: k, label: c.label
         </div>
       </section>
 
-      <fieldset class="fit"><legend>Does it fit? <a class="fit-link" href="#who-its-for">See who Browse Local is for</a></legend>
-        <label><input type="checkbox" name="fit-indep" required> We're independent: not a chain or franchise, independently owned, with five or fewer locations</label>
-        <label><input type="radio" name="fit" value="yes" checked> We sell things people might otherwise order online, and we're not a service, restaurant, or remodeling or installation business. <span class="muted">Your page goes up as soon as you've confirmed it's yours.</span></label>
-        <label><input type="radio" name="fit" value="unsure"> Not sure we fit. <span class="muted">A local admin checks first, usually within a few days, and lets you know.</span></label>
-        <label><input type="checkbox" name="terms-ok" required> I agree to the <a href="/terms/" target="_blank" rel="noopener">terms of use</a> (version {TERMS_VERSION}): tell the truth about the shop, post only what I have the right to post, and no spam, hate or scams.</label>
-        <label class="note-label">Anything an admin should know? <span class="muted">(optional)</span><textarea name="note" rows="2" maxlength="300" placeholder="e.g. We're mainly a repair shop, but half the store is parts and accessories for sale."></textarea></label>
-      </fieldset>
-
       <fieldset class="verify"><legend>How you'll confirm it's yours</legend>
         <label>Send my code by<span class="hint">Pick whichever is easiest. After you add your shop, we send a code this way; enter it on your shop's page to make it public. Your shop is saved in the meantime, and nobody else sees it.</span>
         <select name="method" data-method>
@@ -90,6 +91,7 @@ const chipOpts = Object.entries(CHIPS).map(([k, c]) => ({ key: k, label: c.label
         </div>
       </fieldset>
 
+      <label class="terms-ok"><input type="checkbox" name="terms-ok" required> <span>I agree to the <a href="/terms/" target="_blank" rel="noopener">terms of use</a> (version {TERMS_VERSION}): tell the truth about the shop, post only what I have the right to post, and no spam, hate or scams.</span></label>
       <p class="result" data-result aria-live="polite"></p>
       <div class="btn-row"><button class="btn btn-primary">Add my shop and send my code</button></div>
     </form>
@@ -97,11 +99,20 @@ const chipOpts = Object.entries(CHIPS).map(([k, c]) => ({ key: k, label: c.label
 </Base>
 
 <script>
+  import { currentAccount, signInUrl } from '../lib/session';
+  import { recordTermsAgreed } from '../lib/claims';
   import { upsertAdded, possibleDuplicates, newShopUrl, hasDetails, newCode, METHOD_TIMING, type AddedShop } from '../lib/added-shops';
   import { logAddition } from '../lib/admin';
   import { attachHoodSuggest } from '../lib/geocode';
 
   const root = document.querySelector<HTMLElement>('[data-add]')!;
+  // Adding a shop needs an account (simulated sign-in): the form stays visible to read, but submitting asks you to sign in.
+  {
+    const me = currentAccount();
+    const gate = root.querySelector<HTMLElement>('[data-signin-gate]')!, as = root.querySelector<HTMLElement>('[data-signed-as]')!;
+    gate.hidden = !!me; root.querySelector<HTMLAnchorElement>('[data-signin-link]')!.href = signInUrl('/add/');
+    if (me) { as.hidden = false; as.textContent = `Adding as ${me.name} (${me.email}). The shop will be tied to this account.`; }
+  }
   const hoods: { slug: string; name: string; c: [number, number] }[] = JSON.parse(root.dataset.hoods!);
   const existing = JSON.parse(root.dataset.existing!);
   const form = root.querySelector<HTMLFormElement>('[data-form]')!;
@@ -174,7 +185,10 @@ const chipOpts = Object.entries(CHIPS).map(([k, c]) => ({ key: k, label: c.label
       if (!/^[a-z0-9._%+-]+$/i.test(v('email-local'))) return fail('Say which address at your website should get the code: the part before the @, such as hello.');
       to = `${v('email-local')}@${host}`;
     }
-    const shop: AddedShop = { ...d, id: `${d.slug}-${Date.now()}`, at: Date.now(), verification: { method: v('method'), code: newCode(), attempts: 0, sentAt: Date.now(), to } };
+    const me = currentAccount();
+    if (!me) return fail('Sign in first, so the shop is tied to your account.');
+    recordTermsAgreed(me.email, root.dataset.terms);
+    const shop: AddedShop = { ...d, owner: me.email, id: `${d.slug}-${Date.now()}`, at: Date.now(), verification: { method: v('method'), code: newCode(), attempts: 0, sentAt: Date.now(), to } };
     upsertAdded(shop);
     await logAddition(shop.slug, shop.name, 'owner', `Saved, not public until confirmed (${shop.presence}, ${shop.hood})`, `Code sent by ${v('method')}; ${shop.fitUnsure ? 'owner unsure it fits' : 'independence and fit attested'}${shop.details ? '; full page details included' : ''}${shop.note ? `; note: "${shop.note}"` : ''}`);
     location.href = `${newShopUrl(shop)}&added=1`;
@@ -211,6 +225,9 @@ const chipOpts = Object.entries(CHIPS).map(([k, c]) => ({ key: k, label: c.label
   .next h3 { margin: 0; font-size: 1rem; }
   .steps { margin: 0; padding-left: 1.3rem; display: grid; gap: .35rem; font-size: .92rem; }
   .next p { margin: 0; }
+  .add-form .terms-ok { display: flex; gap: .5rem; align-items: flex-start; font-weight: 400; }
+  .signin-gate { padding: .8rem 1rem; border-left: 4px solid var(--accent); margin: 1rem 0 0; }
+  .signed-as { margin: .8rem 0 0; }
   .result { margin: 0; font-weight: 600; }
   .result:empty { display: none; }
   .result.bad { color: var(--closed); }

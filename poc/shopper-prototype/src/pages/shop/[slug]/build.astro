@@ -61,12 +61,12 @@ const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Satu
     <a class="back-link" href={url.shop(shop)}>← Back to {shop.name}</a>
     <p class="eyebrow">Storefront builder · prototype</p>
     <h1>{shop.claimed ? 'Edit your storefront' : 'Build your storefront'}</h1>
-    {shop.claimed && <p class="signed-in">You're editing as the verified owner of {shop.name}. <span class="muted">In the real service you'd sign in with an emailed link; the prototype skips that.</span></p>}
+    <p class="signed-in" data-signed-in hidden></p>
     <p class="lede">Answer a few short questions, mostly from your phone. Your page looks good even half-finished, and you can come back anytime. <span class="muted">In this prototype, everything stays in this browser.</span></p>
     <p class="status-note">Post an update or check notices in <a href={`${url.shop(shop)}owner/`}>Owner tools</a> · Closed for a while, closing or moving? <a href={`${url.shop(shop)}status/`}>Update your shop status</a></p>
 
     {/* Claim (decision 0024, docs/architecture/claim-flow.md) */}
-    <section class="claim card" data-claim data-shop-name={shop.name} data-host={host ?? ''} data-phone={shop.phone ?? ''} data-terms={TERMS_VERSION}>
+    <section class="claim card" data-claim data-claimed={shop.claimed ? '1' : '0'} data-shop-name={shop.name} data-host={host ?? ''} data-phone={shop.phone ?? ''} data-terms={TERMS_VERSION}>
       <div class="claim-shop">
         <div class="mini"><ShopVisual shop={shop} /></div>
         <div>
@@ -75,6 +75,8 @@ const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Satu
         </div>
       </div>
 
+      <div class="claim-note" data-signin-needed hidden><strong>Sign in to claim or edit this page.</strong> No password: <a href="/signin/">we email you a link</a>. Your claim, and your page, are tied to your account.</div>
+      <div class="claim-note" data-owned-elsewhere hidden><strong>This page is run by its owner.</strong> Only they and their editors can edit it. Bought this shop, help run it, or think the wrong person has it? <a href="?claim=other">Tell us what's going on</a>.</div>
       {/* Someone arriving at a claimed page: what's going on? */}
       <div class="claim-step" data-claim-step="intent" hidden>
         <fieldset>
@@ -482,8 +484,9 @@ const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Satu
   import { logOwnerCategoryChange } from '../../../lib/admin';
   import { PLATFORMS, PLATFORM_GROUPS, MAX_LINKS, checkLink } from '../../../lib/channels';
   import { guidance, EMPTY_A11Y } from '../../../lib/accessibility';
-  import { claimFor, startClaim, checkCode, saveClaim, completeTransfer, addAltRequest, loadAltRequests, METHOD_LABEL, type Claim, type ClaimIntent, type ClaimMethod } from '../../../lib/claims';
+  import { claimFor, startClaim, checkCode, saveClaim, completeTransfer, addAltRequest, loadAltRequests, METHOD_LABEL, needsTermsAgreement, recordTermsAgreed, currentTerms, type Claim, type ClaimIntent, type ClaimMethod } from '../../../lib/claims';
   import { logAddition } from '../../../lib/admin';
+  import { currentAccount, roleFor, signInUrl } from '../../../lib/session';
   import { parseHours, openStatus } from '../../../lib/hours';
 
   const root = document.querySelector<HTMLElement>('[data-builder]')!;
@@ -581,9 +584,25 @@ const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Satu
     note.innerHTML = '<strong>This page is frozen.</strong> An admin froze it in an emergency, so nobody can edit it for now. See <a href="../owner/">Owner tools</a> for why, and to appeal.';
     form.before(note); form.querySelectorAll('input, textarea, select, button').forEach((el) => ((el as HTMLInputElement).disabled = true));
   }
-  if (draft.claimed && !claimOther) showWorkspace();
-  else if (claimFor(slug)?.status === 'verified') { draft.claimed = true; save(); showWorkspace(); }
-  else {
+  // Accounts (simulated sign-in): claiming starts with signing in, and only the page's owner or editors can edit.
+  const me = currentAccount();
+  { const c = claimFor(slug); if (me && c?.status === 'verified' && !c.account) { c.account = me.email; saveClaim(c); } } // claims made before accounts
+  const role = roleFor(slug);
+  const signedLine = root.querySelector<HTMLElement>('[data-signed-in]');
+  if (!me) {
+    gate.querySelectorAll<HTMLElement>('[data-claim-step]').forEach((el) => (el.hidden = true));
+    const g = gate.querySelector<HTMLElement>('[data-signin-needed]')!; g.hidden = false;
+    g.querySelector<HTMLAnchorElement>('a')!.href = signInUrl(location.pathname + location.search);
+    if (signedLine) signedLine.hidden = true;
+  } else if (role && !claimOther) {
+    draft.claimed = true; showWorkspace();
+    if (signedLine) { signedLine.hidden = false; signedLine.textContent = `You're editing as ${me.name}, ${role === 'owner' ? 'the owner' : 'an editor'} of ${shopName}.`; }
+  } else if (draft.claimed && !claimOther && (gate.dataset.claimed === '1' || claimFor(slug)?.status === 'verified')) {
+    // Someone else runs this page: offer the "what's going on?" route instead of the builder.
+    gate.querySelectorAll<HTMLElement>('[data-claim-step]').forEach((el) => (el.hidden = true));
+    const o = gate.querySelector<HTMLElement>('[data-owned-elsewhere]')!; o.hidden = false;
+    if (signedLine) signedLine.hidden = true;
+  } else {
     const open = loadAltRequests().filter((x) => x.slug === slug && x.status === 'open').pop();
     if (open && !claimFor(slug)) showWaiting({ status: 'awaiting' } as Claim); else openGate();
   }
@@ -614,14 +633,14 @@ const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Satu
     if (m === 'phone') to = phone;
     err('[data-method-error]', '');
     const prev = claimFor(slug);
-    showCode(startClaim({ slug, name: shopName, intent: prev?.intent ?? intent, method: m, to, terms: gate.dataset.terms!, fitUnsure: prev?.fitUnsure ?? fitUnsure, failedMethods: prev?.failedMethods }));
+    showCode(startClaim({ slug, name: shopName, account: currentAccount()?.email, intent: prev?.intent ?? intent, method: m, to, terms: currentTerms().version, fitUnsure: prev?.fitUnsure ?? fitUnsure, failedMethods: prev?.failedMethods }));
   });
   gate.querySelector('[data-alt-send]')!.addEventListener('click', async () => {
     const reason = gate.querySelector<HTMLTextAreaElement>('[data-alt-reason]')!.value.trim(), contact = gate.querySelector<HTMLInputElement>('[data-alt-contact]')!.value.trim();
     if (!reason || !contact) return err('[data-method-error]', 'Say what\'s getting in the way and how to reach you, so an admin can arrange another way.');
     addAltRequest({ slug, name: shopName, reason, contact });
     const prev = claimFor(slug);
-    if (!prev) saveClaim({ slug, name: shopName, intent, method: 'postcard', code: '', attempts: 0, sentAt: Date.now(), status: 'failed', failedMethods: [], terms: gate.dataset.terms!, fitUnsure, startedAt: Date.now() });
+    if (!prev) saveClaim({ slug, name: shopName, account: currentAccount()?.email, intent, method: 'postcard', code: '', attempts: 0, sentAt: Date.now(), status: 'failed', failedMethods: [], terms: currentTerms().version, fitUnsure, startedAt: Date.now() });
     await logAddition(slug, shopName, 'owner', 'Asked for another way to confirm', reason, 'Request another way');
     showWaiting({ status: 'awaiting' } as Claim);
   });
@@ -634,6 +653,7 @@ const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Satu
       err('[data-method-error]', 'That code had five wrong tries. Choose a different way to confirm.'); return showMethods(r.claim);
     }
     const c = r.claim;
+    if (c.account) recordTermsAgreed(c.account, c.terms);
     await logAddition(slug, shopName, 'owner', c.intent === 'transfer' ? 'Transfer requested: 14 days for the owner to object' : c.intent === 'dispute' ? 'Dispute opened: page locked' : 'Claimed', `Confirmed by ${METHOD_LABEL[c.method]}${c.to ? ` (${c.to})` : ''}; terms of use ${c.terms} agreed${c.fitUnsure ? '; owner unsure it fits' : ''}`, c.intent === 'transfer' ? 'Transfer started' : c.intent === 'dispute' ? 'Dispute opened' : 'Claim verified');
     if (c.intent !== 'new') return showWaiting(c);
     draft.claimed = true; draft.claimMethod = c.method;
@@ -987,6 +1007,8 @@ const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Satu
   $('[data-prev]').addEventListener('click', () => go(step - 1));
   $('[data-next]').addEventListener('click', () => go(step + 1));
   $('[data-publish]').addEventListener('click', async () => {
+    // Updated terms (T-23): agree first (the banner at the top of the page).
+    if (needsTermsAgreement(currentAccount()?.email ?? null)) { const t = document.querySelector<HTMLElement>('.toast'); if (t) { t.textContent = 'Saved. The terms of use have changed: agree to them in the banner at the top of the page, then publish.'; t.hidden = false; setTimeout(() => (t.hidden = true), 5200); } return; }
     // "Not sure it fits": a local admin rules on eligibility before the page goes up (decision 0024).
     if (claimFor(slug)?.fitUnsure) { const t = document.querySelector<HTMLElement>('.toast'); if (t) { t.textContent = 'Saved. A local admin is checking that your shop fits; you can publish once they confirm, usually within a few days.'; t.hidden = false; setTimeout(() => (t.hidden = true), 5200); } return; }
     // A new primary category is noted in the admin log as ordinary history.

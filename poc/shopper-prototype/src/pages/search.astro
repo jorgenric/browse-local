@@ -12,29 +12,30 @@ const scopes = [
   { value: '', label: `All of ${ROOT_NAME}` },
   ...areas.filter(() => shows('district')).map((a) => ({ value: `a:${a.slug}`, label: `${a.name} (district)` })),
   ...hoods.filter((h) => h.shops.length && shows('neighborhood')).map((h) => ({ value: h.slug, label: h.name })),
-  ...corridors.map((c) => ({ value: `c:${c.slug}`, label: `${c.name} (featured street)` })),
+  ...corridors.map((c) => ({ value: `c:${c.slug}`, label: `${c.name} (shopping block)` })),
 ];
 // Where to search, as separate filters (decision 0025: only the levels this instance shows). Choosing a district
-// narrows the neighborhood list; a featured street is its own choice, since it can cross neighborhood lines.
+// narrows the neighborhood list; a shopping block is its own choice, since it can cross neighborhood lines.
 const districtOpts = shows('district') ? areas.filter((a) => a.shops.length).map((a) => ({ slug: a.slug, name: a.name })) : [];
 const hoodOpts = shows('neighborhood') ? hoods.filter((h) => h.shops.length).map((h) => ({ slug: h.slug, name: h.name, district: h.areaSlug })).sort((a, b) => a.name.localeCompare(b.name)) : [];
 const streetOpts = corridors.map((c) => ({ slug: c.slug, name: c.name }));
 const chipsForClient = Object.fromEntries(Object.entries(CHIPS).map(([k, v]) => [k, v.label]));
 ---
-<Base title="Search" crumbs={crumbsFor('city')} description="Find an independent shop by name, or find the shops that likely carry what you're looking for.">
+<Base title="Search" crumbs={[...crumbsFor('city'), { label: 'Search', level: 'Shops' }]} description="Find the independent shops near you that likely carry what you're looking for.">
   <div class="search-page" data-search data-index={JSON.stringify(index)} data-scopes={JSON.stringify(scopes)} data-everywhere={ROOT_NAME} data-chips={JSON.stringify(chipsForClient)}>
+    <a class="back-link" data-back hidden href="/">← Back</a>
     <p class="eyebrow">Search shops and what they carry</p>
     <h1>Who might have it?</h1>
-    <p class="lede">Type a shop's name, or a thing you need. Shops whose name matches come first; after them, shops that <strong>likely carry</strong> it, with the reason. Small shops can't list live stock, so call or stop by to check.</p>
+    <p class="lede">Search for a thing, not a store. Results are shops that <strong>likely carry</strong> it, mostly from what owners say they carry, with the reason. Small shops can't list live stock, so call or stop by to check.</p>
 
     <form class="search-form" role="search" onsubmit="return false">
       <label class="sr" for="q">Search</label>
-      <input id="q" name="q" type="search" placeholder="A shop's name, or a thing: canning jars, a vintage lamp…" autocomplete="off" enterkeyhint="search" autofocus />
+      <input id="q" name="q" type="search" placeholder="A thing: canning jars, a vintage lamp, Korean groceries…" autocomplete="off" enterkeyhint="search" autofocus />
     </form>
     <div class="where" role="group" aria-label="Where to search">
       {districtOpts.length > 1 && <label>District<select data-where="district" title="Search one district"><option value="">All districts</option>{districtOpts.map((d) => <option value={d.slug}>{d.name}</option>)}</select></label>}
       {hoodOpts.length > 1 && <label>Neighborhood<select data-where="hood" title="Search one neighborhood"><option value="">All neighborhoods</option>{hoodOpts.map((h) => <option value={h.slug} data-district={h.district}>{h.name}</option>)}</select></label>}
-      {streetOpts.length > 0 && <label>Featured street<select data-where="street" title="Search one featured street; it can cross neighborhood lines"><option value="">Any street</option>{streetOpts.map((c) => <option value={c.slug}>{c.name}</option>)}</select></label>}
+      {streetOpts.length > 0 && <label>Shopping block<select data-where="street" title="Search one shopping block; it can cross neighborhood lines"><option value="">Any block</option>{streetOpts.map((c) => <option value={c.slug}>{c.name}</option>)}</select></label>}
     </div>
 
     <div class="suggest" aria-label="Example searches">
@@ -60,6 +61,14 @@ const chipsForClient = Object.fromEntries(Object.entries(CHIPS).map(([k, v]) => 
   const index: IndexEntry[] = JSON.parse(root.dataset.index!);
   const scopes: { value: string; label: string }[] = JSON.parse(root.dataset.scopes!);
   const everywhere = root.dataset.everywhere ?? '';
+  // "← Back to …": the page you opened Search from (noted by the header's Search link, or the browser's referrer).
+  {
+    const back = root.querySelector<HTMLAnchorElement>('[data-back]')!;
+    let from: { url: string; title: string } | null = null;
+    try { from = JSON.parse(sessionStorage.getItem('ww:search-from') || 'null'); } catch {}
+    if (!from && document.referrer) { try { const r = new URL(document.referrer); if (r.origin === location.origin && !r.pathname.startsWith('/search/')) from = { url: r.pathname + r.search, title: '' }; } catch {} }
+    if (from && !from.url.startsWith('/search/')) { back.href = from.url; back.textContent = from.title ? `← Back to ${from.title}` : '← Back'; back.hidden = false; }
+  }
   const chipLabels: Record<string, string> = JSON.parse(root.dataset.chips!);
   const input = root.querySelector<HTMLInputElement>('#q')!;
   // The where-filters combine into one scope: a street, else a neighborhood, else a district, else everywhere.
@@ -124,13 +133,11 @@ const chipsForClient = Object.fromEntries(Object.entries(CHIPS).map(([k, v]) => 
     const where = scope ? `on ${scopeLabel(scope)}` : `across ${everywhere}`;
     const whereHood = scope && !scope.startsWith('c:') ? `in ${scopeLabel(scope)}` : where;
     show(here.slice(0, 40));
-    // Name matches and "likely carries" matches are counted separately, since they mean different things.
-    const named = here.filter((r) => r.nameMatch).length, carry = here.length - named;
-    const parts = [
-      named && `${named} ${named === 1 ? 'shop' : 'shops'} ${whereHood} with "${q}" in the name`,
-      carry && `${carry} ${named ? 'more' : `${carry === 1 ? 'shop' : 'shops'} ${whereHood}`} likely ${carry === 1 ? 'carries' : 'carry'} "${q}"`,
-    ].filter(Boolean);
-    summary.textContent = parts.length ? `${parts.join('; ')}${here.length > 40 ? ' (showing the best 40)' : ''}.` : '';
+    // A name-only fallback (nothing matched on stock) is described as such, never as "likely carries."
+    const nameOnly = here.length > 0 && here.every((r) => r.nameOnly);
+    summary.textContent = !here.length ? ''
+      : nameOnly ? `No shop ${whereHood} lists "${q}". ${here.length} ${here.length === 1 ? 'shop has' : 'shops have'} the word in ${here.length === 1 ? 'its' : 'their'} name, which may not mean they carry it.`
+      : `${here.length} ${here.length === 1 ? 'shop' : 'shops'} ${whereHood} likely ${here.length === 1 ? 'carries' : 'carry'} "${q}"${here.length > 40 ? ' (showing the best 40)' : ''}.`;
 
     const elsewhere = all.length - here.length;
     if (scope && elsewhere > 0) {
@@ -141,7 +148,7 @@ const chipsForClient = Object.fromEntries(Object.entries(CHIPS).map(([k, v]) => 
     if (!all.length) {
       empty.hidden = false;
       empty.innerHTML = `<h2>No shop names or pages mention "${esc(q)}" yet</h2>
-        <p>Check the spelling of a shop's name, or try a broader word (for example "kitchen" instead of a brand), or one of the searches below. When owners describe what they carry, more searches like this will find them.</p>`;
+        <p>Try a broader word (for example "kitchen" instead of a brand), or one of the searches below. When owners describe what they carry, more searches like this will find them.</p>`;
     }
   }
 
@@ -159,13 +166,14 @@ const chipsForClient = Object.fromEntries(Object.entries(CHIPS).map(([k, v]) => 
 </script>
 
 <style>
+  .back-link { display: inline-block; margin-bottom: .6rem; font-weight: 600; text-decoration: none; }
+  .back-link:hover { text-decoration: underline; }
   .search-form { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1.2rem 0 .8rem; }
   .search-form input { flex: 1 1 18rem; min-width: 0; min-height: 52px; padding: .6rem 1.1rem; border-radius: 999px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 1.1rem; }
   .search-form input:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
   .where { display: flex; flex-wrap: wrap; gap: .6rem 1rem; margin: -.2rem 0 1rem; }
   .where label { display: grid; gap: .2rem; font-size: .82rem; font-weight: 600; color: var(--ink-2); }
-  /* Our own arrow, inset from the rounded edge (the browser's sits against it). */
-  .where select { min-height: 44px; padding: .4rem .9rem; border-radius: 999px; border: 1.5px solid var(--line); background-color: var(--surface); color: var(--ink); font: inherit; font-size: .95rem; max-width: 100%; appearance: none; -webkit-appearance: none; padding-right: 2.4rem; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23777' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 1rem center; background-size: 12px 8px; }
+  .where select { min-height: 44px; padding: .4rem .9rem; border-radius: 999px; border: 1.5px solid var(--line); background-color: var(--surface); color: var(--ink); font: inherit; font-size: .95rem; max-width: 100%; }
   .suggest { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: 1.2rem; }
   .chip { font: inherit; font-size: .88rem; min-height: 38px; padding: .3rem .85rem; border-radius: 999px; border: 1px dashed var(--line); background: transparent; color: var(--ink); cursor: pointer; }
   .chip:hover { border-style: solid; }

@@ -161,6 +161,9 @@ const front = FRONTAGE[shop.id]?.point;
   :global(.illustrations-only) .has-photo .photo, :global(.illustrations-only) .credit,
   :global(.illustrations-only) .sv-ready .sv-frame { display: none; }
   :global(.illustrations-only) .has-photo .illus, :global(.illustrations-only) .sv-ready .illus { display: block; }
+  /* An admin hid all of a shop's photos (T-21 emergency, or "Hide all photos"): illustrations only, for that shop. */
+  .visual:global(.photos-off) :global(.photo), .visual:global(.photos-off) .sv-frame { display: none !important; }
+  .visual:global(.photos-off) .illus { display: block !important; }
   .credit { font-size: .7rem; color: var(--ink-2); margin: .3rem 0 0; }
   .credit a { color: inherit; }
   /* Owner's own storefront photo wins over everything else. */

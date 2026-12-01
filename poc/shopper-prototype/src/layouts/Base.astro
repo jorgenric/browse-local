@@ -29,10 +29,11 @@ const isAdmin = Astro.url.pathname.startsWith('/admin');
           <span>Browse Local</span>
         </a>
         <div class="header-actions">
-          <a class="search-link" href="/search/" aria-label="Search shops by name or what they carry" title="Search shops by name or what they carry">
+          <a class="search-link" href="/search/" aria-label="Search what shops carry" title="Search what shops carry">
             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
             <span>Search</span>
           </a>
+          <div class="account" data-account><a class="account-link" href="/signin/">Sign in</a></div>
           <button class="controls-toggle" type="button" aria-expanded="false" aria-controls="proto-controls">Prototype controls</button>
         </div>
       </div>
@@ -75,13 +76,14 @@ const isAdmin = Astro.url.pathname.startsWith('/admin');
       {crumbs.length > 0 && <div class="wrap"><Breadcrumbs crumbs={crumbs} /></div>}
     </header>
     <div class="owner-reminder" data-owner-reminder role="status" hidden></div>
+    <div class="owner-reminder terms-banner" data-terms-banner role="status" hidden></div>
 
     <main class="wrap">
       <slot />
     </main>
 
     <footer class="site-footer wrap">
-      <p class="footer-add"><strong>Is your shop missing?</strong> <a href="/add/">Add it</a> · <strong>Know a shop we're missing?</strong> <a href="/suggest/">Suggest one</a></p>
+      <p class="footer-add"><strong>Is your shop missing?</strong> <a href="/add/">Add it</a> · <strong>Know a shop we're missing?</strong> <a href="/suggest/">Suggest one</a> · <a href="/activity/">Admin activity</a>: what volunteer admins did each month</p>
       <p>{ATTRIBUTION}</p>
       <p>Storefront images come from Wikimedia Commons under open licenses and, where marked © Google, from Google Street View (<a href="/credits/">credits</a>); illustrations stand in where neither has imagery. Browse Local is a community project concept; this is not a live service.</p>
     </footer>
@@ -92,16 +94,72 @@ const isAdmin = Astro.url.pathname.startsWith('/admin');
       // Admin content edits saved in this browser (featured-street names, blurbs, removals…) show on every page.
       import { applyContent } from '../lib/content';
       import { applyStatusBadges } from '../lib/shop-status';
-      applyContent(); applyStatusBadges();
-      document.addEventListener('ww:rendered', () => { applyContent(); applyStatusBadges(); });
+      // Category edits from the admin page (Content › Categories, decision 0027) show at once in this browser: names,
+      // examples and colors. Adding, splitting and removing categories change which shops go where, so those apply
+      // when the site is rebuilt from the exported categories.json.
+      const applyCategoryEdits = () => {
+        let cats: { id: string; label: string; color: string; carries: string }[] = [];
+        try { cats = JSON.parse(localStorage.getItem('ww:categories') || '[]'); } catch {}
+        for (const c of cats) {
+          document.querySelectorAll<HTMLElement>(`[data-cat-label="${CSS.escape(c.id)}"]`).forEach((el) => { if (el.textContent !== c.label) el.textContent = c.label; });
+          document.querySelectorAll<HTMLElement>(`[data-cat-carries="${CSS.escape(c.id)}"]`).forEach((el) => { if (el.textContent !== c.carries) el.textContent = c.carries; });
+          if (/^#[0-9a-f]{6}$/i.test(c.color)) document.documentElement.style.setProperty(`--chip-${c.id}`, c.color);
+        }
+      };
+      applyContent(); applyStatusBadges(); applyCategoryEdits();
+      document.addEventListener('ww:rendered', () => { applyContent(); applyStatusBadges(); applyCategoryEdits(); });
+    </script>
+    <script>
+      // Links to Search note the page they were on, so Search can offer "← Back to …".
+      document.addEventListener('click', (e) => {
+        const a = (e.target as Element).closest?.('a[href^="/search/"]');
+        if (!a || location.pathname.startsWith('/search/')) return;
+        try { sessionStorage.setItem('ww:search-from', JSON.stringify({ url: location.pathname + location.search, title: document.title.replace(/ · Browse Local$/, '') })); } catch {}
+      });
+    </script>
+    <script>
+      // Account (simulated sign-in, src/lib/session.ts): "Sign in", or the signed-in name with a short menu.
+      import { currentAccount, signOut, shopsFor, signInUrl } from '../lib/session';
+      const acct = document.querySelector<HTMLElement>('[data-account]');
+      const a = currentAccount();
+      if (acct) {
+        const escA = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+        if (!a) acct.innerHTML = `<a class="account-link" href="${signInUrl(location.pathname + location.search)}">Sign in</a>`;
+        else {
+          const mine = shopsFor(a.email);
+          acct.innerHTML = `<details class="account-menu"><summary title="${escA(a.email)}">${escA(a.name.split(' ')[0])}</summary><div class="account-pop card">
+            <p class="muted small">Signed in as ${escA(a.email)}</p>
+            ${mine.length ? `<p class="small"><strong>Your shops</strong></p><ul>${mine.map((m) => `<li><a href="/shop/${m.slug}/owner/">${escA(m.name)}</a>${m.role === 'editor' ? ' <span class="muted">(editor)</span>' : ''}</li>`).join('')}</ul>` : '<p class="small muted">No shops yet. <a href="/add/">Add yours</a>, or claim it from its page.</p>'}
+            ${a.email.endsWith('@admins.example') ? '<p class="small"><a href="/admin/">Admin tools</a></p>' : ''}
+            <button type="button" class="btn small-btn" data-signout>Sign out</button></div></details>`;
+          acct.querySelector('[data-signout]')!.addEventListener('click', () => { signOut(); location.reload(); });
+        }
+      }
+    </script>
+    <script>
+      // Updated terms of use (T-23): after a change that matters, signed-in owners agree again before editing.
+      import { currentTerms, needsTermsAgreement, recordTermsAgreed } from '../lib/claims';
+      import { currentEmail as termsEmail, shopsFor as termsShops } from '../lib/session';
+      const tb = document.querySelector<HTMLElement>('[data-terms-banner]');
+      const em = termsEmail();
+      if (tb && em && termsShops(em).length && needsTermsAgreement(em)) {
+        const t = currentTerms();
+        const escT = (x: string) => x.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+        tb.innerHTML = `<div class="wrap"><span><strong>The terms of use have changed</strong> (version ${escT(t.version)}): ${escT(t.summary)} <a href="/terms/">Read the terms</a>. Please agree to keep editing your shop's page.</span> <button type="button" class="btn small-btn" data-terms-agree>I agree</button></div>`;
+        tb.hidden = false;
+        tb.querySelector('[data-terms-agree]')!.addEventListener('click', () => { recordTermsAgreed(em, t.version); tb.hidden = true; document.dispatchEvent(new CustomEvent('ww:terms-agreed')); });
+      }
     </script>
     <script>
       // A reminder for owners whose shop isn't public yet, so they can find it again and check on it.
       // Prototype: their shops are the ones added in this browser; the real service uses their sign-in.
       import { ownerShopsWaiting, waitingOn, newShopUrl } from '../lib/added-shops';
+      import { currentEmail } from '../lib/session';
       const box = document.querySelector<HTMLElement>('[data-owner-reminder]');
       const here = new URLSearchParams(location.search).get('id');
-      const list = ownerShopsWaiting().filter((x) => !(location.pathname.startsWith('/new-shop/') && x.id === here));
+      // Only the signed-in owner's shops (shops added before accounts existed show for anyone in this browser).
+      const me = currentEmail();
+      const list = ownerShopsWaiting().filter((x) => (!x.owner || x.owner === me) && !(location.pathname.startsWith('/new-shop/') && x.id === here));
       if (box && list.length) {
         const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
         const what = (w: ReturnType<typeof waitingOn>) => (w === 'code' ? 'waiting for your confirmation code' : 'review is still pending');
@@ -274,8 +332,25 @@ const isAdmin = Astro.url.pathname.startsWith('/admin');
       [hidden] { display: none !important; }
       .wrap { max-width: 1100px; margin: 0 auto; padding-inline: max(16px, env(safe-area-inset-left, 0px)); }
       .muted { color: var(--ink-2); }
+      .account { position: relative; }
+      .account-link, .account-menu summary { display: inline-flex; align-items: center; min-height: 40px; padding: .3rem .85rem; border-radius: 999px; border: 1px solid var(--line); text-decoration: none; font-weight: 600; font-size: .9rem; cursor: pointer; list-style: none; background: var(--surface); color: var(--ink); }
+      .account-menu summary::-webkit-details-marker { display: none; }
+      .account-menu summary::after { content: '▾'; margin-left: .35rem; font-size: .75rem; }
+      .account-pop { position: absolute; right: 0; top: calc(100% + .4rem); z-index: 30; min-width: 230px; padding: .8rem .9rem; display: grid; gap: .4rem; }
+      .account-pop p { margin: 0; }
+      .account-pop ul { margin: 0; padding-left: 1rem; display: grid; gap: .2rem; font-size: .9rem; }
+      /* Every drop-down gets the same arrow, inset from its edge (the browser's sits against rounded borders).
+         !important because components set the background shorthand and padding; the street view's picker on
+         the green sign draws its own white arrow, so it's left out. */
+      select:not([multiple]):not([size]):not([data-street-select]) {
+        appearance: none; -webkit-appearance: none;
+        padding-right: 2.4rem !important;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23777' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
+        background-repeat: no-repeat !important; background-position: right .9rem center !important; background-size: 12px 8px !important;
+      }
       .owner-reminder { background: color-mix(in srgb, var(--lit) 35%, var(--surface)); border-bottom: 1px solid var(--line); font-size: .9rem; }
       .owner-reminder .wrap { display: grid; gap: .25rem; padding-block: .5rem; }
+      .terms-banner .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
       /* A field's explanation: what it's for and what a good value looks like. Sits under the label text. */
       .hint { display: block; font-size: .82rem; font-weight: 400; color: var(--ink-2); line-height: 1.35; }
       .geo-note { margin: -.2rem 0 0; font-size: .88rem; color: var(--ink-2); }

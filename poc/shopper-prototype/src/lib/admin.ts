@@ -6,10 +6,12 @@
 // applies, except drastic actions, which are scheduled: they take effect after WAIT_DAYS unless the owner
 // (or, for a closure, any shopper) counters (decision 0011). Nothing is blocked for who an admin is; only the
 // most potentially damaging actions are flagged (decision 0014): a drastic action on a nearby rival, or ruling
-// on your own shop's claim or eligibility. The admin page's Flagged tab gathers them for review. Every outcome is written to
+// on your own shop's claim or eligibility. The admin page's Moderation › Flagged view gathers them for review. Every outcome is written to
 // an append-only log whose entries are chained with SHA-256 hashes.
 
-export interface ShopLite { slug: string; name: string; chip: string; chipLabel: string; hood: string; hoodSlug: string; lat: number; lon: number; url: string }
+// kind: what the shop is ("yarn shop," from its map tag or the owner), which admins don't edit. The rival check uses it,
+// not the category, so changing categories can't change who counts as a rival (decision 0027).
+export interface ShopLite { slug: string; name: string; chip: string; chipLabel: string; hood: string; hoodSlug: string; lat: number; lon: number; url: string; kind?: string; kindLabel?: string }
 export type Role = 'Super admin' | 'Region admin' | 'Moderator' | 'Steward';
 export interface Affiliation { kind: 'shop' | 'org'; slug?: string; name: string; relationship: string }
 // region: the admin's home area: 'portland' (the whole city), a section slug (e.g. 'east-portland') or a
@@ -155,6 +157,8 @@ export interface State {
   reversible?: Record<string, Reversible>;
   frozen?: Record<string, true>;        // pages frozen by an emergency action: owners can't edit
   photosHidden?: Record<string, true>;  // all photos hidden by an emergency action
+  // The current terms of use for owners (T-23), once a governance change updates them; otherwise TERMS_VERSION.
+  terms?: { version: string; summary: string; material: boolean; at: string };
   // Owner-only notices (decision 0024): why independence couldn't be confirmed, and who to follow up with.
   notices?: Record<string, { kind: 'independence'; note: string; contact: string; by: string; at: string; status: 'scheduled' | 'hidden' | 'resolved' }>; // left out of listings after the wait (hide, or rejected eligibility)
   hiddenUpdates?: string[]; // owner updates an admin hid
@@ -165,7 +169,7 @@ export interface State {
 export interface RegionSettings { stubsInHighlights?: boolean }
 // Governance actions (decision 0011, provisional): proposed by a moderator or region admin, announced to the
 // admins, and effective after WAIT_DAYS unless an admin objects; an objection sends it to the home organization.
-export type GovKind = 'add-admin' | 'change-admin' | 'remove-admin' | 'region-setting';
+export type GovKind = 'add-admin' | 'change-admin' | 'remove-admin' | 'region-setting' | 'terms-update';
 export interface Governance {
   id: string; kind: GovKind; summary: string; payload: any; by: string; byName: string; reason: string; at: string; effectiveAt: string;
   status: 'waiting' | 'objected' | 'done' | 'declined' | 'withdrawn';
@@ -225,7 +229,7 @@ export async function seed(): Promise<State> {
 
 // ---- Checks ---------------------------------------------------------------------------
 const km = (a: ShopLite, b: ShopLite) => Math.hypot((a.lon - b.lon) * Math.cos((a.lat * Math.PI) / 180), a.lat - b.lat) * 111;
-export const competes = (a: ShopLite, b: ShopLite) => a.slug !== b.slug && a.chip === b.chip && (a.hoodSlug === b.hoodSlug || km(a, b) <= 1.6);
+export const competes = (a: ShopLite, b: ShopLite) => a.slug !== b.slug && !!a.kind && a.kind === b.kind && (a.hoodSlug === b.hoodSlug || km(a, b) <= 1.6);
 // Regions (decision 0010): Portland, a section or a neighborhood. Pages using these checks pass in which
 // neighborhoods each section holds (setSections), since this file doesn't load the place data itself.
 let SECTION_HOODS: Record<string, string[]> = {};
@@ -252,7 +256,7 @@ export function check(admin: Admin, action: ActionId, shop: ShopLite, shops: Sho
 export function headsUp(admin: Admin, shop: ShopLite, shops: ShopLite[]): string | null {
   for (const af of admin.affiliations.filter((f) => f.kind === 'shop')) {
     const own = shops.find((x) => x.slug === af.slug);
-    if (own && competes(own, shop)) return `You're affiliated with ${own.name} (${af.relationship.toLowerCase()}), a ${shop.chipLabel.toLowerCase()} shop ${own.hoodSlug === shop.hoodSlug ? `also in ${shop.hood}` : 'nearby'}.`;
+    if (own && competes(own, shop)) return `You're affiliated with ${own.name} (${af.relationship.toLowerCase()}), and this is also a ${(shop.kindLabel ?? shop.kind ?? 'similar shop').toLowerCase()} ${own.hoodSlug === shop.hoodSlug ? `in ${shop.hood}` : 'nearby'}.`;
   }
   return null;
 }
@@ -520,9 +524,11 @@ export function tamper(s: State) {
   if (e) { e.reason = `${e.reason} (quietly edited)`; save(s); }
 }
 
-export function publicSummary(log: LogEntry[]) {
-  const month = new Date().toISOString().slice(0, 7);
-  const thisMonth = log.filter((e) => e.at.startsWith(month));
+// The public monthly summary (decision 0004): counts only, no admin or shop names. targets limits it to actions on
+// those shops (a district's breakdown on the public Admin activity page); without it, everything counts.
+export function publicSummary(log: LogEntry[], opts: { month?: string; targets?: Set<string> } = {}) {
+  const month = opts.month ?? new Date().toISOString().slice(0, 7);
+  const thisMonth = log.filter((e) => e.at.startsWith(month) && (!opts.targets || opts.targets.has(e.target)));
   const counts = new Map<string, number>();
   for (const e of thisMonth) if (e.kind === 'action' || e.kind === 'took-effect') counts.set(e.action.replace('Took effect: ', ''), (counts.get(e.action.replace('Took effect: ', '')) ?? 0) + 1);
   return {
@@ -534,8 +540,14 @@ export function publicSummary(log: LogEntry[]) {
     scheduled: thisMonth.filter((e) => e.kind === 'scheduled').length,
     countered: thisMonth.filter((e) => e.kind === 'countered').length,
     tookEffect: thisMonth.filter((e) => e.kind === 'took-effect').length,
+    superAdmin: thisMonth.filter((e) => (e.flag ?? '').includes(FLAG_SUPER)).length,
+    emergency: thisMonth.filter((e) => (e.flag ?? '').includes(FLAG_EMERGENCY)).length,
+    reversed: thisMonth.filter((e) => e.action.startsWith('Reverse:')).length,
+    appeals: thisMonth.filter((e) => e.action === 'Appeal').length,
   };
 }
+// Months that have any logged activity, newest first, for the public page's month picker.
+export const summaryMonths = (log: LogEntry[]) => [...new Set([new Date().toISOString().slice(0, 7), ...log.map((e) => e.at.slice(0, 7))])].sort().reverse();
 
 // An owner changed their shop's primary category in the storefront builder. It changes which shops
 // count as competitors in conflict checks, so it's written to the log where admins (and the owner) can see it.
@@ -549,14 +561,14 @@ export async function logOwnerCategoryChange(slug: string, shopName: string, bef
   save(s);
 }
 
-// ---- Content edits (featured streets, collections, shop fixes, intro text) -------------------
+// ---- Content edits (shopping blocks, collections, shop fixes, intro text) -------------------
 // Content that can't be generated is edited on the admin page's Content tab. Each edit goes through
 // contentCheck(), then into the same append-only log as queue actions.
 export interface ContentCheck { ok: boolean; propose?: boolean; reason?: string; flag?: string }
 
 // hoods: the neighborhoods the content touches. ownShops: shops it would feature or change.
 export function contentCheck(admin: Admin, hoods: string[], ownShops: string[] = []): ContentCheck {
-  // Content edits (featured streets, collections, intros, names) aren't flagged: they can't harm a shop (decision 0014).
+  // Content edits (shopping blocks, collections, intros, names) aren't flagged: they can't harm a shop (decision 0014).
   void hoods; void ownShops; const flag = undefined;
   if (admin.role === 'Steward') return { ok: true, propose: true, flag, reason: 'Stewards propose; a moderator or region admin approves.' };
   return { ok: true, flag };
@@ -611,7 +623,9 @@ export async function proposeGov(s: State, kind: GovKind, payload: any, summary:
     save(s);
     return { ok: true, message: 'Done: it took effect right away. All admins have been told, and it\'s flagged in the log.' };
   }
-  const effectiveAt = new Date(Date.now() + WAIT_DAYS * 864e5).toISOString();
+  // Terms of use changes that matter give owners 30 days' notice (the terms say so); other changes wait WAIT_DAYS.
+  const waitDays = kind === 'terms-update' && payload.material ? 30 : WAIT_DAYS;
+  const effectiveAt = new Date(Date.now() + waitDays * 864e5).toISOString();
   const g: Governance = { id: `gov-${Date.now()}`, kind, summary, payload, by: a.id, byName: a.name, reason, at: new Date().toISOString(), effectiveAt, status: 'waiting', objections: [] };
   gov(s).unshift(g);
   await govLog(s, g, { action: 'Propose governance change', before: 'None', after: `Scheduled: takes effect ${fmtDate(effectiveAt)} unless an admin objects`, reason, kind: 'scheduled' });
@@ -625,6 +639,7 @@ function applyGov(s: State, g: Governance) {
   if (g.kind === 'change-admin') { const x = s.roster!.find((r) => r.id === p.adminId); if (x) Object.assign(x, { role: p.role ?? x.role, region: p.region ?? x.region, regionLabel: p.regionLabel ?? x.regionLabel }); }
   if (g.kind === 'remove-admin') { s.roster = s.roster!.filter((r) => r.id !== p.adminId); if (s.actor === p.adminId) s.actor = s.roster[0].id; }
   if (g.kind === 'region-setting') (s.regionSettings ??= {})[p.region] = { ...(s.regionSettings?.[p.region] ?? {}), ...p.settings };
+  if (g.kind === 'terms-update') s.terms = { version: p.version, summary: p.summary, material: !!p.material, at: new Date().toISOString() };
   syncRoster(s);
 }
 export async function objectGov(s: State, id: string, reason: string) {

@@ -1,5 +1,5 @@
 // Where shoppers start browsing (decision 0025). The state is the instance and is never a choice.
-// Below it: cities, then districts (optional), then neighborhoods; a featured street can stand alone.
+// Below it: cities, then districts (optional), then neighborhoods; a shopping block can stand alone.
 // Starting from the top, any level with a single entry is skipped and becomes context, so shoppers
 // start at the broadest page that offers a real choice. Pure, so it can be tested on its own
 // (scripts/test-nav.ts).
@@ -13,7 +13,7 @@ export interface NavTree {
     // (named: false) holding all its neighborhoods; it never counts as a level.
     districts: { slug: string; named: boolean; hoods: string[] }[];
   }[];
-  // Featured streets. When no neighborhoods are configured at all, a single street is the whole site.
+  // Shopping blocks. When no neighborhoods are configured at all, a single street is the whole site.
   streets: string[];
 }
 
@@ -50,7 +50,7 @@ export function browseRoot(t: NavTree): Root {
 const ORDER: RootLevel[] = ['instance', 'city', 'district', 'neighborhood', 'street'];
 export function levelShown(root: Root, level: 'city' | 'district' | 'neighborhood' | 'street'): boolean {
   if (root.level === 'street') return level === 'street';
-  if (level === 'street') return true; // featured streets sit beside neighborhoods
+  if (level === 'street') return true; // shopping blocks sit beside neighborhoods
   if (level === 'district' && !root.showDistricts && root.level !== 'district') return false;
   return ORDER.indexOf(level) >= ORDER.indexOf(root.level);
 }

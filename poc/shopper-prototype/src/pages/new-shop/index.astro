@@ -7,7 +7,7 @@ import { CHIPS } from '../../lib/chips';
 const chipLabels = Object.fromEntries(Object.entries(CHIPS).map(([k, c]) => [k, c.label]));
 const hoodUrls = Object.fromEntries(hoods.map((h) => [h.slug, url.hood(h.slug)]));
 ---
-<Base title="New shop" crumbs={crumbsFor('city')} description="A shop just added to Browse Local.">
+<Base title="New shop" crumbs={[...crumbsFor('city'), { label: 'New shop', level: 'Shops' }]} description="A shop just added to Browse Local.">
   <article class="ns" data-new-shop data-registry={INSTANCE.registry.name} data-chips={JSON.stringify(chipLabels)} data-hood-urls={JSON.stringify(hoodUrls)}>
     <p class="muted" data-ns-missing hidden>This shop isn't in this browser's saved additions. <a href={url.root()}>Back to {ROOT_NAME}</a></p>
     <div data-ns-body hidden>
@@ -49,6 +49,7 @@ const hoodUrls = Object.fromEntries(hoods.map((h) => [h.slug, url.hood(h.slug)])
 <script>
   import { findAdded, addressOf, confirmAdded, resendCode, MAX_CODE_ATTEMPTS, waitingOn, requestReview, lastReviewRequest, nextReviewRequest, METHOD_TIMING } from '../../lib/added-shops';
   import { logAddition } from '../../lib/admin';
+  import { currentEmail } from '../../lib/session';
   import { statusOf } from '../../lib/shop-status';
   const root = document.querySelector<HTMLElement>('[data-new-shop]')!;
   const chips: Record<string, string> = JSON.parse(root.dataset.chips!);
@@ -69,8 +70,11 @@ const hoodUrls = Object.fromEntries(hoods.map((h) => [h.slug, url.hood(h.slug)])
     document.title = `${x.name} · Browse Local`;
     root.querySelector<HTMLElement>('[data-ns-body]')!.hidden = false;
     root.querySelector<HTMLElement>('[data-ns-added]')!.hidden = !q.get('added') || x.status === 'unconfirmed';
-    if (x.status === 'unconfirmed') showConfirm();
-    showReview();
+    // Only the account that added the shop confirms it or asks for review (shops added before accounts: anyone here).
+    const mine = !x.owner || x.owner === currentEmail();
+    if (x.status === 'unconfirmed' && mine) showConfirm();
+    if (!mine && x.status !== 'live') root.querySelector<HTMLElement>('[data-ns-body]')!.hidden = true, root.querySelector<HTMLElement>('[data-ns-missing]')!.hidden = false;
+    if (mine) showReview();
     if (x.status === 'pending') root.querySelector<HTMLElement>('[data-ns-added]')!.textContent = 'Thanks! A local admin will check that your shop fits and let you know. Your page goes up once it\'s confirmed.';
     root.querySelector('[data-ns-eyebrow]')!.textContent = `${chips[x.chip] ?? ''} · ${x.hood}`;
     root.querySelector('[data-ns-name]')!.textContent = x.name;

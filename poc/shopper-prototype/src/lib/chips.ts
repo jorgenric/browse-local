@@ -1,32 +1,27 @@
 import collectionData from '../data/collections.json';
-// Interest chips from the concept: label, awning color for the storefront illustration,
-// a few window-display glyphs, and a "likely carries" line for unclaimed pages.
-export const CHIPS = {
-  books:    { label: 'Books',    color: '#3b5b8c', glyphs: ['📚', '📖', '🗞️'], carries: 'books, comics and paper goods' },
-  tools:    { label: 'Tools',    color: '#b5532a', glyphs: ['🔧', '🪚', '🔩'], carries: 'tools, hardware and building supplies' },
-  vintage:  { label: 'Vintage',  color: '#8a5a3c', glyphs: ['🕰️', '🪞', '💍'], carries: 'secondhand, vintage and collectible finds' },
-  kids:     { label: 'Kids & play', color: '#c2417a', glyphs: ['🧸', '🎲', '🪁'], carries: 'toys, games and hobby supplies' },
-  kitchen:  { label: 'Kitchen',  color: '#2f7d6d', glyphs: ['🍳', '🫖', '🥄'], carries: 'kitchenware and appliances' },
-  home:     { label: 'Home',     color: '#6b5b95', glyphs: ['🛋️', '🪴', '🕯️'], carries: 'furniture, decor and household goods' },
-  plants:   { label: 'Plants',   color: '#3f7d3a', glyphs: ['🪴', '🌱', '🌻'], carries: 'plants, seeds and garden supplies' },
-  crafts:   { label: 'Crafts',   color: '#a0522d', glyphs: ['🧵', '🖼️', '🎨'], carries: 'craft supplies, framing and art materials' },
-  style:    { label: 'Clothing & accessories',    color: '#9b3b5a', glyphs: ['👗', '👞', '👜'], carries: 'clothing, shoes and accessories' },
-  outdoors: { label: 'Outdoors', color: '#2e6b8a', glyphs: ['🚲', '⛳', '🎣'], carries: 'bikes, sports and outdoor gear' },
-  food:     { label: 'Pantry',   color: '#b0782b', glyphs: ['🫙', '🌶️', '🍵'], carries: 'packaged foods, spices and specialty groceries' },
-  music:    { label: 'Music',    color: '#4a4a8a', glyphs: ['💿', '🎸', '🎧'], carries: 'records, instruments and audio gear' },
-  tech:     { label: 'Tech',     color: '#37606f', glyphs: ['📱', '💻', '🔌'], carries: 'phones, computers and electronics' },
-  pets:     { label: 'Pets',     color: '#7a6a2f', glyphs: ['🐾', '🦴', '🐟'], carries: 'pet food, toys and supplies' },
-  wellness: { label: 'Health & beauty', color: '#4f7f6a', glyphs: ['🌿', '💊', '🧴'], carries: 'health, beauty and personal care goods' },
-} as const;
+import categoryData from '../data/categories.json';
+// Shop categories (decision 0027): labels, awning colors, window-display glyphs and a "likely carries" line.
+// They're for browsing only; who fits is decided by the rule, not by this list. The list lives in
+// src/data/categories.json, edited by admins. Each category has a stable id, old labels as aliases, and a base
+// category from the shared list below, so instances can rename or add categories and still be compared.
+export interface Chip { label: string; color: string; glyphs: string[]; carries: string; base: string; aliases?: string[] }
+export const BASE_CATEGORIES = ['books', 'tools', 'vintage', 'kids', 'kitchen', 'home', 'plants', 'crafts', 'style', 'outdoors', 'food', 'music', 'tech', 'pets', 'wellness'] as const;
+export const MAX_CATEGORIES = 18;
+const CATS = ((categoryData as any).categories ?? []) as ({ id: string } & Chip)[];
+export const CHIPS: Record<string, Chip> = Object.fromEntries(CATS.map(({ id, ...c }) => [id, c]));
 
-export type ChipKey = keyof typeof CHIPS;
-export const CHIP_KEYS = Object.keys(CHIPS) as ChipKey[];
+export type ChipKey = string;
+export const CHIP_KEYS: ChipKey[] = CATS.map((c) => c.id); // in the admins' order
+// Old labels and ids (after a rename or merge) still find their category.
+const ALIAS = new Map<string, string>();
+for (const c of CATS) for (const a of c.aliases ?? []) ALIAS.set(a.toLowerCase(), c.id);
+export const resolveCategory = (k?: string | null): ChipKey | null => (!k ? null : CHIPS[k] ? k : ALIAS.get(k.toLowerCase()) ?? null);
 
 // A chip's color as a CSS value. Palettes (see Base.astro) can override --chip-<key>;
 // the original color is the fallback.
-export const chipColor = (key: ChipKey) => `var(--chip-${key}, ${CHIPS[key].color})`;
+export const chipColor = (key: ChipKey) => `var(--chip-${key}, ${CHIPS[key]?.color ?? '#777777'})`;
 
 // Curated collections: themes that pull shops by chip within whatever region is being viewed.
-// Curated collections (Highlights): src/data/collections.json, edited on the admin page's Content tab.
+// Curated collections (the Collections section on region pages): src/data/collections.json, edited on the admin page's Content tab.
 export interface Collection { slug: string; title: string; note: string; chips: string[]; scope: string }
 export const COLLECTIONS: Collection[] = (collectionData as any).collections;

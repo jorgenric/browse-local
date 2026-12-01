@@ -1,6 +1,6 @@
 ---
 // Owner tools: one place for a shop's owner. Notices about scheduled admin actions, with a way to counter
-// them (decision 0011); short updates for shoppers ("Fresh from owners"); and links to the storefront
+// them (decision 0011); short updates for shoppers (shown on the shop page); and links to the storefront
 // builder and Shop status. Prototype: anyone can act as the owner, and everything is saved in this browser.
 import Base from '../../../layouts/Base.astro';
 import { shops, crumbsFor, url } from '../../../lib/data';
@@ -11,14 +11,15 @@ export function getStaticPaths() {
   return shops.map((s) => ({ params: { slug: s.slug }, props: { shop: s } }));
 }
 const { shop } = Astro.props as { shop: (typeof shops)[number] };
-const lite = { slug: shop.slug, name: shop.name, chip: shop.chip, chipLabel: CHIPS[shop.chip].label, hood: shop.neighborhood, hoodSlug: shop.hoodSlug, lat: shop.lat, lon: shop.lon, url: url.shop(shop) };
+const lite = { slug: shop.slug, name: shop.name, chip: shop.chip, chipLabel: CHIPS[shop.chip]?.label ?? shop.chip, kind: shop.osmValue, hood: shop.neighborhood, hoodSlug: shop.hoodSlug, lat: shop.lat, lon: shop.lon, url: url.shop(shop) };
 const crumbs = [...crumbsFor('shop', { shop }).slice(0, -1), { label: shop.name, href: url.shop(shop), level: 'Shop' }, { label: 'Owner tools', level: 'Owner' }];
 ---
 <Base title={`Owner tools · ${shop.name}`} crumbs={crumbs} description={`Notices and updates for ${shop.name}'s owner.`}>
   <div class="owner-tools" data-owner-tools data-shop={JSON.stringify(lite)}>
     <p class="eyebrow">For the owner</p>
     <h1>Owner tools</h1>
-    <p class="muted small">Prototype: anyone can act as the owner, and everything is saved in this browser. In the real service you'd sign in with an emailed link.</p>
+    <p class="access card" data-access hidden></p>
+    <p class="muted small" data-signed-as></p>
 
     <section class="card block" aria-labelledby="notices-h">
       <h2 id="notices-h">Notices</h2>
@@ -27,7 +28,7 @@ const crumbs = [...crumbsFor('shop', { shop }).slice(0, -1), { label: shop.name,
 
     <section class="card block" aria-labelledby="post-h">
       <h2 id="post-h">Post an update</h2>
-      <p class="muted small">A short note for shoppers: something new on the shelf, an event, seasonal hours. It shows at the top of your page under Store updates and, for 30 days, in "Fresh from owners" on your neighborhood's page. No prices: they go stale fast.</p>
+      <p class="muted small">A short note for shoppers: something new on the shelf, an event, seasonal hours. It shows at the top of your page under Store updates, and recent updates help your neighborhood and street come up in Featured places. No prices: they go stale fast.</p>
       <form class="post" data-post>
         <label>Update <span class="muted" data-count>0/200</span><textarea name="text" rows="3" maxlength="200" required placeholder="e.g. A truckload of mid-century chairs just arrived."></textarea></label>
         <label>Tag <span class="muted">(optional)</span><span class="hint">A label shown with the update, so shoppers can tell an event from new stock at a glance</span><select name="tag">{UPDATE_TAGS.map((t) => <option value={t}>{t || 'None'}</option>)}</select></label>
@@ -63,6 +64,7 @@ const crumbs = [...crumbsFor('shop', { shop }).slice(0, -1), { label: shop.name,
 <script>
   import { load, counter, ACTIONS, logAddition, appeal, canAppeal, type ShopLite } from '../../../lib/admin';
   import { loadTeam, saveTeam, MAX_EDITORS } from '../../../lib/claims';
+  import { currentAccount, roleFor, signInUrl } from '../../../lib/session';
   import { loadUpdates, saveUpdates, visibleUpdates, daysAgo, agoText } from '../../../lib/owner-updates';
 
   const root = document.querySelector<HTMLElement>('[data-owner-tools]')!;
@@ -94,13 +96,16 @@ const crumbs = [...crumbsFor('shop', { shop }).slice(0, -1), { label: shop.name,
           : canAppeal(r) ? `<form class="counter-form"><label>Appeal: tell ${r.kind === 'super' ? 'another super admin' : 'another admin'} what's going on<span class="hint">It goes to someone other than the person who acted. The action stays in place until they decide.</span><textarea rows="2" maxlength="300" required placeholder="e.g. Those edits were mine. I changed our links because we moved our online store."></textarea></label><div class="btn-row"><button class="btn btn-primary">Send appeal</button></div></form>`
           : `<p class="muted small">There's no other super admin to hear an appeal yet, so this can't be appealed here.</p>`}
       </article>`).join('');
+    // A terms of use change that matters, coming up (T-23): owners get 30 days' notice.
+    const termsSoon = (s?.governance ?? []).find((g: any) => g.kind === 'terms-update' && g.status === 'waiting' && g.payload?.material);
+    const termsHtml = termsSoon ? `<p class="notice ind-notice"><strong>The terms of use change on ${day(termsSoon.effectiveAt)}</strong> (version ${esc(termsSoon.payload.version)}): ${esc(termsSoon.payload.summary)} You'll be asked to agree then. <a href="/terms/">Read the current terms</a>.</p>` : '';
     const frozenHtml = s?.frozen?.[shop.slug] ? '<p class="notice"><strong>Your page is frozen.</strong> Nobody can edit it until the emergency is sorted out. Shop status changes still work.</p>' : '';
-    host.innerHTML = `${frozenHtml}${revHtml}${indHtml}${pending.map((p) => `<article class="notice" data-notice="${p.id}">
+    host.innerHTML = `${termsHtml}${frozenHtml}${revHtml}${indHtml}${pending.map((p) => `<article class="notice" data-notice="${p.id}">
         <p><strong>An admin plans to: ${esc(ACTIONS[p.action].label.toLowerCase())}.</strong> It takes effect on ${day(p.effectiveAt)} unless you respond.</p>
         <p class="muted small">Their reason: "${esc(p.reason)}"${p.action === 'mark-closed' ? ' · Meanwhile your page shows "Reported permanently closed."' : ''}</p>
         <form class="counter-form"><label>Tell the admins what's going on<textarea rows="2" maxlength="300" required placeholder="e.g. We're open, just closed for a week of renovations."></textarea></label>
         <div class="btn-row"><button class="btn btn-primary">Send and stop this</button></div></form>
-      </article>`).join('') || (indHtml || revHtml ? '' : '<p class="muted">Nothing needs your attention. If an admin ever plans to close, hide or change your listing, you\'ll be told here and by email, with a week to respond.</p>')}
+      </article>`).join('') || (indHtml || revHtml || termsHtml ? '' : '<p class="muted">Nothing needs your attention. If an admin ever plans to close, hide or change your listing, you\'ll be told here and by email, with a week to respond.</p>')}
       ${history.length ? `<h3>Recent activity on your listing</h3><ul class="history">${history.map((e) => `<li><span class="muted small">${new Date(e.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span> ${esc(e.action)}: ${esc(e.after)}</li>`).join('')}</ul>` : ''}`;
     host.querySelectorAll<HTMLElement>('[data-rev]').forEach((n) => n.querySelector('form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -132,7 +137,7 @@ const crumbs = [...crumbsFor('shop', { shop }).slice(0, -1), { label: shop.name,
     const v = text.value.trim(); if (!v) return;
     saveUpdates(shop.slug, [...loadUpdates(shop.slug), { id: `${shop.slug}-${Date.now()}`, slug: shop.slug, text: v, tag: (form.elements.namedItem('tag') as HTMLSelectElement).value, at: Date.now() }]);
     form.reset(); root.querySelector('[data-count]')!.textContent = '0/200';
-    root.querySelector('[data-post-result]')!.textContent = 'Posted. It shows under Store updates on your page, and in "Fresh from owners," now.';
+    root.querySelector('[data-post-result]')!.textContent = 'Posted. It shows under Store updates on your page now.';
     renderMine();
   });
 
@@ -166,7 +171,20 @@ const crumbs = [...crumbsFor('shop', { shop }).slice(0, -1), { label: shop.name,
     input.value = ''; teamMsg(`Invite sent to ${email}. The link is good for 7 days.`); renderTeam();
   });
 
-  renderNotices(); renderMine(); renderTeam();
+  // Owner tools are for the shop's owner and editors (simulated sign-in). Editors can't manage who edits.
+  const me = currentAccount(), role = roleFor(shop.slug);
+  const access = root.querySelector<HTMLElement>('[data-access]')!;
+  if (!me || !role) {
+    root.querySelectorAll<HTMLElement>('.block').forEach((b) => (b.hidden = true));
+    access.hidden = false;
+    access.innerHTML = !me
+      ? `<strong>Sign in to use Owner tools.</strong> <a href="${signInUrl(location.pathname)}">Sign in with your email</a>; only ${esc(shop.name)}'s owner and editors can use this page.`
+      : `<strong>Only ${esc(shop.name)}'s owner and editors can use Owner tools.</strong> You're signed in as ${esc(me.email)}. Is this your shop? <a href="${shop.url}build/">Claim it</a>, or <a href="${shop.url}build/?claim=other">tell us what's going on</a> if someone else has it.`;
+  } else {
+    root.querySelector('[data-signed-as]')!.textContent = `Signed in as ${me.name}, ${role === 'owner' ? 'the owner' : 'an editor'}.`;
+    if (role === 'editor') { const t = root.querySelector<HTMLElement>('[aria-labelledby="team-h"]'); if (t) t.hidden = true; }
+    renderNotices(); renderMine(); renderTeam();
+  }
 </script>
 
 <style>
@@ -187,5 +205,6 @@ const crumbs = [...crumbsFor('shop', { shop }).slice(0, -1), { label: shop.name,
   .team li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .4rem .8rem; padding: .5rem .7rem; border: 1px solid var(--line); border-radius: 10px; }
   .post input[type=email] { font: inherit; font-weight: 400; padding: .5rem .7rem; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); min-height: 44px; }
   .ind-notice { border-left-color: var(--accent); }
+  .access { padding: .9rem 1.1rem; border-left: 4px solid var(--accent); }
   .small-btn { min-height: 34px; padding: .2rem .8rem; font-size: .85rem; }
 </style>

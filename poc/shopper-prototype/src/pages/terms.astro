@@ -33,11 +33,24 @@ const version = src.match(/Version:\s*([\d.]+)/)?.[1] ?? '';
     <p class="eyebrow">For shop owners</p>
     <h1>Terms of use</h1>
     <p class="muted small">Version {version}. Owners agree to these when they add or claim a shop. When they change in a way that matters, owners are told 30 days ahead and asked to agree again. Prototype: default text, not yet reviewed by a lawyer.</p>
+    <p class="terms-update card" data-terms-update data-file-version={version} hidden></p>
     <Fragment set:html={html.join('\n')} />
   </article>
 </Base>
 
+<script>
+  // The version in force after a governance update (T-23), with what changed.
+  import { currentTerms } from '../lib/claims';
+  const el = document.querySelector<HTMLElement>('[data-terms-update]');
+  const t = currentTerms();
+  if (el && t.at && t.version !== el.dataset.fileVersion) {
+    el.textContent = `Version ${t.version} has applied since ${new Date(t.at).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}. What changed: ${t.summary}`;
+    el.hidden = false;
+  }
+</script>
+
 <style>
+  .terms-update { padding: .8rem 1rem; border-left: 4px solid var(--accent); }
   .terms { max-width: 720px; }
   .terms :global(h2) { margin-top: 1.8rem; }
   .terms :global(h3) { margin: 1.2rem 0 .4rem; font-size: 1.05rem; }

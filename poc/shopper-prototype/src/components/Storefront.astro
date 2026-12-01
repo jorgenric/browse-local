@@ -24,8 +24,28 @@ const doorLeft = (h >>> 15) % 2 === 0;
 const brick = (h >>> 17) % 4 === 0;
 const glyphs = chip.glyphs;
 
-const name = shop.name.length > 26 ? shop.name.slice(0, 25) + '…' : shop.name;
-const signSize = Math.max(8.5, Math.min(15, 168 / (name.length * 0.56)));
+// The sign: one line when the name fits at a readable size, otherwise a double-height sign with the name split
+// into two balanced lines. Widths are estimated (bold Georgia runs about 0.6em a character); if a line still
+// comes out too wide, textLength squeezes it to fit rather than letting it spill off the sign.
+const SIGN_W = 156, CH = 0.6, SINGLE_MIN = 12.5, SIGN_MAX = 15;
+const clip = (t: string, n: number) => (t.length > n ? t.slice(0, n - 1).trimEnd() + '…' : t);
+const fitSize = (t: string, max: number) => Math.max(8.5, Math.min(max, SIGN_W / (t.length * CH)));
+function signLines(full: string): string[] {
+  if (fitSize(full, SIGN_MAX) >= SINGLE_MIN || !full.includes(' ')) return [clip(full, 30)];
+  const words = full.split(' ');
+  let best = [full, ''], worst = Infinity;
+  for (let i = 1; i < words.length; i++) {
+    const a = words.slice(0, i).join(' '), b = words.slice(i).join(' ');
+    const w = Math.max(a.length, b.length);
+    if (w < worst) { worst = w; best = [a, b]; }
+  }
+  return best.map((t) => clip(t, 24));
+}
+const lines = signLines(shop.name);
+const double = lines.length > 1;
+const signSize = Math.min(...lines.map((t) => fitSize(t, double ? 13.5 : SIGN_MAX)));
+const tooWide = (t: string) => t.length * CH * signSize > SIGN_W;
+const signY = double ? 93 : 100, signH = double ? 33 : 24;
 const lit = shop.claimed;
 const id = `sf-${shop.slug}`;
 
@@ -65,8 +85,11 @@ const winX = doorLeft ? 64 : 18, winW = 118, doorX = doorLeft ? 20 : 150;
   ))}
 
   {/* Sign */}
-  <rect x="16" y="100" width="168" height="24" rx="3" fill={trim} />
-  <text x="100" y="116.5" text-anchor="middle" font-size={signSize} font-family="Georgia, 'Times New Roman', serif" font-weight="700" fill="#fbf6ec" letter-spacing="0.3">{name}</text>
+  <rect x="16" y={signY} width="168" height={signH} rx="3" fill={trim} />
+  {lines.map((t, i) => (
+    <text x="100" y={double ? signY + 14 + i * 14 : 116.5} text-anchor="middle" font-size={signSize} font-family="Georgia, 'Times New Roman', serif" font-weight="700" fill="#fbf6ec" letter-spacing="0.3"
+      textLength={tooWide(t) ? SIGN_W : undefined} lengthAdjust={tooWide(t) ? 'spacingAndGlyphs' : undefined}>{t}</text>
+  ))}
 
   {/* Awning */}
   <path d={`M12 128 H188 L196 150 H4 Z`} style={`fill:${striped ? `url(#${id}-stripes)` : awning}`} />

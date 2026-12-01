@@ -1,17 +1,20 @@
 ---
 // Admin and accountability prototype. People are fictional; shops are real; everything is stored in this browser.
 import Base from '../layouts/Base.astro';
-import { shops, url, corridors, hoods, areas, CITY, STATE } from '../lib/data';
+import { shops, url, corridors, foundBlocks, hoods, areas, CITY, STATE } from '../lib/data';
 // Where this instance's shops sit, for the map-position hints in Shop fixes.
 const span = (xs: number[], d: number) => `${Math.min(...xs).toFixed(d)} to ${Math.max(...xs).toFixed(d)}`;
 const latRange = shops.length ? span(shops.map((s) => s.lat), 2) : '';
 const lonRange = shops.length ? span(shops.map((s) => s.lon), 2) : '';
-import { CHIPS, COLLECTIONS } from '../lib/chips';
+import { CHIPS, CHIP_KEYS, BASE_CATEGORIES, MAX_CATEGORIES, COLLECTIONS } from '../lib/chips';
+import { KIND } from '../lib/search';
 import corridorData from '../data/corridors.json';
 import regionData from '../data/neighborhoods.json';
 import { DOESNT_FIT } from '../lib/fit';
 
-const shopsLite = shops.map((s) => ({ slug: s.slug, name: s.name, chip: s.chip, chipLabel: CHIPS[s.chip].label, hood: s.neighborhood, hoodSlug: s.hoodSlug, lat: s.lat, lon: s.lon, url: url.shop(s), claimed: s.claimed }));
+// Categories for the editor (decision 0027), with how many shops, and claimed shops, use each.
+const categoryList = CHIP_KEYS.map((id) => ({ id, ...CHIPS[id], total: shops.filter((s) => s.chip === id).length, claimed: shops.filter((s) => s.chip === id && s.claimed).length }));
+const shopsLite = shops.map((s) => ({ slug: s.slug, name: s.name, chip: s.chip, chipLabel: CHIPS[s.chip]?.label ?? s.chip, kind: s.osmValue, kindLabel: KIND[s.osmValue] ?? s.osmValue, hood: s.neighborhood, hoodSlug: s.hoodSlug, lat: s.lat, lon: s.lon, url: url.shop(s), claimed: s.claimed }));
 const places = { hoods: hoods.map((h) => ({ slug: h.slug, name: h.name, areaSlug: h.areaSlug, hasPage: h.hasPage })), areas: areas.map((a) => ({ slug: a.slug, name: a.name, hoods: a.hoods.map((h) => h.slug) })) };
 const chipList = Object.entries(CHIPS).map(([k, c]) => ({ key: k, label: c.label, carries: c.carries }));
 
@@ -45,36 +48,33 @@ for (let i = 0; i < shops.length; i++) for (let j = i + 1; j < shops.length; j++
   else if (A.address && A.address === B.address && norm(A.name).slice(0, 4) === norm(B.name).slice(0, 4)) dupPairs.push({ a: A.slug, b: B.slug, why: `Same address (${A.address}), similar name` });
 }
 
-// ---- Content tab: featured streets ----
-// Shops with a street address, for previews; the streets as built; and generated suggestions: runs of
-// four or more shops on one street with no gap over 600 house numbers.
+// ---- Content tab: shopping blocks ----
+// Shops with a street address, for previews; the blocks admins named, as built; and the blocks found in the shop
+// data (decision 0028), including any an admin hid, so they can be unhidden.
 const streetShops = shops.filter((s) => s.street && s.number != null)
   .map((s) => ({ slug: s.slug, name: s.name, street: s.street!, number: s.number!, hoodSlug: s.hoodSlug, hood: s.neighborhood, url: url.shop(s) }));
 const built = (corridorData as any).corridors as { slug: string; street: string; from: number; to: number; name: string; short: string; district: string | null; blurb: string }[];
 const builtUrls = Object.fromEntries(corridors.map((c) => [c.slug, url.corridor(c)]));
+const builtHidden: string[] = (corridorData as any).hidden ?? [];
+const found = foundBlocks().map((c) => ({ slug: c.slug, name: c.name, short: c.short, street: c.street, blurb: c.blurb,
+  from: Math.floor(Math.min(...c.shops.map((x) => x.number!)) / 100) * 100, to: Math.floor(Math.max(...c.shops.map((x) => x.number!)) / 100) * 100 + 99,
+  count: c.shops.length, hoods: [...new Set(c.shops.map((x) => x.neighborhood))], hoodSlugs: [...new Set(c.shops.map((x) => x.hoodSlug))], shopSlugs: c.shops.map((x) => x.slug),
+  url: builtUrls[c.slug] ?? null }));
 const byStreet = new Map<string, typeof streetShops>();
 for (const x of streetShops) { if (!byStreet.has(x.street)) byStreet.set(x.street, []); byStreet.get(x.street)!.push(x); }
-const suggestions: { street: string; from: number; to: number; count: number; hoods: string[] }[] = [];
-for (const [street, list] of byStreet) {
-  const sorted = list.slice().sort((a, b) => a.number - b.number);
-  let run: typeof sorted = [];
-  const flush = () => { if (run.length >= 4) suggestions.push({ street, from: Math.floor(run[0].number / 100) * 100, to: Math.floor(run.at(-1)!.number / 100) * 100 + 99, count: run.length, hoods: [...new Set(run.map((r) => r.hood))] }); run = []; };
-  for (const x of sorted) { if (run.length && x.number - run.at(-1)!.number > 600) flush(); run.push(x); }
-  flush();
-}
-suggestions.sort((a, b) => b.count - a.count);
 const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).map(([st, l]) => ({ street: st, count: l.length }));
 ---
 <Base title="Admin" description="Moderation queue, conflict checks and the append-only admin log (prototype).">
-  <div class="admin" data-admin data-city={CITY.name} data-state={STATE.name} data-lat-range={latRange} data-lon-range={lonRange} data-shops={JSON.stringify(shopsLite)} data-street-shops={JSON.stringify(streetShops)} data-built={JSON.stringify(built)} data-built-urls={JSON.stringify(builtUrls)} data-suggestions={JSON.stringify(suggestions)} data-street-names={JSON.stringify(streetNamesList)} data-collections={JSON.stringify(COLLECTIONS)} data-places={JSON.stringify(places)} data-chip-list={JSON.stringify(chipList)} data-fix-shops={JSON.stringify(fixShops)} data-dups={JSON.stringify(dupPairs)} data-intro-places={JSON.stringify(introPlaces)} data-section-list={JSON.stringify(sectionList)} data-region={JSON.stringify({ sections: (regionData as any).sections })} data-doesnt={JSON.stringify(DOESNT_FIT)}>
+  <div class="admin" data-admin data-categories={JSON.stringify({ list: categoryList, base: BASE_CATEGORIES, max: MAX_CATEGORIES })} data-city={CITY.name} data-state={STATE.name} data-lat-range={latRange} data-lon-range={lonRange} data-shops={JSON.stringify(shopsLite)} data-street-shops={JSON.stringify(streetShops)} data-built={JSON.stringify(built)} data-built-urls={JSON.stringify(builtUrls)} data-found={JSON.stringify(found)} data-built-hidden={JSON.stringify(builtHidden)} data-street-names={JSON.stringify(streetNamesList)} data-collections={JSON.stringify(COLLECTIONS)} data-places={JSON.stringify(places)} data-chip-list={JSON.stringify(chipList)} data-fix-shops={JSON.stringify(fixShops)} data-dups={JSON.stringify(dupPairs)} data-intro-places={JSON.stringify(introPlaces)} data-section-list={JSON.stringify(sectionList)} data-region={JSON.stringify({ sections: (regionData as any).sections })} data-doesnt={JSON.stringify(DOESNT_FIT)}>
     <p class="eyebrow">Admin tools · prototype</p>
     <h1>Accountable administration</h1>
     <p class="lede">Admins are local shop owners and business-group staff. Nothing is blocked for who you are; only the most potentially damaging actions, like closing a nearby rival, are flagged for review; drastic actions wait seven days so the owner (and, for closures, the community) can push back, and everything is written to a log nobody can edit. <span class="muted">People here are fictional; shops are real. Everything is saved in this browser only.</span></p>
 
     <section class="actor card">
-      <label for="actor">Acting as</label>
+      <label for="actor">Signed in as</label>
       <select id="actor" data-actor aria-describedby="actor-hint"></select>
-      <span class="hint" id="actor-hint">Prototype only: switch between sample admins to see what each role and home area can do, and what gets flagged.</span>
+      <span class="hint" id="actor-hint">Admin tools act as the signed-in admin account. Prototype: choosing another admin here signs you in as them (simulated), to see what each role and home area can do.</span>
+      <p class="access" data-admin-gate hidden></p>
       <div class="actor-info" data-actor-info></div>
       <dialog class="super-signin card" data-super-signin aria-labelledby="super-h">
         <form method="dialog">
@@ -88,30 +88,37 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
     </section>
 
     <div class="tabs" role="tablist">
-      <button role="tab" data-tab="queue" aria-selected="true">Queue <span class="count" data-count="queue"></span></button>
-      <button role="tab" data-tab="pending">Scheduled <span class="count" data-count="pending"></span></button>
-      <button role="tab" data-tab="log">Action log <span class="count" data-count="log"></span></button>
-      <button role="tab" data-tab="flagged">Flagged <span class="count" data-count="flagged"></span></button>
+      <button role="tab" data-tab="moderation" aria-selected="true" title="Your queue, scheduled actions, the action log and flagged entries">Moderation <span class="count" data-count="moderation"></span></button>
       <button role="tab" data-tab="content">Content</button>
       <button role="tab" data-tab="admins">Admins &amp; governance</button>
       <button role="tab" data-tab="summary">Public summary</button>
     </div>
 
-    <section data-panel="queue"><div class="items" data-queue></div></section>
-    <section data-panel="pending" hidden><div class="items" data-pending></div></section>
-    <section data-panel="log" hidden>
-      <div class="chain card" data-chain></div>
-      <div class="log-wrap"><table class="log"><thead><tr><th>#</th><th>When</th><th>Who</th><th>Action</th><th>Shop</th><th>Before → after</th><th>Reason</th><th>Hash</th></tr></thead><tbody data-log></tbody></table></div>
+    {/* Moderation: the day-to-day work, under one tab with its own sub-menu (like Content). */}
+    <section data-panel="moderation">
+      <nav class="content-nav" aria-label="Moderation">
+        <button type="button" class="cn" aria-current="true" data-mn="queue">Queue <span class="count" data-count="queue"></span></button>
+        <button type="button" class="cn" data-mn="pending">Scheduled <span class="count" data-count="pending"></span></button>
+        <button type="button" class="cn" data-mn="log">Action log <span class="count" data-count="log"></span></button>
+        <button type="button" class="cn" data-mn="flagged">Flagged <span class="count" data-count="flagged"></span></button>
+      </nav>
+      <div data-mpanel="queue"><div class="items" data-queue></div></div>
+      <div data-mpanel="pending" hidden><div class="items" data-pending></div></div>
+      <div data-mpanel="log" hidden>
+        <div class="chain card" data-chain></div>
+        <div class="log-wrap"><table class="log"><thead><tr><th>#</th><th>When</th><th>Who</th><th>Action</th><th>Shop</th><th>Before → after</th><th>Reason</th><th>Hash</th></tr></thead><tbody data-log></tbody></table></div>
+      </div>
+      <div data-mpanel="flagged" hidden><div data-flagged></div></div>
     </section>
-    <section data-panel="flagged" hidden><div data-flagged></div></section>
     <section data-panel="content" hidden>
       <p class="muted small content-intro">Content that can't be generated from shop data. Every change needs a reason and goes in the action log; stewards propose and a moderator or region admin approves. Any admin can edit anywhere.</p>
       <nav class="content-nav" aria-label="Content">
-        <button type="button" class="cn" aria-current="true" data-cn="streets">Featured streets</button>
+        <button type="button" class="cn" aria-current="true" data-cn="streets">Shopping blocks</button>
         <button type="button" class="cn" data-cn="collections">Collections</button>
         <button type="button" class="cn" data-cn="fixes">Shop fixes</button>
         <button type="button" class="cn" data-cn="intro">Intro text</button>
         <button type="button" class="cn" data-cn="sections">Districts &amp; neighborhoods</button>
+        <button type="button" class="cn" data-cn="categories">Categories</button>
         <button type="button" class="cn" data-cn="seed">Seed with an LLM</button>
       </nav>
       <div data-cpanel="streets"><div data-streets></div></div>
@@ -119,6 +126,7 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
       <div data-cpanel="fixes" hidden><div data-fixes-host></div></div>
       <div data-cpanel="intro" hidden><div data-intro-host></div></div>
       <div data-cpanel="sections" hidden><div data-sections-host></div></div>
+      <div data-cpanel="categories" hidden><div data-categories-host></div></div>
       <div data-cpanel="seed" hidden><div data-seed-host></div></div>
     </section>
     <section data-panel="admins" hidden><div class="people" data-people></div><div data-governance></div><p class="muted small">Home areas (decision 0011): each admin's home area is {CITY.name}, a district or a neighborhood. New items land first in the queue of the admin whose home area covers them, smallest area first, but any admin can act anywhere; acting outside your home area flags the log entry. Nothing is blocked for who you are (decision 0014). Only the most potentially damaging actions are flagged, with a heads-up and Recuse first: a drastic action on a nearby rival, ruling on your own shop's claim or eligibility, or a merge involving your own shop or a rival.</p></section>
@@ -131,12 +139,14 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
 <script>
   import { ADMINS, ACTIONS, REASON_EXAMPLES, WAIT_DAYS, load, save, seed, act, counter, withdraw, takeEffect, homeAdmin, recuse, verifyChain, tamper, publicSummary, competes, headsUp, contentCheck, logContent, setSections, regionHoods, scheduleShopFix, unhideShop, ownShop, damagingHeadsUp, FLAG_MERGE, FLAG_RIVAL, FLAG_OWN, FLAG_SUPER, FLAG_EMERGENCY, EMERGENCY_CATEGORIES, reverse, proposeGov, objectGov, withdrawGov, govTakeEffect, homeOrgDecide, regionSetting, type Role, type State, type ShopLite, type Item, type ActionId } from '../lib/admin';
   import { attachHoodSuggest } from '../lib/geocode';
+  import { currentAccount, currentEmail, sendLink, useLink, signInUrl } from '../lib/session';
+  import { KIND as KIND_LABELS } from '../lib/search';
   import { loadContent, saveContent, resetContent, exportStreets, exportCollections, exportFixes, exportIntros, exportSectionNames, exportRegion, streetNames, slugOf, type StreetDef, type CollectionDef, type ShopFixDef, type IntroDef, type SectionNameDef, type RegionDef } from '../lib/content';
   import { loadOwnerStatus, saveOwnerStatus, statusOf } from '../lib/shop-status';
   import { publishedSlugs, loadDraft, ownerCategories } from '../lib/builder-store';
   import { allUpdates } from '../lib/owner-updates';
   import { loadAdded, upsertAdded, exportAdded, possibleDuplicates, addressOf, newShopUrl, setAddedStatus, waitingOn, type AddedShop, hasDetails } from '../lib/added-shops';
-  import { loadClaims, loadAltRequests, METHOD_LABEL } from '../lib/claims';
+  import { loadClaims, loadAltRequests, METHOD_LABEL, currentTerms } from '../lib/claims';
   import { buildPrompt, parseSeed, screenShops, FORMAT_DOC, EXAMPLE, type SeedFile, type ScreenedShop } from '../lib/llm-seed';
   import { CHIPS } from '../lib/chips';
 
@@ -150,7 +160,9 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
     return c && CHIPS[c] ? { ...x, chip: c, chipLabel: CHIPS[c].label } : x;
   });
   // Shops added after seeding (decision 0013) join the list, so queue items and the log can point to them.
-  for (const a of loadAdded()) if (!shops.some((x) => x.slug === a.slug)) shops.push({ slug: a.slug, name: a.name, chip: a.chip, chipLabel: CHIPS[a.chip as keyof typeof CHIPS]?.label ?? a.chip, hood: a.hood, hoodSlug: a.hoodSlug, lat: a.lat, lon: a.lon, url: newShopUrl(a) });
+  // An added shop's kind in words ("yarn shop") → the map tag seeded shops use ("wool"), so the rival check can compare them.
+  const kindKey = (k?: string) => { const w = String(k ?? '').toLowerCase(); return Object.entries(KIND_LABELS).find(([, v]) => v.toLowerCase() === w)?.[0] ?? w; };
+  for (const a of loadAdded()) if (!shops.some((x) => x.slug === a.slug)) shops.push({ slug: a.slug, name: a.name, chip: a.chip, chipLabel: CHIPS[a.chip]?.label ?? a.chip, kind: kindKey(a.kind), kindLabel: a.kind, hood: a.hood, hoodSlug: a.hoodSlug, lat: a.lat, lon: a.lon, url: newShopUrl(a) });
   const shop = (slug: string) => shops.find((s) => s.slug === slug)!;
   const $ = <T extends Element = HTMLElement>(s: string) => root.querySelector<T>(s)!;
   const esc = (s: string) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
@@ -236,12 +248,27 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
   // ---- Acting as ----------------------------------------------------------------
   const actorSel = $<HTMLSelectElement>('[data-actor]');
   actorSel.innerHTML = ADMINS.map((a) => `<option value="${a.id}">${esc(a.name)} · ${a.role}, ${a.regionLabel}</option>`).join('');
+  // Accounts (simulated sign-in): the admin is whoever is signed in; each admin's account is <id>@admins.example.
+  const adminEmail = (a: { id: string }) => `${a.id}@admins.example`;
+  const signedInAdmin = () => { const e = currentEmail(); return ADMINS.find((a) => adminEmail(a) === e); };
+  const signInAsAdmin = (a: { id: string }) => { const l = sendLink(adminEmail(a), '/admin/'); useLink(l.token); };
+  {
+    const acct = currentAccount(), adm = signedInAdmin(), gate = $('[data-admin-gate]');
+    if (adm) { s.actor = adm.id; save(s); }
+    else {
+      // Not an admin account: the tools stay hidden until you sign in as one.
+      gate.hidden = false;
+      gate.innerHTML = acct ? `<strong>${esc(acct.email)} isn't an admin account.</strong> Admin tools are for the community's volunteer admins. Prototype: choose a sample admin above to sign in as them.` : `<strong>Sign in to use admin tools.</strong> <a href="${signInUrl('/admin/')}">Sign in with your email</a>. Prototype: or choose a sample admin above.`;
+      root.querySelectorAll<HTMLElement>('.tabs, [data-panel]').forEach((el) => (el.hidden = true));
+    }
+  }
   actorSel.value = s.actor;
   // Super admins sign in with a second factor (T-18): prototype, a code shown on screen, remembered for this tab.
+  const superOk = (id: string) => { try { return sessionStorage.getItem(`ww:super-ok:${id}`) === '1'; } catch { return false; } };
   actorSel.addEventListener('change', () => {
     const next = ADMINS.find((a) => a.id === actorSel.value)!;
-    const ok = (() => { try { return sessionStorage.getItem(`ww:super-ok:${next.id}`) === '1'; } catch { return false; } })();
-    if (next.role !== 'Super admin' || ok) { s.actor = next.id; save(s); render(); return; }
+    const ok = superOk(next.id);
+    if (next.role !== 'Super admin' || ok) { signInAsAdmin(next); s.actor = next.id; save(s); location.reload(); return; }
     const dlg = $<HTMLDialogElement>('[data-super-signin]'), code = String(Math.floor(100000 + Math.random() * 900000));
     dlg.querySelector('[data-super-name]')!.textContent = next.name;
     dlg.querySelector('[data-super-code]')!.textContent = code;
@@ -252,10 +279,21 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
       e.preventDefault();
       if (input.value.replace(/\D/g, '') !== code) { msg.textContent = "That code doesn't match."; return; }
       try { sessionStorage.setItem(`ww:super-ok:${next.id}`, '1'); } catch {}
-      dlg.close(); s.actor = next.id; save(s); render(); toast(`Signed in as ${next.name}, super admin. Every action you take is flagged and can be reversed.`);
+      dlg.close(); signInAsAdmin(next); s.actor = next.id; save(s); location.reload();
     };
     dlg.querySelector<HTMLButtonElement>('[data-super-cancel]')!.onclick = () => { dlg.close(); actorSel.value = s.actor; };
   });
+  // A super admin who signed in elsewhere still takes the second step before the tools open.
+  {
+    const adm = signedInAdmin();
+    if (adm?.role === 'Super admin' && !superOk(adm.id)) {
+      const gate = $('[data-admin-gate]');
+      gate.hidden = false;
+      gate.innerHTML = `<strong>${esc(adm.name)} is a super admin account.</strong> Enter the code from your authenticator app to continue. <button type="button" class="btn small-btn" data-second-factor>Enter code</button>`;
+      root.querySelectorAll<HTMLElement>('.tabs, [data-panel]').forEach((el) => (el.hidden = true));
+      gate.querySelector('[data-second-factor]')!.addEventListener('click', () => { actorSel.value = adm.id; actorSel.dispatchEvent(new Event('change')); });
+    }
+  }
   const me = () => ADMINS.find((a) => a.id === s.actor)!;
 
   function renderActor() {
@@ -286,7 +324,7 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
         ${done ? `<p class="outcome">✓ ${esc(i.outcome ?? 'Done')}</p>${revFor(i) ? `<div class="reverse-box" data-reverse="${revFor(i)!.id}">
             <p class="muted small">${revFor(i)!.kind === 'super' ? 'A super admin action: it took effect right away and can be reversed by a super admin.' : `An emergency action (${esc(revFor(i)!.category ?? 'emergency')}): it can be reversed by any moderator, region admin or super admin.`}${revFor(i)!.appeal ? ` The owner has appealed; ${esc(revFor(i)!.appeal!.toName)} is deciding.` : ''}</p>
             <form class="reverse-form"><label>Why reverse it? (required, goes in the log)<input required maxlength="160" placeholder="e.g. The owner showed the account wasn't taken over; restoring the page"></label><button class="btn">Reverse in one step</button></form>
-            <div class="result" aria-live="polite"></div></div>` : ''}` : i.status === 'scheduled' ? `<p class="outcome pending">Scheduled: takes effect in ${WAIT_DAYS} days unless countered. See the Scheduled tab.</p>` : `
+            <div class="result" aria-live="polite"></div></div>` : ''}` : i.status === 'scheduled' ? `<p class="outcome pending">Scheduled: takes effect in ${WAIT_DAYS} days unless countered. See Moderation › Scheduled.</p>` : `
         <div class="act">
           <div class="btn-row">${i.actions.map((a) => `<button type="button" class="btn ${ACTIONS[a].drastic ? 'drastic' : ''}" data-act="${a}">${ACTIONS[a].label}${ACTIONS[a].drastic ? (me().role === 'Super admin' ? ' <small>takes effect now</small>' : ` <small>waits ${WAIT_DAYS} days</small>`) : ''}</button>`).join('')}
             <button type="button" class="btn linkish" data-recuse>Recuse</button></div>
@@ -312,7 +350,7 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
     const mineOpen = allOpen.filter(isMine);
     const open = queueView === 'mine' ? mineOpen : allOpen;
     const done = s.items.filter((i) => i.status === 'done' && (queueView === 'all' || isMine(i)));
-    $('[data-queue]').innerHTML = `<div class="queue-view" role="group" aria-label="Show">
+    $('[data-queue]').innerHTML = `<div class="queue-view" role="group" aria-label="Show"><span class="qv-label">Show</span>
         <button type="button" class="cn" data-qv="mine" aria-current="${queueView === 'mine'}">Your queue <span class="count">${mineOpen.length}</span></button>
         <button type="button" class="cn" data-qv="all" aria-current="${queueView === 'all'}">All open <span class="count">${allOpen.length}</span></button>
       </div>`
@@ -454,7 +492,7 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
     const p = publicSummary(s.log);
     const monthName = new Date(`${p.month}-15`).toLocaleString('en-US', { month: 'long', year: 'numeric' });
     $('[data-summary]').innerHTML = `<div class="card summary"><h2>Admin activity, ${esc(CITY_NAME)} · ${monthName}</h2>
-      <p class="muted">This is what the public sees each month (decision 0004): counts only, no admin names, no shops.</p>
+      <p class="muted">Published for everyone at <a href="/activity/">Admin activity</a>, by month and by district (decision 0004): counts only, no admin names, no shops.</p>
       <table class="sum">${p.counts.map(([k, n]) => `<tr><th>${esc(k)}</th><td>${n}</td></tr>`).join('')}
         <tr><th>Actions blocked (role)</th><td>${p.blocked}</td></tr>
         <tr><th>Actions flagged (drastic action on a nearby rival, ruling on own shop, merges involving either)</th><td>${p.flagged}</td></tr>
@@ -464,15 +502,18 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
         <tr><th>Took effect after ${WAIT_DAYS} days with no counter</th><td>${p.tookEffect}</td></tr></table></div>`;
   }
 
-  // ---- Content: featured streets ---------------------------------------------------------
+  // ---- Content: shopping blocks -----------------------------------------------------------
   type StreetShop = { slug: string; name: string; street: string; number: number; hoodSlug: string; hood: string; url: string };
   const streetShops: StreetShop[] = JSON.parse(root.dataset.streetShops!);
   const built: StreetDef[] = JSON.parse(root.dataset.built!);
   const builtUrls: Record<string, string> = JSON.parse(root.dataset.builtUrls!);
-  const suggestions: { street: string; from: number; to: number; count: number; hoods: string[] }[] = JSON.parse(root.dataset.suggestions!);
+  type Found = { slug: string; name: string; short: string; street: string; blurb: string; from: number; to: number; count: number; hoods: string[]; hoodSlugs: string[]; shopSlugs: string[]; url: string | null };
+  const found: Found[] = JSON.parse(root.dataset.found!);
+  const builtHidden: string[] = JSON.parse(root.dataset.builtHidden!);
   const streetNameList: { street: string; count: number }[] = JSON.parse(root.dataset.streetNames!);
   let content = loadContent();
   const streets = (): StreetDef[] => (content.streets ??= built.map((b) => ({ ...b, status: 'live' as const })));
+  const hiddenBlocks = (): string[] => (content.hiddenBlocks ??= [...builtHidden]);
   const shopsOn = (d: Pick<StreetDef, 'street' | 'from' | 'to'>) => streetShops.filter((x) => x.street === d.street && x.number >= d.from && x.number <= d.to).sort((a, b) => a.number - b.number);
   const hoodsOf = (list: StreetShop[]) => [...new Set(list.map((x) => x.hoodSlug))];
   const hoodNames = (list: StreetShop[]) => [...new Set(list.map((x) => x.hood))].join(', ');
@@ -495,7 +536,7 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
       <p>${esc(d.blurb)}</p>
       ${structural(d) ? `<p class="rebuild-note">${d.status === 'removed' ? 'Hidden from cards and links now; its page goes away when the site is rebuilt.' : isBuilt(d.slug) ? 'Range changed: the street page updates when the site is rebuilt from the exported file.' : 'New: its page is created when the site is rebuilt from the exported file.'}</p>` : ''}
       ${d.status === 'proposed' ? `<p class="routed">Proposed by ${esc(proposer(d.proposedBy))}. A moderator or region admin can approve it.</p>` : ''}
-      ${p ? `<p class="routed">Proposed by ${esc(proposer(p.proposedBy))}: ${p.status === 'removed' ? '<strong>remove this street</strong>' : esc(diff(d, p as StreetDef) || 'no changes')}.</p>` : ''}
+      ${p ? `<p class="routed">Proposed by ${esc(proposer(p.proposedBy))}: ${p.status === 'removed' ? '<strong>remove this block</strong>' : esc(diff(d, p as StreetDef) || 'no changes')}.</p>` : ''}
       <div class="btn-row">
         ${d.status === 'proposed' || p ? `<button type="button" class="btn btn-primary" data-s-approve>Approve</button><button type="button" class="btn" data-s-reject>Reject</button>` : ''}
         ${d.status !== 'removed' && d.status !== 'proposed' && !p ? `<button type="button" class="btn" data-s-edit>Edit</button><button type="button" class="btn" data-s-remove>Remove</button>` : ''}
@@ -518,10 +559,10 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
 
   function editorHtml(d: StreetDef, isNew: boolean) {
     return `<article class="card street-editor" data-editor>
-      <h3>${isNew ? 'New featured street' : `Edit ${esc(d.name)}`}</h3>
+      <h3>${isNew ? 'New shopping block' : `Edit ${esc(d.name)}`}</h3>
       <div class="ed-grid">
         <div class="ed-fields">
-          <label>Street<span class="hint">The street the featured stretch runs along. The count is shops on it citywide.</span><select data-f="street">${streetNameList.map((x) => `<option value="${esc(x.street)}" ${x.street === d.street ? 'selected' : ''}>${esc(x.street)} (${x.count} shops)</option>`).join('')}</select></label>
+          <label>Street<span class="hint">The street the block runs along. The count is shops on it citywide.</span><select data-f="street">${streetNameList.map((x) => `<option value="${esc(x.street)}" ${x.street === d.street ? 'selected' : ''}>${esc(x.street)} (${x.count} shops)</option>`).join('')}</select></label>
           <div class="ed-row"><label>From house number<span class="hint">Where the stretch starts</span><input type="number" min="0" step="100" data-f="from" value="${d.from}" placeholder="e.g. 7600"></label><label>To house number<span class="hint">Where it ends; shops in between are included</span><input type="number" min="0" step="1" data-f="to" value="${d.to}" placeholder="e.g. 8399"></label></div>
           <div class="ed-row"><label>Name<span class="hint">The page title</span><input data-f="name" maxlength="60" value="${esc(d.name)}" placeholder="e.g. SE Stark Street"></label><label>Short name<span class="hint">For cards and buttons where space is tight</span><input data-f="short" maxlength="30" value="${esc(d.short)}" placeholder="e.g. SE Stark"></label></div>
           <label>Business area <span class="muted">(optional)</span><span class="hint">A name locals use for this stretch, shown with the street</span><input data-f="district" maxlength="40" value="${esc(d.district ?? '')}" placeholder="e.g. Gateway"></label>
@@ -546,44 +587,103 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
     if (d.to <= d.from) errs.push('"To" must be higher than "From."');
     if (!d.name || !d.short) errs.push('Give it a name and a short name.');
     if (!d.blurb) errs.push('Write a one-sentence blurb.');
-    if (list.length < 3) errs.push(`Only ${list.length} shop${list.length === 1 ? '' : 's'} in this range; a featured street needs at least 3.`);
+    if (list.length < 3) errs.push(`Only ${list.length} shop${list.length === 1 ? '' : 's'} in this range; a shopping block needs at least 3.`);
     const ov = overlaps(d);
     if (ov.length) errs.push(`Overlaps ${ov.map((o) => o.name).join(', ')} on the same street.`);
-    if (isNew && streets().some((o) => o.slug === d.slug)) errs.push('A featured street with this short name already exists.');
+    if (isNew && streets().some((o) => o.slug === d.slug)) errs.push('A shopping block with this short name already exists.');
     if (hoodsOf(list).length > 1) warns.push(`Runs through ${hoodsOf(list).length} neighborhoods; it will be listed on each.`);
     return { errs, warns, list };
+  }
+
+  // A found block is covered when a named block on the same street overlaps it (the named one replaces it at build).
+  const coveredBy = (f: Found) => streets().find((o) => o.status !== 'removed' && o.street === f.street && o.from <= f.to && f.from <= o.to);
+  function foundCard(f: Found) {
+    const hidden = hiddenBlocks().includes(f.slug);
+    return `<article class="item card street-item found-item" data-found-block="${esc(f.slug)}">
+      <div class="item-head">${hidden ? '<span class="badge-c removed">Hidden</span>' : '<span class="badge-c live">Live</span>'}<h3>${esc(f.name)}</h3>${f.url && !hidden ? `<a class="small" href="${f.url}">View page</a>` : ''}</div>
+      <p class="muted small">${esc(range(f))} · ${f.count} shops · ${esc(f.hoods.join(', '))}</p>
+      <p>${esc(f.blurb)}</p>
+      ${hidden && !builtHidden.includes(f.slug) ? '<p class="rebuild-note">Hidden from cards and links now; its page goes away when the site is rebuilt from the exported file.</p>' : ''}
+      ${!hidden && builtHidden.includes(f.slug) ? '<p class="rebuild-note">Unhidden: its page comes back when the site is rebuilt from the exported file.</p>' : ''}
+      <div class="btn-row">
+        ${hidden ? '<button type="button" class="btn" data-b-unhide>Unhide</button>' : '<button type="button" class="btn" data-b-name title="Opens the editor filled in with this block; saving gives it your name and blurb">Name it</button><button type="button" class="btn" data-b-hide title="Takes it off Featured places, search and every page">Hide</button>'}
+      </div>
+      <form class="reason" data-b-reason hidden><label><span data-b-reason-label>Reason (required, goes in the log)</span><input required maxlength="160"></label><p class="heads-up" hidden></p><div class="btn-row"><button class="btn btn-primary">Confirm</button><button type="button" class="btn" data-cancel>Cancel</button></div></form>
+      <div class="result" aria-live="polite"></div>
+    </article>`;
   }
 
   function renderStreets() {
     const host = $('[data-streets]');
     const list = streets();
-    const taken = (sg: (typeof suggestions)[number]) => list.some((o) => o.status !== 'removed' && o.street === sg.street && o.from <= sg.to && sg.from <= o.to);
-    const open = suggestions.filter((sg) => !taken(sg)).slice(0, 6);
-    const changed = list.some(structural);
+    const openFound = found.filter((f) => !coveredBy(f));
+    const hiddenChanged = hiddenBlocks().length !== builtHidden.length || hiddenBlocks().some((x) => !builtHidden.includes(x));
+    const changed = list.some(structural) || hiddenChanged;
+    const liveCount = list.filter((d) => d.status !== 'removed').length + openFound.filter((f) => !hiddenBlocks().includes(f.slug)).length;
     host.innerHTML = `
       <div class="streets-head">
-        <h2>Featured streets <span class="count">${list.filter((d) => d.status !== 'removed').length}</span></h2>
-        <button type="button" class="btn btn-primary" data-s-new>New featured street</button>
+        <h2>Shopping blocks <span class="count">${liveCount}</span></h2>
+        <button type="button" class="btn btn-primary" data-s-new title="Add a block the shop data misses">New shopping block</button>
       </div>
+      <p class="muted small">Stretches of street with shops close together, found in the shop data. Give one a better name or description, hide one that doesn't make sense, or add one the data misses.</p>
       <div data-editor-host></div>
-      ${changed ? `<div class="card rebuild"><p><strong>Some changes need a rebuild.</strong> Names, blurbs, districts and removals already show on shopper pages in this browser. New streets and changed ranges change which pages exist: export <code>corridors.json</code>, replace <code>src/data/corridors.json</code> with it and rebuild.</p><div class="btn-row"><button type="button" class="btn" data-s-export="download">Download corridors.json</button><button type="button" class="btn" data-s-export="copy">Copy JSON</button></div></div>` : ''}
-      <div class="items">${list.map(streetCard).join('')}</div>
-      ${open.length ? `<h3 class="sugg-h">Suggested stretches</h3><p class="muted small">Generated from shop addresses: four or more shops close together on one street, not already featured. A suggestion only fills in the form; the name and blurb are yours.</p>
-      <ul class="sugg">${open.map((sg, i) => `<li><span><strong>${esc(streetNames(sg.street).name)}</strong> ${sg.from}–${sg.to} · ${sg.count} shops · ${esc(sg.hoods.join(', '))}</span><button type="button" class="btn small-btn" data-s-suggest="${suggestions.indexOf(sg)}">Use this</button></li>`).join('')}</ul>` : ''}
+      ${changed ? `<div class="card rebuild"><p><strong>Some changes need a rebuild.</strong> Names, blurbs, districts, removals and hidden blocks already show on shopper pages in this browser. New blocks, changed ranges and unhidden blocks change which pages exist: export <code>corridors.json</code>, replace <code>src/data/corridors.json</code> with it and rebuild.</p><div class="btn-row"><button type="button" class="btn" data-s-export="download">Download corridors.json</button><button type="button" class="btn" data-s-export="copy">Copy JSON</button></div></div>` : ''}
+      <h3 class="sugg-h">Named by an admin <span class="count">${list.length}</span></h3>
+      <p class="muted small">Each has a name and blurb an admin wrote. A named block replaces any found block it overlaps.</p>
+      <div class="items">${list.map(streetCard).join('') || '<p class="muted">None yet.</p>'}</div>
+      <h3 class="sugg-h">Found in the shop data <span class="count">${openFound.length}</span></h3>
+      <p class="muted small">On each street, the stretch of about ten blocks with the most shops, when it has at least five. These update by themselves as shops are added. Name one to give it your own name and blurb; hide one that doesn't make sense as a place to browse.</p>
+      <div class="items">${openFound.map(foundCard).join('') || '<p class="muted">None.</p>'}</div>
       ${!changed ? `<p class="muted small export-line">Export the live list any time: <button type="button" class="linklike" data-s-export="download">download corridors.json</button></p>` : ''}`;
     host.querySelector('[data-s-new]')!.addEventListener('click', () => openEditor(null));
-    host.querySelectorAll<HTMLButtonElement>('[data-s-suggest]').forEach((b) => b.addEventListener('click', () => {
-      const sg = suggestions[Number(b.dataset.sSuggest)];
-      const n = streetNames(sg.street);
-      openEditor(null, { slug: '', street: sg.street, from: sg.from, to: sg.to, name: n.name, short: n.short, district: null, blurb: '' });
-    }));
     host.querySelectorAll<HTMLButtonElement>('[data-s-export]').forEach((b) => b.addEventListener('click', () => exportFile(b.dataset.sExport as 'download' | 'copy')));
     for (const card of host.querySelectorAll<HTMLElement>('[data-street]')) wireStreet(card);
+    for (const card of host.querySelectorAll<HTMLElement>('[data-found-block]')) wireFound(card);
     if (editing) mountEditor();
   }
 
+  // Hide or unhide a found block: logged with a reason, and undoable. A moderator or region admin does it; stewards can't.
+  function wireFound(card: HTMLElement) {
+    const f = found.find((x) => x.slug === card.dataset.foundBlock)!;
+    const form = card.querySelector<HTMLFormElement>('[data-b-reason]')!;
+    const result = card.querySelector<HTMLElement>('.result')!;
+    let mode: 'hide' | 'unhide' = 'hide';
+    const ask = (m: typeof mode) => {
+      mode = m;
+      const c = contentCheck(me(), f.hoodSlugs, f.shopSlugs);
+      const hu = form.querySelector<HTMLElement>('.heads-up')!;
+      hu.hidden = !c.flag; hu.innerHTML = c.flag ? `<strong>Heads-up:</strong> ${esc(c.flag)}.` : '';
+      form.querySelector<HTMLElement>('[data-b-reason-label]')!.textContent = m === 'hide' ? 'Why hide it? (required, goes in the log)' : 'Why unhide it? (required, goes in the log)';
+      form.querySelector<HTMLInputElement>('input')!.placeholder = m === 'hide' ? 'e.g. Three strip malls far apart, not a block to walk' : 'e.g. Hidden by mistake; it is a real shopping block';
+      form.querySelector<HTMLButtonElement>('.btn-primary')!.textContent = m === 'hide' ? 'Confirm: Hide' : 'Confirm: Unhide';
+      form.hidden = false; form.querySelector('input')!.focus();
+    };
+    card.querySelector('[data-b-name]')?.addEventListener('click', () => openEditor(null, { slug: '', street: f.street, from: f.from, to: f.to, name: f.name, short: f.short, district: null, blurb: f.blurb }));
+    card.querySelector('[data-b-hide]')?.addEventListener('click', () => ask('hide'));
+    card.querySelector('[data-b-unhide]')?.addEventListener('click', () => ask('unhide'));
+    form.querySelector('[data-cancel]')!.addEventListener('click', () => { form.hidden = true; });
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const reason = form.querySelector('input')!.value.trim();
+      const action = mode === 'hide' ? 'Hide shopping block' : 'Unhide shopping block';
+      const before = mode === 'hide' ? 'Live' : 'Hidden';
+      const c = contentCheck(me(), f.hoodSlugs, f.shopSlugs);
+      const msg = !c.ok ? c.reason! : c.propose ? 'Stewards can name a block for approval, but a moderator or region admin hides or unhides one.' : '';
+      if (msg) {
+        await logContent(s, { action, target: f.slug, targetName: f.name, before, after: 'Blocked', reason: msg, kind: 'blocked' });
+        result.className = 'result blocked'; result.innerHTML = `<strong>Blocked.</strong> ${esc(msg)} The block is in the log.`;
+        form.hidden = true; renderCounts(); renderLog(); return;
+      }
+      content.hiddenBlocks = mode === 'hide' ? [...new Set([...hiddenBlocks(), f.slug])] : hiddenBlocks().filter((x) => x !== f.slug);
+      await logContent(s, { action, target: f.slug, targetName: f.name, before, after: mode === 'hide' ? 'Hidden' : 'Live', reason, flag: c.flag });
+      persist();
+      toast(`${mode === 'hide' ? 'Hidden' : 'Unhidden'}. Logged.`);
+      render();
+    });
+  }
+
   function exportFile(how: 'download' | 'copy') {
-    const json = JSON.stringify(exportStreets(streets()), null, 2) + '\n';
+    const json = JSON.stringify(exportStreets(streets(), hiddenBlocks()), null, 2) + '\n';
     if (how === 'copy') { navigator.clipboard?.writeText(json).then(() => toast('corridors.json copied.'), () => toast('Copy failed; use Download instead.')); return; }
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
@@ -626,7 +726,7 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
       const hu = ed.querySelector<HTMLElement>('[data-ed-headsup]')!;
       hu.hidden = !c.flag && c.ok; hu.innerHTML = !c.ok ? `<strong>Outside your region.</strong> ${esc(c.reason!)}` : c.flag ? `<strong>Heads-up:</strong> ${esc(c.flag)}. You can still save; the log entry will be flagged.` : '';
       const save = ed.querySelector<HTMLButtonElement>('[data-ed-save]')!;
-      save.textContent = c.propose ? 'Propose' : isNew ? 'Add featured street' : 'Save changes';
+      save.textContent = c.propose ? 'Propose' : isNew ? 'Add shopping block' : 'Save changes';
       save.disabled = errs.length > 0;
     };
     ed.addEventListener('input', update);
@@ -642,20 +742,20 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
       const c = contentCheck(me(), hoodsOf(list), list.map((x) => x.slug));
       const before = isNew ? 'None' : range(streets().find((x) => x.slug === editing!.slug)!);
       if (!c.ok) {
-        await logContent(s, { action: isNew ? 'Add featured street' : 'Edit featured street', target: d.slug, targetName: d.name, before, after: 'Blocked', reason: c.reason!, kind: 'blocked' });
+        await logContent(s, { action: isNew ? 'Add shopping block' : 'Edit shopping block', target: d.slug, targetName: d.name, before, after: 'Blocked', reason: c.reason!, kind: 'blocked' });
         result.className = 'result blocked'; result.innerHTML = `<strong>Blocked: outside your region.</strong> ${esc(c.reason!)} The block is in the log.`;
         renderCounts(); renderLog(); return;
       }
       if (isNew) {
         streets().push({ ...d, status: c.propose ? 'proposed' : 'live', proposedBy: c.propose ? me().id : undefined });
-        await logContent(s, { action: c.propose ? 'Propose featured street' : 'Add featured street', target: d.slug, targetName: d.name, before: 'None', after: `${range(d)} · ${list.length} shops${c.propose ? ' (awaiting approval)' : ''}`, reason, flag: c.flag });
+        await logContent(s, { action: c.propose ? 'Propose shopping block' : 'Add shopping block', target: d.slug, targetName: d.name, before: 'None', after: `${range(d)} · ${list.length} shops${c.propose ? ' (awaiting approval)' : ''}`, reason, flag: c.flag });
       } else {
         const cur = streets().find((x) => x.slug === editing!.slug)!;
         const change = diff(cur, d);
         if (!change) { result.className = 'result blocked'; result.textContent = 'Nothing has changed.'; return; }
         if (c.propose) cur.pending = { ...d, pending: undefined, proposedBy: me().id } as StreetDef;
         else Object.assign(cur, d);
-        await logContent(s, { action: c.propose ? 'Propose featured street change' : 'Edit featured street', target: cur.slug, targetName: cur.name, before, after: change, reason, flag: c.flag });
+        await logContent(s, { action: c.propose ? 'Propose shopping block change' : 'Edit shopping block', target: cur.slug, targetName: cur.name, before, after: change, reason, flag: c.flag });
       }
       persist(); editing = null;
       toast(c.propose ? 'Proposed. A moderator or region admin can approve it. Logged.' : 'Saved and logged.');
@@ -676,7 +776,7 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
       const hu = form.querySelector<HTMLElement>('.heads-up')!;
       hu.hidden = !c.flag; hu.innerHTML = c.flag ? `<strong>Heads-up:</strong> ${esc(c.flag)}.` : '';
       form.querySelector<HTMLElement>('[data-s-reason-label]')!.textContent = label;
-      form.querySelector<HTMLInputElement>('input')!.placeholder = ({ remove: 'e.g. Most shops on this stretch closed this year', restore: 'e.g. Two new shops opened; enough to feature again', approve: 'e.g. Checked the range covers 76th to 82nd and read the blurb', reject: 'e.g. Overlaps the existing Stark Street feature' } as Record<string, string>)[m!] ?? '';
+      form.querySelector<HTMLInputElement>('input')!.placeholder = ({ remove: 'e.g. Most shops on this stretch closed this year', restore: 'e.g. Two new shops opened; enough to feature again', approve: 'e.g. Checked the range covers 76th to 82nd and read the blurb', reject: 'e.g. Overlaps the existing SE Stark block' } as Record<string, string>)[m!] ?? '';
       form.querySelector<HTMLButtonElement>('.btn-primary')!.textContent = `Confirm: ${m![0].toUpperCase()}${m!.slice(1)}`;
       form.hidden = false; form.querySelector('input')!.focus();
     };
@@ -694,7 +794,7 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
       const list = shopsOn(target);
       const c = contentCheck(me(), hoodsOf(list), list.map((x) => x.slug));
       const block = async (msg: string) => {
-        await logContent(s, { action: `${mode![0].toUpperCase()}${mode!.slice(1)} featured street`, target: d.slug, targetName: d.name, before, after: 'Blocked', reason: msg, kind: 'blocked' });
+        await logContent(s, { action: `${mode![0].toUpperCase()}${mode!.slice(1)} shopping block`, target: d.slug, targetName: d.name, before, after: 'Blocked', reason: msg, kind: 'blocked' });
         result.className = 'result blocked'; result.innerHTML = `<strong>Blocked.</strong> ${esc(msg)} The block is in the log.`;
         form.hidden = true; renderCounts(); renderLog();
       };
@@ -706,16 +806,16 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
       }
       let action = '', after = '';
       if (mode === 'remove' || mode === 'restore') {
-        if (c.propose) { d.pending = { ...d, pending: undefined, status: mode === 'remove' ? 'removed' : 'live', proposedBy: me().id } as StreetDef; action = `Propose ${mode} featured street`; after = 'Awaiting approval'; }
-        else { d.status = mode === 'remove' ? 'removed' : 'live'; action = `${mode === 'remove' ? 'Remove' : 'Restore'} featured street`; after = d.status === 'removed' ? 'Removed' : 'Live'; }
+        if (c.propose) { d.pending = { ...d, pending: undefined, status: mode === 'remove' ? 'removed' : 'live', proposedBy: me().id } as StreetDef; action = `Propose ${mode} shopping block`; after = 'Awaiting approval'; }
+        else { d.status = mode === 'remove' ? 'removed' : 'live'; action = `${mode === 'remove' ? 'Remove' : 'Restore'} shopping block`; after = d.status === 'removed' ? 'Removed' : 'Live'; }
       } else if (mode === 'approve') {
         if (d.pending) { const change = d.pending.status === 'removed' ? 'Removed' : diff(d, d.pending as StreetDef); Object.assign(d, d.pending, { pending: undefined, proposedBy: undefined }); after = change; }
         else { d.status = 'live'; d.proposedBy = undefined; after = `Live · ${range(d)}`; }
-        action = 'Approve featured street';
+        action = 'Approve shopping block';
       } else if (mode === 'reject') {
         if (d.pending) { d.pending = undefined; after = 'Proposal rejected'; }
         else { content.streets = streets().filter((x) => x.slug !== d.slug); after = 'Proposal rejected'; }
-        action = 'Reject featured street';
+        action = 'Reject shopping block';
       }
       await logContent(s, { action, target: d.slug, targetName: d.name, before, after, reason, flag: c.flag });
       persist();
@@ -853,7 +953,7 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
     const sugg = chipList.map((ch) => ({ ...ch, n: allShops.filter((x) => chipsOfShop(x).includes(ch.key)).length })).filter((ch) => ch.n >= 3 && !covered.has(ch.key)).sort((a, b) => b.n - a.n);
     host.innerHTML = `
       <div class="streets-head"><h2>Collections <span class="count">${list.filter((c) => c.status !== 'removed').length}</span></h2><button type="button" class="btn btn-primary" data-col-new>New collection</button></div>
-      <p class="muted small">Themes for the Highlights section. Each region page picks one at random that has at least three eligible shops there (decision 0002: claimed shops only, unless the prototype setting allows unclaimed ones). Edits show on shopper pages in this browser right away.</p>
+      <p class="muted small">Themes for the Collections section. Each region page shows up to three at random that has at least three eligible shops there (decision 0002: claimed shops only, unless the prototype setting allows unclaimed ones). Edits show on shopper pages in this browser right away.</p>
       <div data-col-editor-host></div>
       <div class="items">${list.map((c) => {
         const dh = decisionHtml(c, colKind);
@@ -900,7 +1000,7 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
     host.innerHTML = `<article class="card street-editor" data-col-editor>
       <h3>${isNew ? 'New collection' : `Edit ${esc(d.title)}`}</h3>
       <div class="ed-grid"><div class="ed-fields">
-        <label>Title<span class="hint">A short theme name shoppers see in Highlights</span><input data-cf="title" maxlength="40" value="${esc(d.title)}" placeholder="e.g. Good dogs"></label>
+        <label>Title<span class="hint">A short theme name shoppers see in Collections</span><input data-cf="title" maxlength="40" value="${esc(d.title)}" placeholder="e.g. Good dogs"></label>
         <label>Note <span class="muted" data-cf-count></span><input data-cf="note" maxlength="100" value="${esc(d.note)}" placeholder="e.g. Shops that keep a water bowl by the door"></label>
         <fieldset class="chip-pick"><legend>Categories</legend>${chipList.map((ch) => `<label><input type="checkbox" value="${ch.key}" ${d.chips.includes(ch.key) ? 'checked' : ''}> ${esc(ch.label)}</label>`).join('')}</fieldset>
         <label>Where it can appear<span class="hint">Pages that may show it. It only appears where at least three claimed shops fit its categories.</span><select data-cf="scope"><option value="portland">All of ${esc(CITY_NAME)}</option>${places.hoods.filter((h) => h.hasPage).map((h) => `<option value="${h.slug}" ${d.scope === h.slug ? 'selected' : ''}>${esc(h.name)} only</option>`).join('')}</select></label>
@@ -1188,14 +1288,58 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
     }
   }
 
+  // Pick one place to edit instead of scrolling: a District filter and a Neighborhood filter, like Find a shop
+  // elsewhere. Choosing a district narrows the neighborhoods (and, with none chosen, edits the district's own
+  // intro); choosing a neighborhood selects its district. Previous and Next step through what's showing.
+  let introDistrict: string | null = null, introHood = '';
   function renderIntros() {
     const host = $('[data-intro-host]');
+    const list = intros();
+    const stateOf = (key: string) => { const d = list.find((x) => x.slug === key); return !d ? '' : d.pending || d.status === 'proposed' ? 'change proposed' : !d.text || d.status === 'removed' ? 'no intro yet' : ''; };
+    const districtsP = introPlaces.filter((p) => p.kind === 'District');
+    const hoodsP = introPlaces.filter((p) => p.kind === 'Neighborhood');
+    const districtOf = (h: Place) => districtsP.find((dp) => dp.hoods.includes(h.hoods[0]));
+    const hoodsIn = (dp?: Place) => (dp ? hoodsP.filter((h) => dp.hoods.includes(h.hoods[0])) : hoodsP).slice().sort((a, b) => a.name.localeCompare(b.name));
+    // First visit: open on a proposed change if there is one, else the first district (or neighborhood).
+    if (introDistrict === null) {
+      const first = introPlaces.find((p) => stateOf(p.key) === 'change proposed') ?? districtsP[0] ?? hoodsP[0];
+      if (first?.kind === 'District') { introDistrict = first.key; introHood = ''; } else { introHood = first?.key ?? ''; introDistrict = first ? districtOf(first)?.key ?? '' : ''; }
+    }
+    const dSel = districtsP.find((p) => p.key === introDistrict);
+    const shownHoods = hoodsIn(dSel);
+    if (introHood && !shownHoods.some((h) => h.key === introHood)) introHood = '';
+    const introSel = introHood || introDistrict || '';
+    // What Previous and Next step through: the chosen district and its neighborhoods, or every place.
+    const order = dSel ? [dSel.key, ...shownHoods.map((h) => h.key)] : [...districtsP, ...hoodsIn()].map((p) => p.key);
+    const idx = order.indexOf(introSel);
+    const mark = (k: string) => (stateOf(k) ? ` · ${stateOf(k)}` : '');
+    const all = introPlaces.map((p) => p.key);
+    const written = all.filter((k) => !stateOf(k)).length, proposed = all.filter((k) => stateOf(k) === 'change proposed').length;
     host.innerHTML = `<div class="streets-head"><h2>Intro text</h2></div>
-      <p class="muted small">A few sentences under the summary line on each district and neighborhood page: what it's like to shop there. Each has a generated draft from its shops to start from; the words are yours. Edits show on shopper pages in this browser right away.</p>
+      <p class="muted small">A few sentences right above the shops ("Find a shop") on each district and neighborhood page: what it's like to shop there. Each has a generated draft from its shops to start from; the words are yours. Edits show on shopper pages in this browser right away.</p>
+      <p class="muted small">${written} of ${all.length} places have an intro${proposed ? ` · ${proposed} proposed change${proposed === 1 ? '' : 's'} to review` : ''}. Places marked "no intro yet" show no intro above their shops.</p>
+      <div class="intro-pick">
+        ${districtsP.length ? `<label>District<span class="hint">Choose one to edit its intro, or to narrow the neighborhoods</span><select data-intro-district><option value="">All districts</option>${districtsP.map((p) => `<option value="${esc(p.key)}" ${p.key === introDistrict ? 'selected' : ''}>${esc(p.name)}${mark(p.key)}</option>`).join('')}</select></label>` : ''}
+        <label>Neighborhood<span class="hint">${dSel ? `Neighborhoods in ${esc(dSel.name)}` : 'Every neighborhood with its own page'}</span><select data-intro-hood><option value="">${dSel ? `None: edit ${esc(dSel.name)}'s intro` : 'Choose a neighborhood'}</option>${shownHoods.map((p) => `<option value="${esc(p.key)}" ${p.key === introHood ? 'selected' : ''}>${esc(p.name)}${mark(p.key)}</option>`).join('')}</select></label>
+        <div class="btn-row"><button type="button" class="btn" data-intro-step="-1" ${idx <= 0 ? 'disabled' : ''}>← Previous</button><button type="button" class="btn" data-intro-step="1" ${idx < 0 || idx >= order.length - 1 ? 'disabled' : ''}>Next →</button></div>
+      </div>
+      ${introSel ? '' : '<p class="muted">Choose a district or neighborhood to edit its intro.</p>'}
       <div class="items" data-text-items></div>
       <p class="muted small export-line">To make intros permanent for everyone, <button type="button" class="linklike" data-intro-export>download intros.json</button> and replace <code>src/data/intros.json</code>.</p>`;
     host.querySelector('[data-intro-export]')!.addEventListener('click', () => download('intros.json', exportIntros(intros())));
-    textCards(host, introKind, intros().map((d) => {
+    host.querySelector<HTMLSelectElement>('[data-intro-district]')?.addEventListener('change', (e) => { introDistrict = (e.target as HTMLSelectElement).value; introHood = ''; renderIntros(); });
+    host.querySelector<HTMLSelectElement>('[data-intro-hood]')!.addEventListener('change', (e) => {
+      introHood = (e.target as HTMLSelectElement).value;
+      const h = hoodsP.find((p) => p.key === introHood); if (h) introDistrict = districtOf(h)?.key ?? introDistrict;
+      renderIntros();
+    });
+    host.querySelectorAll<HTMLButtonElement>('[data-intro-step]').forEach((b) => b.addEventListener('click', () => {
+      const next = order[idx + Number(b.dataset.introStep)]; if (!next) return;
+      const p = introPlaces.find((x) => x.key === next)!;
+      if (p.kind === 'District') { introDistrict = p.key; introHood = ''; } else { introHood = p.key; introDistrict = dSel ? dSel.key : ''; }
+      renderIntros();
+    }));
+    textCards(host, introKind, list.filter((d) => d.slug === introSel).map((d) => {
       const p = place(d.slug);
       return { d, title: `<a href="${p.url}">${esc(p.name)}</a>`, sub: p.kind, value: d.status === 'removed' ? '' : d.text,
         input: (v) => `<textarea data-t-value rows="3" maxlength="400" placeholder="${esc(p.draft)}">${esc(v)}</textarea>`,
@@ -1216,6 +1360,141 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
   let regionDraft: { districts: string[]; hoods: Map<string, string> } | null = null; // hoods: district name → its neighborhoods, one per line
   let selectedDistrict = '';
   const draftFrom = (r: RegionDef) => ({ districts: r.sections.map((x) => x.name).filter(Boolean), hoods: new Map(r.sections.map((x) => [x.name, x.neighborhoods.map(nm).join('\n')])) });
+
+  // ---- Categories (decision 0027) ------------------------------------------------------------
+  // For browsing only: who fits is the rule, not this list. Ids are stable; a rename keeps the old label as an
+  // alias. Renames, additions and splits apply at once (logged); a category can be removed only when no claimed
+  // shop uses it; its unclaimed shops move to another. Colors may repeat, but not between neighbors in the list.
+  // Prototype: edits are saved in this browser. Names, examples and colors show at once (Base.astro); adding,
+  // splitting and removing apply when the site is rebuilt from the exported file.
+  type Cat = { id: string; label: string; color: string; glyphs: string[]; carries: string; base: string; aliases: string[]; total: number; claimed: number };
+  const catSeed = JSON.parse(root.dataset.categories!) as { list: Cat[]; base: string[]; max: number };
+  const CAT_KEY = 'ww:categories';
+  const loadCats = (): Cat[] => { try { const x = JSON.parse(localStorage.getItem(CAT_KEY) || 'null'); if (Array.isArray(x)) return x; } catch {} return structuredClone(catSeed.list).map((c) => ({ ...c, aliases: c.aliases ?? [] })); };
+  const saveCats = (l: Cat[]) => { try { localStorage.setItem(CAT_KEY, JSON.stringify(l)); } catch {} };
+  // Claimed shops in this browser count too (a claim made in the builder).
+  const claimedHere = (id: string) => { let n = 0; try { const cl = JSON.parse(localStorage.getItem('ww:claims') || '{}'); for (const c of Object.values(cl) as any[]) if (c.status === 'verified' && allShops.find((x) => x.slug === c.slug)?.chip === id && !allShops.find((x) => x.slug === c.slug)?.claimed) n++; } catch {} return n; };
+  const hex = (c: string) => { const m = c.replace('#', '').match(/^([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i); return m ? m.slice(1).map((x) => parseInt(x, 16)) : [0, 0, 0]; };
+  const tooClose = (a: string, b: string) => { const [r1, g1, b1] = hex(a), [r2, g2, b2] = hex(b); return Math.hypot(r1 - r2, g1 - g2, b1 - b2) < 20; }; // the same color, or near enough to look it
+  // Neighbors in the list (the order of the category filter) can't share a color.
+  const clashes = (l: Cat[]) => l.slice(1).map((c, i) => (tooClose(c.color, l[i].color) ? `${l[i].label} and ${c.label}` : '')).filter(Boolean);
+  const newId = (label: string, l: Cat[]) => { let id = slugOf(label) || 'category', n = 2; while (l.some((c) => c.id === id || c.aliases.includes(id))) id = `${slugOf(label)}-${n++}`; return id; };
+  const baseOpts = (sel: string) => catSeed.base.map((b) => `<option value="${b}" ${b === sel ? 'selected' : ''}>${esc(catSeed.list.find((c) => c.id === b)?.label ?? b)}</option>`).join('');
+
+  function renderCategories() {
+    const host = $('[data-categories-host]');
+    const list = loadCats();
+    const clash = clashes(list);
+    host.innerHTML = `<div class="streets-head"><h2>Categories</h2></div>
+      <p class="muted small">Categories help shoppers browse; they don't decide who fits (decision 0027). Renaming keeps the old name working, adding or splitting takes effect at once, and a category can only be removed when no claimed shop uses it: to change one that owners use, agree a new name with them and rename it. Up to ${catSeed.max}. Neighbors in this list can't share a color, since they sit side by side in the category filter. Names, examples and colors show across the site right away in this browser; added, split and removed categories apply when the site is rebuilt from the exported file.</p>
+      ${clash.length ? `<p class="result blocked">Next to each other with the same color: ${esc(clash.join('; '))}. Change one color, or move one.</p>` : ''}
+      <label class="cat-reason">Reason for your change (required, goes in the log)<input data-cat-reason maxlength="160" placeholder="e.g. Yarn and fabric shops asked for their own category; splitting it from Crafts"></label>
+      <div class="cat-list">${list.map((c, i) => {
+        const claimed = c.claimed + claimedHere(c.id);
+        return `<article class="cat card" data-cat="${esc(c.id)}">
+          <div class="cat-row">
+            <span class="cat-swatch" style="background:${esc(c.color)}" aria-hidden="true"></span>
+            <label>Name<span class="hint">What shoppers see on filters and awnings</span><input data-f="label" maxlength="28" value="${esc(c.label)}" placeholder="e.g. Yarn & fabric"></label>
+            <label>Examples<span class="hint">Shown as "likely carries" and in the fit guide</span><input data-f="carries" maxlength="80" value="${esc(c.carries)}" placeholder="e.g. yarn, fabric, notions and patterns"></label>
+            <label class="cat-color">Color<span class="hint">Can repeat, just not next to a neighbor</span><input type="color" data-f="color" value="${esc(c.color)}"></label>
+            <label>Base category<span class="hint">The shared category it belongs to, so instances stay comparable</span><select data-f="base">${baseOpts(c.base)}</select></label>
+          </div>
+          <p class="muted small">${c.total} shops · ${claimed} claimed · id <code>${esc(c.id)}</code>${c.aliases.length ? ` · also known as ${esc(c.aliases.join(', '))}` : ''}</p>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" data-cat-save>Save changes</button>
+            <button type="button" class="btn" data-cat-up ${i === 0 ? 'disabled' : ''} title="Move up in the filter">↑</button>
+            <button type="button" class="btn" data-cat-down ${i === list.length - 1 ? 'disabled' : ''} title="Move down in the filter">↓</button>
+            <button type="button" class="btn" data-cat-split ${list.length >= catSeed.max ? 'disabled title="Up to ' + catSeed.max + ' categories"' : ''}>Split…</button>
+            <button type="button" class="btn" data-cat-remove ${claimed ? `disabled title="${claimed} claimed shop${claimed === 1 ? ' uses' : 's use'} it: agree a new name with the owners and rename it instead"` : ''}>Remove…</button>
+          </div>
+          ${claimed ? `<p class="muted small">Can't be removed: ${claimed} claimed shop${claimed === 1 ? ' uses' : 's use'} it. To change it, agree a new name with those owners and rename it.</p>` : ''}
+          <div class="cat-sub" data-cat-sub hidden></div>
+          <div class="result" aria-live="polite"></div>
+        </article>`;
+      }).join('')}</div>
+      <section class="card cat add-cat"><h3>Add a category</h3>
+        <div class="cat-row">
+          <label>Name<input data-new="label" maxlength="28" placeholder="e.g. Lighting"></label>
+          <label>Examples<input data-new="carries" maxlength="80" placeholder="e.g. lamps, fixtures, bulbs and shades"></label>
+          <label class="cat-color">Color<input type="color" data-new="color" value="#5a6b7c"></label>
+          <label>Base category<select data-new="base">${baseOpts('home')}</select></label>
+        </div>
+        <div class="btn-row"><button type="button" class="btn btn-primary" data-cat-add ${list.length >= catSeed.max ? 'disabled' : ''}>Add category</button></div>
+        <div class="result" aria-live="polite"></div>
+      </section>
+      <p class="muted small export-line">To apply for everyone, <button type="button" class="linklike" data-cat-export>download categories.json</button> and replace <code>src/data/categories.json</code>. <button type="button" class="linklike" data-cat-reset>Discard this browser's category edits</button></p>`;
+
+    const reason = () => host.querySelector<HTMLInputElement>('[data-cat-reason]')!.value.trim();
+    const canEdit = () => me().role !== 'Steward';
+    // Every change: role check, reason, color check, save, log.
+    async function commit(l: Cat[], res: HTMLElement, action: string, target: string, before: string, after: string) {
+      if (!canEdit()) { res.className = 'result blocked'; res.textContent = 'Stewards can suggest category changes, but a moderator, region admin or super admin makes them.'; return false; }
+      if (!reason()) { res.className = 'result blocked'; res.textContent = 'Add a reason first; it goes in the log.'; host.querySelector<HTMLInputElement>('[data-cat-reason]')!.focus(); return false; }
+      const c = clashes(l);
+      if (c.length) { res.className = 'result blocked'; res.textContent = `Same color next to each other: ${c.join('; ')}. Change a color or the order.`; return false; }
+      saveCats(l);
+      await logContent(s, { action, target, targetName: target, before, after: `${after} (applies at rebuild)`, reason: reason(), flag: me().role === 'Super admin' ? FLAG_SUPER : undefined });
+      toast(`${action}. Logged.`); renderCategories(); renderCounts(); renderLog();
+      return true;
+    }
+    for (const card of host.querySelectorAll<HTMLElement>('[data-cat]')) {
+      const id = card.dataset.cat!, res = card.querySelector<HTMLElement>('.result')!, sub = card.querySelector<HTMLElement>('[data-cat-sub]')!;
+      const f = (k: string) => card.querySelector<HTMLInputElement>(`[data-f="${k}"]`)!.value.trim();
+      card.querySelector('[data-cat-save]')!.addEventListener('click', () => {
+        const l = loadCats(), c = l.find((x) => x.id === id)!, before = `${c.label} · ${c.color}`;
+        if (!f('label')) { res.className = 'result blocked'; res.textContent = 'A category needs a name.'; return; }
+        if (f('label') !== c.label && !c.aliases.includes(c.label)) c.aliases.push(c.label); // the old name keeps working
+        Object.assign(c, { label: f('label'), carries: f('carries'), color: card.querySelector<HTMLInputElement>('[data-f="color"]')!.value, base: f('base') });
+        commit(l, res, before.startsWith(`${c.label} ·`) ? 'Edit category' : 'Rename category', c.label, before, `${c.label} · ${c.color}`);
+      });
+      const move = (d: number) => { const l = loadCats(), i = l.findIndex((x) => x.id === id); [l[i], l[i + d]] = [l[i + d], l[i]]; commit(l, res, 'Reorder categories', l[i + d].label, `position ${i + 1}`, `position ${i + d + 1}`); };
+      card.querySelector('[data-cat-up]')!.addEventListener('click', () => move(-1));
+      card.querySelector('[data-cat-down]')!.addEventListener('click', () => move(1));
+      card.querySelector('[data-cat-split]')!.addEventListener('click', () => {
+        const c = loadCats().find((x) => x.id === id)!;
+        sub.hidden = false;
+        sub.innerHTML = `<p class="muted small">A new category beside ${esc(c.label)}. Its ${c.total} shops stay in ${esc(c.label)} until they're moved: admins re-sort unclaimed shops in Shop fixes, and owners of claimed shops are asked to choose.</p>
+          <div class="cat-row"><label>New category's name<input data-s="label" maxlength="28" placeholder="e.g. Yarn & fabric"></label><label>Examples<input data-s="carries" maxlength="80" placeholder="e.g. yarn, fabric, notions and patterns"></label><label class="cat-color">Color<input type="color" data-s="color" value="#7a5a8a"></label></div>
+          <div class="btn-row"><button type="button" class="btn btn-primary" data-s-go>Split off</button></div>`;
+        sub.querySelector('[data-s-go]')!.addEventListener('click', async () => {
+          const l = loadCats(), src = l.find((x) => x.id === id)!, v = (k: string) => sub.querySelector<HTMLInputElement>(`[data-s="${k}"]`)!.value.trim();
+          if (!v('label')) { res.className = 'result blocked'; res.textContent = 'Name the new category.'; return; }
+          const nid = newId(v('label'), l), i = l.indexOf(src);
+          l.splice(i + 1, 0, { id: nid, label: v('label'), carries: v('carries'), color: v('color'), glyphs: src.glyphs, base: src.base, aliases: [], total: 0, claimed: 0 });
+          if (await commit(l, res, 'Split category', v('label'), `Part of ${src.label}`, `New category beside ${src.label}`)) {
+            s.items.unshift({ id: `resort-${nid}-${Date.now()}`, kind: 'content', slug: allShops.find((x) => x.chip === id)?.slug ?? allShops[0].slug, title: `Re-sort shops after splitting ${src.label}`, detail: `"${v('label')}" was split from ${src.label}. Move unclaimed shops that belong in it, in Shop fixes. Owners of the ${src.claimed} claimed shop${src.claimed === 1 ? '' : 's'} in ${src.label} have been asked whether to switch.`, ageDays: 0, actions: ['mark-fixed'], status: 'open' });
+            save(s); renderQueue(); renderCounts();
+          }
+        });
+      });
+      card.querySelector('[data-cat-remove]')!.addEventListener('click', () => {
+        const l = loadCats(), c = l.find((x) => x.id === id)!;
+        sub.hidden = false;
+        sub.innerHTML = `<p class="muted small">No claimed shop uses ${esc(c.label)}. Its ${c.total} unclaimed shop${c.total === 1 ? '' : 's'} move to the category you choose, and old links to ${esc(c.label)} lead there too.</p>
+          <label>Move its shops to<select data-r-to>${l.filter((x) => x.id !== id).map((x) => `<option value="${esc(x.id)}">${esc(x.label)}</option>`).join('')}</select></label>
+          <div class="btn-row"><button type="button" class="btn drastic" data-r-go>Remove ${esc(c.label)}</button></div>`;
+        sub.querySelector('[data-r-go]')!.addEventListener('click', () => {
+          const l2 = loadCats(), gone = l2.find((x) => x.id === id)!, to = l2.find((x) => x.id === sub.querySelector<HTMLSelectElement>('[data-r-to]')!.value)!;
+          if (gone.claimed + claimedHere(id)) { res.className = 'result blocked'; res.textContent = 'Claimed shops use it now; rename it with their owners instead.'; return; }
+          to.aliases.push(gone.id, gone.label, ...gone.aliases); to.total += gone.total;
+          commit(l2.filter((x) => x.id !== id), res, 'Remove category', gone.label, `${gone.total} unclaimed shops`, `Shops moved to ${to.label}`);
+        });
+      });
+    }
+    const add = host.querySelector<HTMLElement>('.add-cat')!, addRes = add.querySelector<HTMLElement>('.result')!;
+    add.querySelector('[data-cat-add]')!.addEventListener('click', () => {
+      const l = loadCats(), v = (k: string) => add.querySelector<HTMLInputElement>(`[data-new="${k}"]`)!.value.trim();
+      if (!v('label')) { addRes.className = 'result blocked'; addRes.textContent = 'Name the new category.'; return; }
+      if (l.length >= catSeed.max) { addRes.className = 'result blocked'; addRes.textContent = `Up to ${catSeed.max} categories, so the filter fits on a phone.`; return; }
+      l.push({ id: newId(v('label'), l), label: v('label'), carries: v('carries'), color: v('color'), glyphs: ['🛍️'], base: v('base'), aliases: [], total: 0, claimed: 0 });
+      commit(l, addRes, 'Add category', v('label'), 'None', `New category, base ${v('base')}`);
+    });
+    host.querySelector('[data-cat-export]')!.addEventListener('click', () => {
+      const out = { _note: 'Shop categories (decision 0027). Exported from the admin page (Content › Categories).', categories: loadCats().map(({ total, claimed, ...c }) => c) };
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' })); a.download = 'categories.json'; a.click();
+    });
+    host.querySelector('[data-cat-reset]')!.addEventListener('click', () => { try { localStorage.removeItem(CAT_KEY); } catch {} renderCategories(); toast('Category edits discarded in this browser.'); });
+  }
 
   function renderSectionNames() {
     const host = $('[data-sections-host]');
@@ -1438,7 +1717,7 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
     const merged: SeedFile = { format: seedFiles[0].format, community: seedFiles[0].community, districts: seedFiles.flatMap((f) => f.districts ?? []), neighborhoods: seedFiles.flatMap((f) => f.neighborhoods), shops: seedFiles.flatMap((f) => f.shops) };
     const newDistricts = [...new Set(merged.districts!.map((d) => d.name).filter((n) => n && !curDistricts.some((c) => sl(c) === sl(n))))];
     const newHoods = merged.neighborhoods.filter((n, i, l) => n.name && l.findIndex((m) => sl(m.name) === sl(n.name)) === i && !curHoods.some((c) => sl(c) === sl(n.name)));
-    const existing = [...fixShops.map((x) => ({ name: x.name, address: x.address })), ...loadAdded().filter((x) => x.status !== 'dismissed').map((x) => ({ name: x.name, address: addressOf(x) || null }))];
+    const existing = [...fixShops.map((x) => ({ name: x.name, address: x.address, website: x.website })), ...loadAdded().filter((x) => x.status !== 'dismissed').map((x) => ({ name: x.name, address: addressOf(x) || null, website: x.website }))];
     screened = screenShops(merged, curHoods, existing);
     const groups: [ScreenedShop['status'], string][] = [['ready', 'Ready'], ['duplicate', 'Possible duplicates'], ['not-fit', 'Likely not a fit'], ['incomplete', 'Missing details']];
     out.innerHTML = `${errs.map((e) => `<p class="pv-err">✗ ${esc(e)}</p>`).join('')}
@@ -1498,6 +1777,11 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
     toast(`${slugs.length} listed and logged. They show under "Just added" on their neighborhood pages.`); render();
   }
 
+  // Moderation sub-navigation: Queue, Scheduled, Action log, Flagged.
+  root.querySelectorAll<HTMLButtonElement>('[data-mn]').forEach((b) => b.addEventListener('click', () => {
+    root.querySelectorAll('[data-mn]').forEach((x) => x.setAttribute('aria-current', String(x === b)));
+    root.querySelectorAll<HTMLElement>('[data-mpanel]').forEach((p) => (p.hidden = p.dataset.mpanel !== b.dataset.mn));
+  }));
   // Content sub-navigation
   root.querySelectorAll<HTMLButtonElement>('[data-cn]').forEach((b) => b.addEventListener('click', () => {
     root.querySelectorAll('[data-cn]').forEach((x) => x.setAttribute('aria-current', String(x === b)));
@@ -1530,20 +1814,21 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
       'add-admin': `<label>Name<input name="name" maxlength="40" required placeholder="e.g. Jordan Lee"></label><label>Role${ROLE_HINT}${roleOpt('role')}</label><label>Home area${HOME_HINT}${regionOpt('region')}</label><label>Declared affiliations <span class="muted">(shop or organization, and how)</span><span class="hint">Shops they own or work at, and groups they belong to. Used for conflict flags; visible to all admins.</span><input name="aff" maxlength="120" placeholder="e.g. Rose City Comics, co-owner"></label>`,
       'change-admin': `<label>Admin${adminOpt('adminId')}</label><label>New role${ROLE_HINT}${roleOpt('role', true)}</label><label>New home area${HOME_HINT}${regionOpt('region', true)}</label>`,
       'remove-admin': `<label>Admin<span class="hint">They lose admin access once the wait ends. Their past log entries stay.</span>${adminOpt('adminId')}</label>`,
-      'region-setting': `<label>Region${regionOpt('region')}</label><label>Unclaimed shops in Highlights<span class="hint">Whether shops that haven't been claimed can fill Highlights slots here. Allowing it helps pages with few claimed shops (C-18).</span><select name="stubs"><option value="0">Not allowed (pilot rule, decision 0002)</option><option value="1">Allowed</option></select></label>`,
+      'region-setting': `<label>Region${regionOpt('region')}</label><label>Unclaimed shops in Collections<span class="hint">Whether shops that haven't been claimed can appear in Collections here. Allowing it helps pages with few claimed shops (C-18).</span><select name="stubs"><option value="0">Not allowed (pilot rule, decision 0002)</option><option value="1">Allowed</option></select></label>`,
+      'terms-update': `<label>New version<span class="hint">Edit the text in docs/policy/terms-of-use.md, then record its new version here. Current: ${esc(currentTerms().version)}</span><input name="version" maxlength="12" required placeholder="e.g. 1.1"></label><label>What changed<span class="hint">Shown to owners in plain words, with a link to the full terms</span><textarea name="summary" rows="2" maxlength="300" required placeholder="e.g. Added a rule against reselling event tickets, and clarified how photos of customers can be used."></textarea></label><label class="check-row"><input type="checkbox" name="material"> <span>This change matters to owners<span class="hint">Owners are told 30 days ahead and asked to agree again before editing. Leave unchecked for typo fixes and clarifications, which apply after the usual ${WAIT_DAYS} days.</span></span></label>`,
     };
     host.innerHTML = `<h2 class="gov-h">Governance</h2>
       <p class="muted small">Changes to who the admins are, and to region settings, aren't about one shop, so there's no owner to counter them. Under decision 0011's provisional rule, a moderator or region admin proposes one, all admins are told, and it takes effect after ${WAIT_DAYS} days unless an admin objects; an objection sends it to the home organization. Nobody can propose a change about themselves.</p>
       <div class="gov-grid">
         <form class="card gov-form" data-gov-form>
           <h3>Propose a change</h3>
-          <label>Change<span class="hint">Changes wait ${WAIT_DAYS} days and all admins are told; an objection sends it to the home organization.</span><select data-gov-kind>${[['add-admin', 'Add an admin'], ['change-admin', "Change an admin's role or home area"], ['remove-admin', 'Remove an admin'], ['region-setting', 'Change a region setting']].map(([k, l]) => `<option value="${k}" ${k === govKind ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+          <label>Change<span class="hint">Changes wait ${WAIT_DAYS} days and all admins are told; an objection sends it to the home organization.</span><select data-gov-kind>${[['add-admin', 'Add an admin'], ['change-admin', "Change an admin's role or home area"], ['remove-admin', 'Remove an admin'], ['region-setting', 'Change a region setting'], ['terms-update', 'Update the terms of use']].map(([k, l]) => `<option value="${k}" ${k === govKind ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
           <div class="gov-fields">${fields[govKind]}</div>
-          <label>Reason (required, goes in the log)<input name="reason" maxlength="160" required placeholder="${esc(({ 'add-admin': 'e.g. Nominated by the business association to steward Montavilla', 'change-admin': 'e.g. Now volunteers mostly in Gateway', 'remove-admin': 'e.g. Inactive for six months and asked to step down', 'region-setting': 'e.g. Too few claimed shops here for Highlights to fill' } as Record<string, string>)[govKind] ?? '')}"></label>
+          <label>Reason (required, goes in the log)<input name="reason" maxlength="160" required placeholder="${esc(({ 'add-admin': 'e.g. Nominated by the business association to steward Montavilla', 'change-admin': 'e.g. Now volunteers mostly in Gateway', 'remove-admin': 'e.g. Inactive for six months and asked to step down', 'terms-update': 'e.g. Owners asked for clearer rules on photos of customers', 'region-setting': 'e.g. Too few claimed shops here for Collections to fill' } as Record<string, string>)[govKind] ?? '')}"></label>
           <div class="btn-row"><button class="btn btn-primary">Propose</button></div>
           <div class="result" aria-live="polite"></div>
         </form>
-        <section class="card gov-settings"><h3>Region settings</h3><p class="muted small">Can unclaimed shops appear in Highlights? (C-18.) The most specific setting wins: neighborhood, then district, then Portland.</p>
+        <section class="card gov-settings"><h3>Region settings</h3><p class="muted small">Can unclaimed shops appear in Collections? (C-18.) The most specific setting wins: neighborhood, then district, then Portland.</p>
           <table class="reach"><thead><tr><th>Region</th><th>Set here</th><th>Applies</th></tr></thead><tbody>
           ${setRow('portland', CITY_NAME, ['portland'])}
           ${places.areas.map((a) => setRow(a.slug, a.name, [a.slug, 'portland'])).join('')}
@@ -1581,9 +1866,13 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
       } else if (govKind === 'remove-admin') {
         const a = ADMINS.find((x) => x.id === v('adminId'))!;
         payload = { adminId: a.id }; summary = `Remove ${a.name} (${a.role}, ${a.regionLabel})`;
+      } else if (govKind === 'terms-update') {
+        const material = (form.elements.namedItem('material') as HTMLInputElement).checked;
+        payload = { version: v('version'), summary: v('summary'), material };
+        summary = `Terms of use ${v('version')}${material ? ' (owners agree again; 30 days\' notice)' : ''}: ${v('summary')}`;
       } else {
         payload = { region: v('region'), settings: { stubsInHighlights: v('stubs') === '1' } };
-        summary = `${regionLabel(v('region'))}: unclaimed shops in Highlights ${v('stubs') === '1' ? 'allowed' : 'not allowed'}`;
+        summary = `${regionLabel(v('region'))}: unclaimed shops in Collections ${v('stubs') === '1' ? 'allowed' : 'not allowed'}`;
       }
       const out = await proposeGov(s, govKind as any, payload, summary, v('reason'));
       if (!out.ok) { result.className = 'result blocked'; result.innerHTML = `<strong>Can't propose.</strong> ${esc(out.message)}`; return; }
@@ -1657,12 +1946,13 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
 
   function renderCounts() {
     $('[data-count="queue"]').textContent = String(s.items.filter((i) => i.status === 'open' && isMine(i)).length);
+    $('[data-count="moderation"]').textContent = $('[data-count="queue"]').textContent;
     $('[data-count="pending"]').textContent = String(s.scheduled.length);
     $('[data-count="log"]').textContent = String(s.log.length);
     $('[data-count="flagged"]').textContent = String(s.log.filter((e) => e.flag && e.kind !== 'blocked').length);
   }
 
-  function render() { renderActor(); renderQueue(); renderPending(); renderLog(); renderFlagged(); renderPeople(); renderGovernance(); renderSummary(); renderStreets(); renderCollections(); renderFixes(); renderIntros(); renderSectionNames(); renderSeed(); renderCounts(); }
+  function render() { renderActor(); renderQueue(); renderPending(); renderLog(); renderFlagged(); renderPeople(); renderGovernance(); renderSummary(); renderStreets(); renderCollections(); renderFixes(); renderIntros(); renderSectionNames(); renderCategories(); renderSeed(); renderCounts(); }
 
   // ---- Tabs, toast, reset ---------------------------------------------------------------
   for (const t of root.querySelectorAll<HTMLButtonElement>('[data-tab]')) t.addEventListener('click', () => {
@@ -1719,6 +2009,21 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
   .claim-error { margin: 0; color: var(--closed); font-weight: 600; }
   .claim-error:empty { display: none; }
   .result.ok { color: var(--open); font-weight: 600; }
+  .intro-pick { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: end; margin: .6rem 0 .8rem; }
+  .intro-pick label { display: grid; gap: .25rem; font-weight: 600; font-size: .9rem; flex: 1 1 18rem; }
+  .intro-pick select { font: inherit; font-weight: 400; min-height: 44px; padding: .4rem .7rem; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); max-width: 100%; }
+  .access { margin: .4rem 0 0; padding: .7rem .9rem; border-radius: 10px; border-left: 4px solid var(--accent); background: var(--surface); grid-column: 1 / -1; }
+  .check-row { display: flex !important; gap: .5rem; align-items: flex-start; font-weight: 400 !important; }
+  .cat-list { display: grid; gap: .7rem; margin: .8rem 0; }
+  .cat { padding: .8rem 1rem; display: grid; gap: .5rem; }
+  .cat-row { display: grid; gap: .6rem; grid-template-columns: auto repeat(auto-fit, minmax(min(100%, 170px), 1fr)); align-items: end; }
+  .add-cat .cat-row { grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); }
+  .cat label, .cat-reason { display: grid; gap: .2rem; font-size: .85rem; font-weight: 600; }
+  .cat input:not([type=color]), .cat select, .cat-reason input { font: inherit; font-weight: 400; min-height: 40px; padding: .3rem .6rem; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+  .cat input[type=color] { width: 56px; height: 40px; padding: 2px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+  .cat-swatch { width: 18px; height: 40px; border-radius: 6px; }
+  .cat .btn-row .btn { min-height: 36px; padding: .25rem .8rem; }
+  .cat p { margin: 0; }
   .review-flag { margin: .2rem 0 0; padding: .35rem .6rem; border-radius: 8px; font-size: .88rem; font-weight: 600; background: color-mix(in srgb, var(--lit) 40%, var(--surface)); }
   .kind { font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; padding: .15rem .5rem; border-radius: 999px; background: var(--surface-2); color: var(--ink-2); }
   .kind-report { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--ink); }
@@ -1763,9 +2068,16 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
   .reset { margin-top: 2rem; }
   /* Content tab */
   .content-intro { margin-top: 0; }
-  .content-nav { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: 1rem; }
+  /* Second-level navigation (Moderation, Content): a segmented bar on a tinted track; the selected item is a
+     raised white tab in the accent color, so it reads as a level below the main tabs. */
+  .content-nav { display: flex; flex-wrap: wrap; gap: .25rem; margin-bottom: 1.2rem; padding: .3rem; border-radius: 14px; background: var(--surface-2); width: fit-content; max-width: 100%; }
+  .content-nav .cn { border: 0; background: transparent; color: var(--ink-2); border-radius: 10px; min-height: 40px; }
+  .content-nav .cn:hover { color: var(--ink); background: color-mix(in srgb, var(--surface) 60%, transparent); }
+  .content-nav .cn[aria-current='true'] { background: var(--surface); color: var(--accent); box-shadow: 0 1px 2px #0000001f, 0 2px 8px #00000014; }
+  .content-nav .cn[aria-current='true'] .count { background: color-mix(in srgb, var(--accent) 14%, var(--surface)); color: var(--accent); }
   .cn { font: inherit; font-weight: 600; font-size: .9rem; min-height: 40px; padding: .3rem 1rem; border-radius: 999px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
   .cn[aria-current='true'] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .cn[aria-current='true'] .count { background: var(--bg); color: var(--ink); } /* readable on the selected (dark) button */
   .cn:disabled { opacity: .45; cursor: default; }
   .streets-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .8rem; }
   .streets-head h2 { margin: 0; }
@@ -1823,7 +2135,12 @@ const streetNamesList = [...byStreet].sort((a, b) => b[1].length - a[1].length).
   .add-shop p { margin: .2rem 0 0; }
   .add-shop-form { display: grid; gap: .3rem; margin-top: .7rem; }
   .add-shop-form input, .add-shop-form select { font: inherit; min-height: 42px; padding: .4rem .7rem; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); flex: 1 1 9rem; min-width: 0; }
-  .queue-view { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .8rem; }
+  /* A filter on the list, not navigation: small, outlined, with a "Show" label. */
+  .queue-view { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin-bottom: .9rem; }
+  .qv-label { font-size: .8rem; font-weight: 600; color: var(--ink-2); text-transform: uppercase; letter-spacing: .06em; margin-right: .2rem; }
+  .queue-view .cn { min-height: 32px; padding: .15rem .75rem; font-size: .82rem; border-width: 1px; }
+  .queue-view .cn[aria-current='true'] { background: color-mix(in srgb, var(--accent) 12%, var(--surface)); color: var(--accent); border-color: var(--accent); }
+  .queue-view .cn[aria-current='true'] .count { background: var(--surface); color: var(--accent); }
   .flag-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); margin-bottom: 1rem; align-items: start; }
   .flag-box { padding: 1rem; overflow-x: auto; }
   .flag-box h3 { margin: 0 0 .5rem; }

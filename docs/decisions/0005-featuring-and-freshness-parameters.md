@@ -1,6 +1,6 @@
 # 0005: Starting values for voting, featuring and freshness
 
-- Status: accepted as default; tune with the featuring simulation (T-05) and pilot data
+- Status: accepted as default; tune with the featuring simulation (T-05) and pilot data; favorites votes are replaced by unconfirmed likes on a capped, diminishing scale ([decision 0028](0028-featured-places-and-likes.md))
 - Date: 2026-11-26
 - Decided by: Eric (defaults proposed by Claude)
 - Settles: C-12, C-13, C-14

@@ -1,0 +1,98 @@
+---
+// Admin activity: the public monthly summary (decision 0004). Counts of admin actions by type, overrides, flags
+// and re-routes, for the whole instance and for each district, with no admin or shop names. It's how anyone can
+// check how the volunteer admins use their powers (decisions 0007, 0011, 0014, 0026).
+// Prototype: built from the admin log saved in this browser, so it shows what's been done on this device.
+import Base from '../layouts/Base.astro';
+import { shops, areas, crumbsFor, ROOT_NAME, shows, hoodBySlug } from '../lib/data';
+
+// Each district's shops, so its breakdown counts only actions on them.
+const regions = [
+  { key: '', name: `All of ${ROOT_NAME}`, slugs: null as string[] | null },
+  ...(shows('district') ? areas.map((a) => ({ key: a.slug, name: a.name, slugs: shops.filter((s) => hoodBySlug.get(s.hoodSlug)?.areaSlug === a.slug).map((s) => s.slug) })) : []),
+];
+---
+<Base title="Admin activity" crumbs={[...crumbsFor('city'), { label: 'Admin activity', level: 'About' }]} description="What Browse Local's volunteer admins did each month: counts of actions, flags and reversals, with no names.">
+  <article class="activity" data-activity data-regions={JSON.stringify(regions)} data-root={ROOT_NAME}>
+    <p class="eyebrow">Open by default</p>
+    <h1>Admin activity</h1>
+    <p class="lede">Browse Local is run by volunteer admins from the community. Every action they take is recorded in a tamper-evident log. Each month, these counts are published for anyone to check: what was done, how often admins were stopped or flagged, and how often owners pushed back.</p>
+    <p class="muted small">Counts only: no admin names and no shops, so the summary can't be used against anyone. Owners see every action on their own shop in Owner tools. Prototype: built from the admin log saved in this browser.</p>
+
+    <div class="activity-pick">
+      <label>Month<span class="hint">Each month's summary stays up</span><select data-month></select></label>
+      {regions.length > 1 && <label>Area<span class="hint">Actions on shops in one district</span><select data-region>{regions.map((r) => <option value={r.key}>{r.name}</option>)}</select></label>}
+    </div>
+
+    <div data-summary aria-live="polite"></div>
+
+    <section class="card how">
+      <h2>How admins are held to account</h2>
+      <ul>
+        <li><strong>A reason for everything.</strong> Every action needs a written reason, and goes in a log where each entry is chained to the last, so it can't be quietly edited.</li>
+        <li><strong>Serious actions wait.</strong> Closing, hiding or rejecting a shop waits 7 days so the owner can respond; any shopper can say a closure is wrong.</li>
+        <li><strong>Flags, not blocks.</strong> Actions on a nearby rival, rulings on an admin's own shop, emergency actions and every super admin action are flagged for review.</li>
+        <li><strong>Everything can be reversed.</strong> Emergency actions and super admin actions are undone in one step, and owners can appeal to someone other than the admin who acted.</li>
+      </ul>
+    </section>
+  </article>
+</Base>
+
+<script>
+  import { load, seed, publicSummary, summaryMonths, WAIT_DAYS } from '../lib/admin';
+
+  const root = document.querySelector<HTMLElement>('[data-activity]')!;
+  const regions: { key: string; name: string; slugs: string[] | null }[] = JSON.parse(root.dataset.regions!);
+  const monthSel = root.querySelector<HTMLSelectElement>('[data-month]')!;
+  const regionSel = root.querySelector<HTMLSelectElement>('[data-region]');
+  const esc = (x: string) => x.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+  const monthName = (m: string) => new Date(`${m}-15`).toLocaleString('en-US', { month: 'long', year: 'numeric' });
+
+  (async () => {
+    const s = load() ?? (await seed());
+    monthSel.innerHTML = summaryMonths(s.log).map((m) => `<option value="${m}">${monthName(m)}</option>`).join('');
+    const render = () => {
+      const r = regions.find((x) => x.key === (regionSel?.value ?? '')) ?? regions[0];
+      const p = publicSummary(s.log, { month: monthSel.value, targets: r.slugs ? new Set(r.slugs) : undefined });
+      const total = p.counts.reduce((t, [, n]) => t + n, 0);
+      const row = (label: string, n: number, note = '') => `<tr><th>${label}${note ? `<span class="muted small"> ${note}</span>` : ''}</th><td>${n}</td></tr>`;
+      root.querySelector('[data-summary]')!.innerHTML = `<div class="card summary">
+        <h2>${esc(r.name)} · ${monthName(p.month)}</h2>
+        ${total || p.blocked || p.scheduled ? `
+        <h3>Actions taken</h3>
+        <table class="sum">${p.counts.map(([k, n]) => row(esc(k), n)).join('') || row('None', 0)}</table>
+        <h3>Checks on admins</h3>
+        <table class="sum">
+          ${row('Stopped because the admin\'s role didn\'t allow it', p.blocked)}
+          ${row('Flagged for review', p.flagged, '(a nearby rival, their own shop, an emergency, or a super admin)')}
+          ${row('Passed to another admin', p.routed, '(a conflict, or the admin stepped aside)')}
+          ${row('Serious actions scheduled', p.scheduled, `(they wait ${WAIT_DAYS} days)`)}
+          ${row('Stopped by an owner or shopper', p.countered)}
+          ${row(`Took effect after ${WAIT_DAYS} days with no response`, p.tookEffect)}
+          ${row('Emergency actions', p.emergency)}
+          ${row('Super admin actions', p.superAdmin)}
+          ${row('Actions reversed', p.reversed)}
+          ${row('Appeals by owners', p.appeals)}
+        </table>` : '<p class="muted">No admin activity recorded for this month here.</p>'}
+      </div>`;
+    };
+    monthSel.addEventListener('change', render);
+    regionSel?.addEventListener('change', render);
+    render();
+  })();
+</script>
+
+<style>
+  .activity { max-width: 760px; }
+  .small { font-size: .85rem; }
+  .activity-pick { display: flex; flex-wrap: wrap; gap: .6rem 1rem; margin: 1.2rem 0 1rem; }
+  .activity-pick label { display: grid; gap: .25rem; font-weight: 600; font-size: .9rem; }
+  .activity-pick select { font: inherit; font-weight: 400; min-height: 44px; padding: .4rem .8rem; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+  .summary, .how { padding: 1rem 1.2rem; margin: 1rem 0; }
+  .summary h2, .how h2 { margin-top: 0; }
+  .summary h3 { margin: 1rem 0 .3rem; font-size: 1rem; }
+  .sum { width: 100%; border-collapse: collapse; }
+  .sum th { text-align: left; font-weight: 500; padding: .35rem 1rem .35rem 0; border-bottom: 1px solid var(--line); }
+  .sum td { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; border-bottom: 1px solid var(--line); }
+  .how ul { margin: 0; padding-left: 1.1rem; display: grid; gap: .45rem; }
+</style>

@@ -24,7 +24,18 @@ export interface IndexEntry {
   tagline: string;
   hints: string[];         // hand-tagged keywords for the prototype (cuisines etc.)
   extraOsm?: string[];     // map categories implied by the owner's chosen categories
+  chipBases?: string[];    // the base categories of the shop's categories (decision 0027), for vocabulary rows like "chip:food"
+  catWords?: string[];     // the examples of the shop's categories ("yarn, fabric and notions"), a weak signal
 }
+
+// Category examples are written for people, so they include words that would match half the site; those are
+// skipped when matching examples (they still count in a shop's own words).
+const GENERIC_EXAMPLE = new Set(['good', 'goods', 'supply', 'supplies', 'gear', 'item', 'items', 'thing', 'things', 'product', 'products', 'stuff', 'material', 'materials', 'equipment', 'find', 'finds', 'more', 'other', 'accessory', 'accessories', 'store', 'shop'].map((w) => w));
+// A category's examples as separate phrases: "yarn, fabric and notions" → yarn · fabric · notions.
+export const exampleWords = (carries?: string) => (carries ?? '').split(/,|\band\b|&|\//).map((x) => x.trim()).filter(Boolean);
+// A category's kind for the vocabulary: its own entry in CHIP_OSM, or its base category's (decision 0027),
+// so a category split off or added later still links to products through its parent.
+export const osmForChip = (id: string, base?: string) => CHIP_OSM[id] ?? (base ? CHIP_OSM[base] : undefined);
 
 // Human phrases for OSM categories, used in reasons ("Listed as a hardware store").
 export const KIND: Record<string, string> = {
@@ -74,7 +85,7 @@ const V: Array<[string[], string[]]> = [
   [['gift card'], ['gift', 'books', 'variety_store']],
   [['gift', 'present'], ['gift', 'variety_store', 'books', 'toys', 'games', 'craft', 'art', 'jewelry', 'antiques', 'second_hand', 'gems']],
   [['garden', 'gardener', 'gardening', 'plant', 'seed', 'soil', 'compost', 'planter', 'fertilizer', 'hose', 'mushroom', 'hydroponic'], ['garden_centre', 'agrarian', 'florist', 'hardware', 'doityourself']],
-  [['flower', 'bouquet'], ['florist', 'garden_centre']],
+  [['flower', 'bouquet', 'rose', 'tulip', 'lily', 'sunflower', 'orchid', 'succulent'], ['florist', 'garden_centre']],
   [['paint', 'brush', 'primer', 'stain'], ['paint', 'hardware', 'doityourself', 'trade', 'art', 'craft']],
   [['lumber', 'plywood', 'wood', 'board', 'siding', 'deck', 'decking', 'fence', 'fencing', 'molding', 'moulding', 'drywall'], ['hardware', 'doityourself', 'trade']],
   [['tool', 'drill', 'saw', 'hammer', 'wrench', 'screwdriver', 'ladder'], ['hardware', 'doityourself', 'trade']],
@@ -202,28 +213,15 @@ for (const [words, cats] of V) for (const w of words) {
 // Words too common in shop names to mean anything on their own ("Food Mart", "Market & Deli").
 const GENERIC_NAME = new Set(['food', 'market', 'center', 'centre', 'supply', 'house', 'company', 'trading', 'outlet', 'depot', 'plus', 'city', 'express', 'deli', 'mart', 'llc', 'inc', 'portland', 'pdx']);
 
-// nameMatch: the search text appears in the shop's name. Those shops are always returned, ahead of the rest.
-export interface Result { entry: IndexEntry; score: number; reasons: string[]; nameMatch: boolean }
+// Search is for discovering shops by what they sell, mostly from what owners say they carry. A shop's name isn't
+// evidence of stock ("Rock & Rose" sells clothes), so names never count toward a match. nameOnly marks the last-resort
+// fallback: when nothing matches on stock at all, shops with a search word in their name are shown, labeled as such.
+export interface Result { entry: IndexEntry; score: number; reasons: string[]; nameOnly: boolean }
 
-// Names compared without case, accents or punctuation; apostrophes are dropped, so "eds" finds "Ed's House
-// of Gems", and "&" is ignored, so "board & bard" finds "Board & Bard Games". Spaces are kept, so a match
-// can't run across two words. Two characters minimum, so a single letter doesn't match everything.
-// Returns how good the match is: 3 a whole word or phrase, 2 the start of a word, 1 inside a word, 0 none.
-const nameText = (s: string) => ` ${norm(s.replace(/['’]/g, ''))} `;
-export function nameMatches(name: string, query: string): number {
-  const q = norm(query.replace(/['’]/g, ''));
-  if (q.length < 2) return 0;
-  const n = nameText(name);
-  if (n.includes(` ${q} `)) return 3;
-  if (n.includes(` ${q}`)) return 2;
-  return n.includes(q) ? 1 : 0;
-}
-
-// The line under a result: "Name match" for a shop found by its name, else why it likely carries the thing.
+// The line under a result: why the shop likely carries it, or, for the name fallback, that only the name matches.
 export function whyHtml(r: Result, esc: (s: string) => string): string {
-  const rest = r.reasons.filter((x) => x !== 'Name matches');
-  return r.nameMatch
-    ? `<span class="likely">Name match</span>${rest.length ? ` Also: ${rest.map(esc).join(' · ')}` : ''}`
+  return r.nameOnly
+    ? `<span class="likely name-only">Name only</span> "${esc(r.reasons[0] ?? '')}" is in the shop's name; nothing they list mentions it. Call to check.`
     : `<span class="likely">Likely carries</span> ${r.reasons.map(esc).join(' · ')}`;
 }
 
@@ -249,23 +247,40 @@ function terms(query: string) {
   return out;
 }
 
+// Category examples speak for every shop in a category, so for the original categories, which the vocabulary
+// already covers, they're a fallback: used only when a search finds fewer than EXAMPLE_FALLBACK shops otherwise.
+// Categories admins added later (decision 0027) aren't in the vocabulary, so their examples always count.
+const EXAMPLE_FALLBACK = 10;
 export function search(index: IndexEntry[], query: string): Result[] {
+  const main = searchWith(index, query, false);
+  if (main.length >= EXAMPLE_FALLBACK) return main;
+  const seen = new Set(main.map((r) => r.entry.slug));
+  const all = [...main, ...searchWith(index, query, true).filter((r) => !seen.has(r.entry.slug))];
+  return all.length ? all : nameFallback(index, query);
+}
+// Last resort, only when nothing matches on stock: shops with one of the search words in their name (not generic
+// words like "market" or "Portland"), so a search for "rocks" can still surface "Rock & Rose", clearly labeled.
+function nameFallback(index: IndexEntry[], query: string): Result[] {
+  const words = terms(query).map((t) => t.term).filter((t) => !t.includes(' ') && !GENERIC_NAME.has(t) && t.length > 2);
+  if (!words.length) return [];
+  return index.filter((e) => tokens(e.name).some((w) => words.includes(w)))
+    .map((e) => ({ entry: e, score: 1, reasons: [words.find((w) => tokens(e.name).includes(w)) ?? ''], nameOnly: true }))
+    .sort((a, b) => a.entry.name.localeCompare(b.entry.name));
+}
+function searchWith(index: IndexEntry[], query: string, useExamples: boolean): Result[] {
   const q = terms(query);
-  const anyName = index.some((e) => nameMatches(e.name, query) > 0);
-  if (!q.length && !anyName) return [];
+  if (!q.length) return [];
   // The last term is what's being looked for ("lamp" in "vintage lamp"); earlier terms refine it.
   const head = q[q.length - 1];
-  const ordered = head ? [head, ...q.slice(0, -1)] : []; // empty when only a name can match (e.g. "the")
+  const ordered = [head, ...q.slice(0, -1)];
   const out: Result[] = [];
   for (const e of index) {
     let score = 0;
     const why = new Map<string, number>();
     const add = (pts: number, reason: string) => { score += pts; why.set(reason, Math.max(pts, why.get(reason) ?? 0)); };
-    const nameLevel = nameMatches(e.name, query), nameMatch = nameLevel > 0;
-    if (nameMatch) add(30 + nameLevel * 5, 'Name matches');
     let matched = 0, headHit = false;
     for (const { term: t, text } of ordered) {
-      const isHead = t === head!.term;
+      const isHead = t === head.term;
       let hit = false;
       const k = mention(e.known, t); if (k) { add(8, `Known for: ${k}`); hit = true; }
       const sh = mention(e.shelf, t); if (sh) { add(7, `Featured item: ${sh}`); hit = true; }
@@ -275,14 +290,16 @@ export function search(index: IndexEntry[], query: string): Result[] {
       const h = mention(e.hints, t); if (h) { add(6, `Known for ${h}`); hit = true; }
       if (mention([e.tagline], t)) { add(5, 'In their description'); hit = true; }
       const s = mention(e.site, t); if (s) { add(5, `Their website lists: ${s}`); hit = true; }
-      if (!GENERIC_NAME.has(t) && mention([e.name], t)) { add(5, 'Name matches'); hit = true; }
       if (mention([e.kind, e.chipLabel], t) || stem(e.osm) === t) { add(4, `Listed as a ${e.kind}`); hit = true; }
+      // The category's examples (decision 0027): weaker than anything the shop says itself, and never on generic words.
+      if ((useExamples || !(e.chip in CHIP_OSM)) && !GENERIC_EXAMPLE.has(t)) { const cw = mention(e.catWords ?? [], t); if (cw) { add(3, `In the ${e.chipLabel} category (${cw})`); hit = true; } }
       // Vocabulary: the head term decides which kinds of shops are relevant; refining terms only add to that.
       const cats = VOCAB.get(t);
       // The shop's own map category plus any implied by categories the owner chose; the best-ranked one counts.
       const kinds = [e.osm, ...(e.extraOsm ?? [])];
       const best = cats ? kinds.filter((k) => cats.includes(k)).sort((a, b) => cats.indexOf(a) - cats.indexOf(b))[0] : undefined;
-      if (cats && (isHead || headHit) && (best || cats.includes(`chip:${e.chip}`))) {
+      const chipHit = !!cats && (cats.includes(`chip:${e.chip}`) || (e.chipBases ?? []).some((b) => cats.includes(`chip:${b}`)));
+      if (cats && (isHead || headHit) && (best || chipHit)) {
         const rank = best ? cats.indexOf(best) : cats.length;
         const kindLabel = best && best !== e.osm ? (KIND[best] ?? e.kind) : e.kind;
         const pts = Math.max(1.5, 3.5 - rank * 0.25);
@@ -293,12 +310,12 @@ export function search(index: IndexEntry[], query: string): Result[] {
       }
       if (hit) { matched++; if (isHead) headHit = true; }
     }
-    // A shop must match what's being looked for, unless it matches every word some other way, or its name matches.
-    if (!nameMatch && (!score || (!headHit && matched < q.length))) continue;
-    if (!nameMatch) score *= matched / q.length;
+    // A shop must match what's being looked for, unless it matches every word some other way.
+    if (!score || (!headHit && matched < q.length)) continue;
+    score *= matched / q.length;
     // Show the most specific reasons: what the shop says about itself beats what its category suggests.
     const reasons = [...why].sort((a, b) => b[1] - a[1]).map(([r]) => r).slice(0, 2);
-    out.push({ entry: e, score, reasons, nameMatch });
+    out.push({ entry: e, score, reasons, nameOnly: false });
   }
   return out.sort((a, b) => b.score - a.score || a.entry.name.localeCompare(b.entry.name));
 }

@@ -1,11 +1,12 @@
 ---
 // A small SVG map drawn from the official neighborhood boundaries, with shop dots.
 // No map tiles: it shows shape and spread, not streets.
-import { hoods, areas, url, INSTANCE, type Hood, type Shop, type Corridor } from '../lib/data';
+import { hoods, areas, url, INSTANCE, areaTint, shows, type Hood, type Shop, type Corridor } from '../lib/data';
 
-// frame: several neighborhoods to fit and highlight together (a featured street running through them).
-interface Props { focus?: Hood; frame?: Hood[]; shops: Shop[]; corridors?: Corridor[]; showAll?: boolean; label: string }
-const { focus, frame, shops, corridors = [], showAll = false, label } = Astro.props;
+// frame: several neighborhoods to fit and highlight together (a shopping block running through them).
+interface Props { focus?: Hood; frame?: Hood[]; shops: Shop[]; corridors?: Corridor[]; showAll?: boolean; label: string; frameLabel?: string }
+// frameLabel: the map key's name for the highlighted neighborhoods (default suits a shopping block).
+const { focus, frame, shops, corridors = [], showAll = false, label, frameLabel = 'Neighborhoods it runs through' } = Astro.props;
 const focusSet: Hood[] = (frame?.length ? frame : focus ? [focus] : []).filter((h) => h.geometry);
 // Boundaries are optional (decision 0018): neighborhoods without one aren't drawn, and with none at all there's no map.
 const mapped = hoods.filter((h) => h.geometry);
@@ -29,8 +30,7 @@ const Y = (lat: number) => pad + (maxY - lat) * scale;
 const path = (g: any) => polysOf(g).map((ring) => 'M' + ring.map(([x, y]) => `${X(x).toFixed(1)},${Y(y).toFixed(1)}`).join('L') + 'Z').join('');
 const centroid = (g: any) => { const r = polysOf(g)[0]; return [r.reduce((s, p) => s + p[0], 0) / r.length, r.reduce((s, p) => s + p[1], 0) / r.length]; };
 // On the whole-city map (showAll), neighborhoods are tinted by area so the areas read at a glance.
-const AREA_TINTS = ['#c98b4a', '#5f8fb0', '#8a6fb0', '#5f9b6a', '#b0605f', '#9b8f4a', '#4a9b94'];
-const tintOf = (h: Hood) => AREA_TINTS[Math.max(0, areas.findIndex((a) => a.slug === h.areaSlug)) % AREA_TINTS.length];
+const tintOf = (h: Hood) => areaTint(h.areaSlug);
 const corridorIds = new Set(corridors.flatMap((c) => c.shops.map((s) => s.id)));
 ---
 {noMap ? <p class="muted no-map">No neighborhood boundaries are on file here, so there's no map yet. Shops are placed by their neighborhood instead.</p> : (
@@ -51,12 +51,16 @@ const corridorIds = new Set(corridors.flatMap((c) => c.shops.map((s) => s.id)));
     })}
   </svg>
   <ul class="legend" aria-label="Map key">
-    {showAll && areas.map((a, i) => <li><i class="k-area-tint" style={`--tint:${AREA_TINTS[i % AREA_TINTS.length]}`}></i><a href={url.area(a.slug)}>{a.name}</a></li>)}
-    {focusSet.length > 0 && <li><i class="k-area"></i>{focusSet.length > 1 ? 'Neighborhoods it runs through' : focus?.name}</li>}
+    {focusSet.length > 0 && <li><i class="k-area"></i>{focusSet.length > 1 ? frameLabel : focus?.name}</li>}
     <li><i class="k-dot"></i>Shop</li>
-    {corridors.length > 0 && <li><i class="k-dot k-corridor"></i>On a featured street</li>}
+    {corridors.length > 0 && <li><i class="k-dot k-corridor"></i>On a shopping block</li>}
     {shops.some((s) => s.claimed) && <li><i class="k-dot k-lit"></i>Owner page</li>}
   </ul>
+  {showAll && shows('district') && (
+    <ul class="legend districts" aria-label="Districts">
+      {areas.map((a) => <li class="k-district"><a href={url.area(a.slug)} style={`--tint:${areaTint(a.slug)}`} title={`Go to ${a.name}: ${a.shops.length} shops`}><i class="k-area-tint"></i>{a.name} →</a></li>)}
+    </ul>
+  )}
   {unmapped.length > 0 && <p class="muted no-boundary">{unmapped.map((h) => h.name).join(', ')} {unmapped.length === 1 ? 'has' : 'have'} no boundary on file, so the map shows {unmapped.length === 1 ? 'its' : 'their'} shops across the area.</p>}
   <figcaption class="muted">{label}. Boundaries: {INSTANCE.boundarySource}. Shop locations: © OpenStreetMap contributors.</figcaption>
 </figure>
@@ -84,6 +88,10 @@ const corridorIds = new Set(corridors.flatMap((c) => c.shops.map((s) => s.id)));
   .k-area { width: 14px; height: 10px; border: 2px solid var(--accent); background: color-mix(in srgb, var(--lit) 35%, transparent); border-radius: 2px; }
   .k-area-tint { width: 14px; height: 10px; border-radius: 2px; background: color-mix(in srgb, var(--tint) 45%, transparent); border: 1px solid var(--tint); }
   .legend a { color: inherit; }
+  /* District names on the city map are the city page's quick links to district pages, styled as buttons. */
+  .legend.districts { gap: .45rem .6rem; margin-top: .6rem; }
+  .k-district a { display: inline-flex; align-items: center; gap: .4rem; padding: .35rem .7rem; border-radius: 999px; border: 1px solid var(--tint); background: color-mix(in srgb, var(--tint) 14%, var(--surface)); color: var(--ink); font-size: .9rem; font-weight: 700; text-decoration: none; min-height: 36px; box-sizing: border-box; }
+  .k-district a:hover, .k-district a:focus-visible { background: color-mix(in srgb, var(--tint) 30%, var(--surface)); }
   .k-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-2); }
   .k-corridor { width: 10px; height: 10px; background: var(--accent); }
   .k-lit { background: #e9b949; box-shadow: 0 0 0 1px var(--ink); }

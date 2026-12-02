@@ -21,6 +21,19 @@ const crumbs = [...crumbsFor('shop', { shop }).slice(0, -1), { label: shop.name,
     <p class="access card" data-access hidden></p>
     <p class="muted small" data-signed-as></p>
 
+    {/* The main thing owners come here to do, first. */}
+    <section class="card storefront-cta" aria-labelledby="sf-h">
+      <div>
+        <h2 id="sf-h">Your storefront</h2>
+        <p class="muted small">Photos, your story, what you carry and how to visit. What you list under "what you carry" is what shoppers' searches find.</p>
+      </div>
+      <div class="btn-row">
+        <a class="btn btn-primary btn-big" href={`${url.shop(shop)}build/`}>Edit your storefront</a>
+        <a class="btn" href={url.shop(shop)} title="Your page as shoppers see it">See your page</a>
+        <a class="btn" href={`${url.shop(shop)}status/`} title="Mark your shop closed for a while, closing for good, or moved. You can undo it any time.">Closing or moving?</a>
+      </div>
+    </section>
+
     <section class="card block" aria-labelledby="notices-h">
       <h2 id="notices-h">Notices</h2>
       <div data-notices></div>
@@ -50,14 +63,6 @@ const crumbs = [...crumbsFor('shop', { shop }).slice(0, -1), { label: shop.name,
       <p class="result" data-team-result aria-live="polite"></p>
     </section>
 
-    <section class="card block links">
-      <h2>More for owners</h2>
-      <ul>
-        <li><a href={`${url.shop(shop)}build/`}>Edit your storefront</a>: photos, story, what you carry, how to visit.</li>
-        <li><a href={`${url.shop(shop)}status/`}>Closing or moving?</a> Mark your shop closed for a while, closing for good, or moved. You can undo it any time.</li>
-        <li><a href={url.shop(shop)}>See your page</a> as shoppers do.</li>
-      </ul>
-    </section>
   </div>
 </Base>
 
@@ -197,7 +202,7 @@ const crumbs = [...crumbsFor('shop', { shop }).slice(0, -1), { label: shop.name,
   .counter-form, .post { display: grid; gap: .6rem; }
   .counter-form label, .post label { display: grid; gap: .3rem; font-weight: 600; font-size: .92rem; }
   .owner-tools textarea, .owner-tools select { font: inherit; font-weight: 400; padding: .5rem .7rem; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); min-height: 44px; }
-  .history, .my-updates, .links ul { list-style: none; padding: 0; margin: 0; display: grid; gap: .4rem; }
+  .history, .my-updates { list-style: none; padding: 0; margin: 0; display: grid; gap: .4rem; }
   .my-updates li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .4rem .8rem; padding: .5rem .7rem; border: 1px solid var(--line); border-radius: 10px; }
   .result { margin: 0; color: var(--open); font-weight: 600; }
   .result:empty { display: none; }
@@ -206,5 +211,10 @@ const crumbs = [...crumbsFor('shop', { shop }).slice(0, -1), { label: shop.name,
   .post input[type=email] { font: inherit; font-weight: 400; padding: .5rem .7rem; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); min-height: 44px; }
   .ind-notice { border-left-color: var(--accent); }
   .access { padding: .9rem 1.1rem; border-left: 4px solid var(--accent); }
+  .storefront-cta { padding: 1.1rem 1.2rem; margin: 1rem 0 1.4rem; display: grid; gap: .7rem; border: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 7%, var(--surface)); }
+  .storefront-cta h2 { margin: 0 0 .2rem; }
+  .storefront-cta p { margin: 0; }
+  .storefront-cta .btn-row { margin: 0; }
+  .btn-big { font-size: 1.05rem; padding: .7rem 1.4rem; min-height: 48px; }
   .small-btn { min-height: 34px; padding: .2rem .8rem; font-size: .85rem; }
 </style>

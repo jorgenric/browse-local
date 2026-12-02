@@ -14,6 +14,14 @@ export const RINGS = {
   4: ['WOODSTOCK', 'REED', 'EASTMORELAND', 'ARDENWALD-JOHNSON CREEK', 'SELLWOOD-MORELAND', 'BROOKLYN', 'HOSFORD-ABERNETHY',
       'BUCKMAN', 'KERNS', 'LAURELHURST', 'SUNNYSIDE', 'RICHMOND', 'CRESTON-KENILWORTH',
       'BOISE', 'HUMBOLDT', 'ELIOT', 'LLOYD', 'KING', 'WOODLAWN', 'VERNON', 'SABIN', 'IRVINGTON', "SULLIVAN'S GULCH", 'ALAMEDA', 'CONCORDIA'],
+  // Ring 5 (2026-12-01): downtown, across the river. The three central neighborhoods of Neighbors West/Northwest;
+  // Goose Hollow and the rest of the west side wait for a later pass.
+  5: ['PORTLAND DOWNTOWN', 'OLD TOWN', 'PEARL DISTRICT'],
+  // Ring 6 (2026-12-01): the rest of the west side. Neighbors West/Northwest outside downtown, and the Southwest
+  // coalition (SWCS in the city layer). Healy Heights only appears as an area shared with Southwest Hills.
+  6: ['GOOSE HOLLOW', 'NORTHWEST DISTRICT', 'HILLSIDE', 'NORTHWEST HEIGHTS', 'ARLINGTON HEIGHTS', 'SYLVAN-HIGHLANDS', 'FOREST PARK', 'LINNTON', 'SOUTHWEST HILLS',
+      'ARNOLD CREEK', 'ASHCREEK-CRESTWOOD', 'BRIDLEMILE', 'COLLINS VIEW', 'FAR SOUTHWEST', 'HAYHURST', 'HILLSDALE', 'HOMESTEAD', 'MAPLEWOOD',
+      'MARKHAM', 'MARSHALL PARK', 'MULTNOMAH', 'SOUTH BURLINGAME', 'SOUTH PORTLAND', 'WEST PORTLAND PARK'],
 };
 export const STUDY_AREA = Object.values(RINGS).flat();
 export const ringOf = (name) => Number(Object.keys(RINGS).find((r) => RINGS[r].includes(name)));

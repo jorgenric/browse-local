@@ -1,6 +1,6 @@
 # 0025: One instance per state; shoppers start at the broadest level configured
 
-- Status: accepted
+- Status: superseded in part by [0029](0029-one-community-per-instance.md): one community per instance, no larger than a city, instead of one instance per state. Where shoppers start, and URLs that don't change as the site widens, still stand.
 - Date: 2026-11-29
 - Decided by: Eric
 - Settles: C-07

@@ -16,7 +16,7 @@ Guiding principles:
 - **No ads, no public ratings, no shopper tracking.** Browsing needs no account.
 - **Owners own their content.** Pages are exportable, data is shared in open formats, and the relationship with customers belongs to the shop.
 - **Accountable administration.** Every admin action is permanently logged where all admins can see it, and nobody acts on their own shop.
-- **Regional by design.** Every view can be scoped to a street, neighborhood, city or state, and those levels nest.
+- **Regional by design.** Every view can be scoped to a street, neighborhood, district or city, and those levels nest. Each community runs its own instance, no larger than a city ([decision 0029](../decisions/0029-one-community-per-instance.md)).
 
 ## Who it serves
 
@@ -47,13 +47,12 @@ Maker and shop pages cross-link ("find our goods at" and "local makers we carry"
 
 ## Regions and community views
 
-The application is regional at its core. Every page, list, feed and featured slot belongs to a region, and regions nest from a single street up to a state. A pilot neighborhood is simply the first region with shops in it. Adding the next neighborhood or city is setup work, not a rebuild.
+The application is regional at its core. Every page, list, feed and featured slot belongs to a region, and regions nest from a single street up to a city. A pilot neighborhood is simply the first region with shops in it. Adding the next neighborhood or city is setup work, not a rebuild.
 
 **Levels**
 
 | Level | Example | Typical use |
 | --- | --- | --- |
-| State | Oregon | The instance itself: one deployment per state. Never shown to shoppers as a choice; shoppers start at the broadest level that offers a real choice ([decision 0025](../decisions/0025-state-instances-and-top-level.md)) |
 | City or town | Portland | City-wide browsing, search and digests |
 | District (optional) | Southeast | A group of whole neighborhoods, set up by each community's admins ([decision 0019](../decisions/0019-districts.md)); in Portland, the seven district coalitions under plain names ([decision 0009](../decisions/0009-areas-from-district-coalitions.md)) |
 | Neighborhood | Alberta Arts | The everyday "my area" view |
@@ -65,15 +64,15 @@ The levels are not fixed. Optional metro or county and district levels are avail
 
 **Two kinds of region**
 
-- **Places:** the main nested tree of state, city, district (where a community has them) and neighborhood. Each place has one parent, so breadcrumbs and URLs are always clear.
+- **Places:** the main nested tree of city, district (where a community has them) and neighborhood. Each place has one parent, so breadcrumbs and URLs are always clear.
 - **Community areas:** extra regions that can overlap the tree, such as a business district crossing neighborhood lines or a market's vendor area. They show up as views and filters without breaking the main hierarchy.
 
 **How it works for shoppers**
 
 - **A link for every level.** Each region has a stable, readable address, such as `/portland/alberta-arts/alberta-st`. Any page can be shared at the level it shows.
-- **Zoom in and out.** Breadcrumbs and a level switcher move from a street out to its neighborhood, city or state and back, keeping search terms, interest chips and themes.
+- **Zoom in and out.** Breadcrumbs and a level switcher move from a street out to its neighborhood, district or city and back, keeping search terms, interest chips and themes.
 - **Filter anything by region.** Search, theme pages, featured-item feeds, events and "surprise me" all take a region filter at any level.
-- **Shops roll up.** A shop belongs to the smallest region that contains it and appears automatically in every region above it. An Alberta St shop shows up in Alberta Arts, Portland and Oregon.
+- **Shops roll up.** A shop belongs to the smallest region that contains it and appears automatically in every region above it. An Alberta St shop shows up in Alberta Arts and Portland.
 - **Placement by "how to find us" type.** Storefronts are placed by address. Studios and home-based sellers are placed by neighborhood only. Market vendors appear wherever and whenever they set up. Online-first brands appear under their home neighborhood.
 - **Fair at every level.** Featured slots, rotation and exposure tracking run separately for each region, so a busy downtown can't crowd out a quiet street in a city-wide view.
 - **Follow at any level.** Shoppers can follow digests for a street, a neighborhood or a whole city. Following happens at the region level, where pooled updates from many shops give each digest enough to say; individual shops are followed on their own channels.
@@ -84,7 +83,7 @@ Neighborhood groups, business associations, market organizers or city programs c
 
 1. Propose a name, level, parent region and boundary. The boundary can be drawn, chosen from official neighborhood or city boundaries, Featured streets are simpler: a street and a house-number range ([decision 0008](../decisions/0008-neighborhoods-first-featured-streets.md)).
 2. Name one or more stewards to curate the view, run storefront days and handle local reports.
-3. An admin of the parent region reviews the request against overlap and naming rules. The approval goes into the admin action log. A new city or town also needs a local host organization, or two stewards with no shared affiliation, plus approval from two state-level admins.
+3. An admin of the parent region reviews the request against overlap and naming rules. The approval goes into the admin action log. A new city or town starts its own instance instead ([decision 0029](../decisions/0029-one-community-per-instance.md)).
 4. Once approved, the region is live: existing shops inside its boundary appear in it right away, and it gets its own link, featured slots and digest.
 
 ## Landscape
@@ -144,7 +143,7 @@ Shops describe categories, "known for," "you might not expect us to have," and o
 
 ## Featuring and fairness
 
-Every region's home page, from a street up to a state, is built from slots. Each slot is filled by its own rule, so every visit mixes curated, earned and random shops and no shop holds a spot permanently. Rotation, cooldowns and exposure are counted per region.
+Every region's home page, from a street up to the city, is built from slots. Each slot is filled by its own rule, so every visit mixes curated, earned and random shops and no shop holds a spot permanently. Rotation, cooldowns and exposure are counted per region.
 
 | Slot | Source | Rotation rule |
 | --- | --- | --- |
@@ -303,7 +302,7 @@ The ODbL obligations and any data-sharing agreement should get a quick review fr
 The service is run at the city or neighborhood level as a community project, with low running costs and a stable local home so it outlasts any single volunteer.
 
 - **Home organization:** a business association, neighborhood group, library or co-op that can hold a small budget and own the domain; Prosper Portland and LocalFirst PDX are potential partners
-- **Regional growth:** each state runs one instance. New streets, neighborhoods and cities in a state join that state's instance; a community in another state starts its own state's instance from the open-source software (AGPL-3.0, [decision 0006](../decisions/0006-stack-and-license.md); [decision 0025](../decisions/0025-state-instances-and-top-level.md))
+- **Regional growth:** each community runs its own instance, no larger than a city, from the open-source software (AGPL-3.0, [decision 0006](../decisions/0006-stack-and-license.md)). Setting one up is configuration and data, not code, and instances link to each other's sites ([decision 0029](../decisions/0029-one-community-per-instance.md))
 - **Low-cost architecture:** pages generated from structured data, photos on inexpensive object storage, a small admin app for the builder, moderation and feedback queues
 - **People:** region-scoped admins drawn from shop owners and business groups, region stewards and volunteers for storefront days and in-person checks, rotating guest curators (see Administration and accountability)
 - **Reach:** QR posters in shop windows, printed neighborhood maps, storefront days and events, partner newsletters; physical presence matters more than ads
@@ -314,10 +313,10 @@ The service is run at the city or neighborhood level as a community project, wit
 Start with one neighborhood done well, then widen features and geography only once it is lively and maintained. The regional structure and admin accountability are built from the start, even while only one neighborhood is active.
 
 1. **Phase 0, groundwork:** pick the pilot neighborhood, find a home organization, confirm eligibility rules and the first admins and their affiliations, talk to ShopSmallPDX, LocalFirst PDX and the local business association. *Gate:* a partner and 10 or more interested shops.
-2. **Phase 1, pilot neighborhood:** the nested region tree (Oregon, Portland, the pilot neighborhood), optional featured streets, region links and filters, storefront builder, shop pages, links out, schema.org markup, the street view, wildcard and curated slots, private feedback, the admin action log and conflict-of-interest checks, QR window posters, region digest sign-up. Seed from OSM plus a storefront day. *Gate:* 25 or more claimed storefronts and steady visits.
+2. **Phase 1, pilot neighborhood:** the nested region tree (Portland, the pilot neighborhood), optional featured streets, region links and filters, storefront builder, shop pages, links out, schema.org markup, the street view, wildcard and curated slots, private feedback, the admin action log and conflict-of-interest checks, QR window posters, region digest sign-up. Seed from OSM plus a storefront day. *Gate:* 25 or more claimed storefronts and steady visits.
 3. **Phase 2, engagement:** community favorites with voting gates, owner updates and digests, interest chips, neighborhood passport, image tagging and "what we carry" search, exposure dashboard. *Gate:* owners updating pages without prompting.
 4. **Phase 3, reach and sync:** Google Business Profile sync, calendar and RSS feeds, OSM contribution pipeline, embeddable widgets, community region registration open to outside groups, more neighborhoods and featured streets.
-5. **Phase 4, regional growth:** more Oregon cities joining the Oregon instance, plus a packaged playbook and configurable software so communities in other states can start their own state's instance ([decision 0025](../decisions/0025-state-instances-and-top-level.md)).
+5. **Phase 4, regional growth:** the rest of Portland, plus a setup guide and configurable software so other cities can run their own instance and link to each other ([decision 0029](../decisions/0029-one-community-per-instance.md)).
 
 ## Open questions
 

@@ -82,6 +82,54 @@
         "Vernon",
         "Woodlawn"
       ]
+    },
+    {
+      "name": "Downtown",
+      "neighborhoods": [
+        {
+          "name": "Downtown",
+          "aliases": [
+            "Portland Downtown"
+          ]
+        },
+        "Old Town",
+        "Pearl District"
+      ]
+    },
+    {
+      "name": "Northwest",
+      "official": "Neighbors West/Northwest",
+      "neighborhoods": [
+        "Arlington Heights",
+        "Forest Park",
+        "Goose Hollow",
+        "Hillside",
+        "Linnton",
+        "Northwest District",
+        "Northwest Heights",
+        "Southwest Hills",
+        "Sylvan-Highlands"
+      ]
+    },
+    {
+      "name": "Southwest",
+      "neighborhoods": [
+        "Arnold Creek",
+        "Ashcreek-Crestwood",
+        "Bridlemile",
+        "Collins View",
+        "Far Southwest",
+        "Hayhurst",
+        "Hillsdale",
+        "Homestead",
+        "Maplewood",
+        "Markham",
+        "Marshall Park",
+        "Multnomah",
+        "South Burlingame",
+        "South Portland",
+        "West Portland Park"
+      ]
     }
   ]
 }

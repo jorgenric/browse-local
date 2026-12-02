@@ -86,6 +86,7 @@ Proofs of concept, stack choices and build setup. PoCs go in [poc/](poc/).
 
 **Repo and build**
 
+- [ ] **T-26** Make the platform easy to redeploy for another city [P1] ([decision 0029](docs/decisions/0029-one-community-per-instance.md)): a setup guide, sample settings and data files, nothing Portland-specific in code, a check that a fresh instance builds with only its own data, and links to other communities' sites (`otherCommunities` in the prototype's `instance.json`)
 - [ ] **T-12** Set up the production code folder, CI, contribution guidelines and the AGPL-3.0 LICENSE file when Phase 1 starts. Use the current Astro major version (the prototype uses Astro 5) [P1]
 - [ ] **T-16** Decide whether the real service uses Google Street View as a fallback image for unclaimed pages [P1]:
   - Cost: Google charges per image. Terms: images load live and are never stored. Freshness: images are one to four years old.
@@ -134,7 +135,7 @@ Proofs of concept, stack choices and build setup. PoCs go in [poc/](poc/).
 - [x] Add your shop saves the shop first; it goes public once the owner enters their code on the shop's page. The form explains what happens next and how long each step takes; owners waiting on a person get a "Request review" button (once every 3 days) that flags and moves up their admin queue item, and a reminder bar until the shop is public (2026-11-29)
 - [x] Search is for discovering shops by what they carry, mostly from what owners list: shop names never count toward a match; only when nothing matches on stock are shops with the word in their name shown, labeled "Name only." No separate name search, since general search engines already find shops by name (2026-11-30; replaces the 2026-11-29 name search)
 - [x] **T-24** Prototype made instance-configurable: `instance.json` settings, `/<city>/...` addresses with redirects from `/or/...`, starting level computed from what's configured, and a scope setting to try one district, neighborhood or street: [decision 0025](docs/decisions/0025-state-instances-and-top-level.md) (2026-11-29)
-- [x] **C-07** One instance per state; communities in a state join it; shoppers start at the broadest level that offers a real choice, and never pick the state: [decision 0025](docs/decisions/0025-state-instances-and-top-level.md) (2026-11-29)
+- [x] **C-07** One instance per community, no larger than a city; other cities run their own copies and link to each other: [decision 0029](docs/decisions/0029-one-community-per-instance.md) (2026-12-01), replacing one instance per state ([decision 0025](docs/decisions/0025-state-instances-and-top-level.md), 2026-11-29)
 - [x] **T-13** Claim flow design: verified claims go live, independence confirmed afterward with a hide and owner notice if it can't be, postcards on request: [decision 0024](docs/decisions/0024-claim-flow.md) and [claim-flow.md](docs/architecture/claim-flow.md) (2026-11-28)
 - [x] Replace per-shop follow with "Stay in touch" links to the shop's own channels; keep region digests (2026-11-27)
 - [x] Independence no longer depends on where owners live (not a chain or franchise, independently owned, five or fewer locations): [decision 0021](docs/decisions/0021-no-regional-ownership-rule.md). Seed files now carry full addresses (street, city, region, postcode) (2026-11-28)

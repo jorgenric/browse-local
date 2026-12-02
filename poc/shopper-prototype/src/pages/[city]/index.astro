@@ -6,7 +6,7 @@ import FindShops from '../../components/FindShops.astro';
 import StreetCard from '../../components/StreetCard.astro';
 import WalkStreet from '../../components/WalkStreet.astro';
 import FeaturedPlaces from '../../components/FeaturedPlaces.astro';
-import { shops, hoods, areas, corridors, crumbsFor, walkGroups, CITY, STATE, shows } from '../../lib/data';
+import { shops, hoods, areas, corridors, crumbsFor, walkGroups, CITY, shows } from '../../lib/data';
 
 // The city page exists only when the city is where shoppers start (decision 0025).
 export function getStaticPaths() {
@@ -22,16 +22,16 @@ const cityWalk = walkGroups(shops, 'No street address').sort((a, b) => (a.street
 <Base title={CITY.name} crumbs={crumbsFor('city')} description={`Window shopping for independent local shops in ${CITY.name}.`}>
   <div class="intro">
     <div>
-      <p class="eyebrow">City · {STATE.name}</p>
+      <p class="eyebrow">City</p>
       <h1>Window shopping, {CITY.name}</h1>
       <p class="lede">{shops.length} independent shops, each one an alternative to ordering online. Search what they carry, narrow by {districts ? 'district and neighborhood' : 'neighborhood'}{corridors.length ? ', or browse a shopping block' : ''}.</p>
-      <p class="muted small">This prototype covers Portland's east side, from the Willamette to the city's eastern edge: {hoods.length} neighborhoods in {areas.length} districts. The west side, North Portland and downtown come later.</p>
+      <p class="muted small">This prototype covers Portland's east side, from the Willamette to the city's eastern edge, and the west side, downtown included: {hoods.length} neighborhoods in {areas.length} districts. North Portland comes later.</p>
       <div class="btn-row">
         <a class="btn btn-primary" href="#find">Find a shop ↓</a>
         <a class="btn" href="#featured">Featured places ↓</a>
       </div>
     </div>
-    <MiniMap shops={shops} corridors={corridors} showAll label="Neighborhoods in this prototype, colored by district, with shops" />
+    <MiniMap shops={shops} corridors={corridors} showAll label="Neighborhoods in this prototype, colored by district, with shops. Click a neighborhood to browse it; hover to see its name" />
   </div>
 
   {/* Featured places (decision 0028): picked on every visit. */}

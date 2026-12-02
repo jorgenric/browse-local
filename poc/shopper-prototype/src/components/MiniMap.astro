@@ -28,7 +28,6 @@ const H = Math.round((maxY - minY) * scale + pad * 2);
 const X = (lon: number) => pad + (lon - minX) * k * scale;
 const Y = (lat: number) => pad + (maxY - lat) * scale;
 const path = (g: any) => polysOf(g).map((ring) => 'M' + ring.map(([x, y]) => `${X(x).toFixed(1)},${Y(y).toFixed(1)}`).join('L') + 'Z').join('');
-const centroid = (g: any) => { const r = polysOf(g)[0]; return [r.reduce((s, p) => s + p[0], 0) / r.length, r.reduce((s, p) => s + p[1], 0) / r.length]; };
 // On the whole-city map (showAll), neighborhoods are tinted by area so the areas read at a glance.
 const tintOf = (h: Hood) => areaTint(h.areaSlug);
 const corridorIds = new Set(corridors.flatMap((c) => c.shops.map((s) => s.id)));
@@ -39,16 +38,15 @@ const corridorIds = new Set(corridors.flatMap((c) => c.shops.map((s) => s.id)));
     {shown.map((h) => {
       const isFocus = focusSet.includes(h);
       const outside = !showAll && focusSet.length > 0 && !isFocus;
-      const inner = <path d={path(h.geometry)} class:list={['hood', { focus: isFocus, dim: outside, linked: h.hasPage, tinted: showAll }]} style={showAll ? `--tint:${tintOf(h)}` : undefined} />;
-      return h.hasPage && (!isFocus || focusSet.length > 1) ? <a href={url.hood(h.slug)} aria-label={h.name}>{inner}</a> : inner;
+      // On the city map every neighborhood is a link (small ones go to their spot on the district page), named
+      // on hover instead of with a label, which crowds the map once there are dozens.
+      const linked = showAll ? h.shops.length > 0 : h.hasPage && (!isFocus || focusSet.length > 1);
+      const inner = <path d={path(h.geometry)} class:list={['hood', { focus: isFocus, dim: outside, linked, tinted: showAll }]} style={showAll ? `--tint:${tintOf(h)}` : undefined}><title>{h.name}{showAll ? ` · ${h.shops.length} shop${h.shops.length === 1 ? '' : 's'}` : ''}</title></path>;
+      return linked ? <a href={url.hood(h.slug)} aria-label={h.name}>{inner}</a> : inner;
     })}
     {shops.map((s) => (
       <circle cx={X(s.lon)} cy={Y(s.lat)} r={corridorIds.has(s.id) ? 4.5 : 3} class:list={['dot', { corridor: corridorIds.has(s.id), lit: s.claimed }]} />
     ))}
-    {showAll && mapped.map((h) => {
-      const [cx, cy] = centroid(h.geometry);
-      return <text x={X(cx)} y={Y(cy)} text-anchor="middle" class="hood-label">{h.name}</text>;
-    })}
   </svg>
   <ul class="legend" aria-label="Map key">
     {focusSet.length > 0 && <li><i class="k-area"></i>{focusSet.length > 1 ? frameLabel : focus?.name}</li>}
@@ -79,7 +77,6 @@ const corridorIds = new Set(corridors.flatMap((c) => c.shops.map((s) => s.id)));
   .dot { fill: var(--ink-2); stroke: var(--surface); stroke-width: 1; }
   .dot.corridor { fill: var(--accent); }
   .dot.lit { fill: #e9b949; stroke: var(--ink); }
-  .hood-label { font-size: 11px; fill: var(--ink-2); pointer-events: none; font-family: var(--sans); }
   figcaption { font-size: .75rem; margin-top: .3rem; }
   .no-boundary, .no-map { font-size: .82rem; margin: .4rem 0 0; }
   .legend { list-style: none; margin: .4rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: .3rem 1rem; font-size: .78rem; color: var(--ink-2); }

@@ -52,14 +52,14 @@ Choices are the defaults from [decision 0006](../decisions/0006-stack-and-licens
 
 ## Regions
 
-- **Tree storage:** each region stores its parent and a materialized path, such as `or.portland.alberta-arts.alberta-st`, so "this region and everything below it" is one indexed query (Postgres `ltree`).
+- **Tree storage:** each region stores its parent and a materialized path, such as `portland.alberta-arts.alberta-st`, so "this region and everything below it" is one indexed query (Postgres `ltree`).
 - **Boundary sources:** Portland neighborhoods from PortlandMaps `Public/Boundaries` layer 1 and city limits from layer 13, with OSM administrative boundaries elsewhere ([decision 0003](../decisions/0003-region-defaults.md)). Portland's shared-area polygons ("A/B") give a shop membership in both neighborhoods, with the first-named as primary. A working import is in [poc/parkrose-seed-data](../../poc/parkrose-seed-data/).
 - **Neighborhood list:** each community's admins maintain its neighborhoods and sections as a list (decision 0018). Boundary files are optional; when present and matched by name, they place new shops automatically and draw maps.
 - **Neighborhood from address:** when a storefront address is entered on Add your shop, Suggest a shop or an admin's Add a shop, it's geocoded once and checked against the boundaries, pre-selecting the neighborhood and keeping the real map point (decision 0022). Use the city's address service or a self-hosted geocoder (Nominatim, Pelias, Photon); the prototype uses public Nominatim within its usage policy. Studio and home addresses are never geocoded.
 - **Activation:** a region gets its own page, slots and digest at five published shops; below that, the parent region's page shows its shops as a section.
 - **Geometry:** region boundaries and shop points live in PostGIS. Membership is a point-in-polygon check, cached in the region membership table so page and search queries don't redo the geometry.
 - **Roll-up:** a shop's primary region is the smallest place that contains it. Ancestor regions include it through the path, not through duplicate rows.
-- **Routing:** URLs mirror the place path below the state (`/portland/alberta-arts/alberta-st`); each instance is one state, so the state isn't in the path ([decision 0025](../decisions/0025-state-instances-and-top-level.md)). Community areas get their own path under the place that contains them, plus a short alias. Every listing, search, feed and API endpoint takes a region parameter.
+- **Routing:** URLs mirror the place path (`/portland/alberta-arts/alberta-st`). Each instance is one community, no larger than a city ([decision 0029](../decisions/0029-one-community-per-instance.md)), so there's no state or multi-city level. Community areas get their own path under the place that contains them, plus a short alias. Every listing, search, feed and API endpoint takes a region parameter.
 - **Placement by presence type:** storefronts use their address point, studios and home-based sellers an approximate neighborhood point, market vendors their market's region plus dates, and online-first brands their home neighborhood.
 - **Static builds:** each region page is generated like a shop page, and a shop change rebuilds its pages and its ancestor regions' feeds.
 
@@ -108,4 +108,4 @@ Featuring, voting and freshness values from [decision 0005](../decisions/0005-fe
 
 ## Phase 1 build scope
 
-Shop, region (with the full place tree seeded for Oregon, Portland, the pilot neighborhood), featured streets, user, claim, admin role, affiliation, admin action, photo, shelf item and report entities; region links and filters, builder, claim flow, shop pages, the street view, wildcard and curated slots, report queue, the admin action service with conflict checks and the log browser, region digest sign-up, schema.org markup, and the QR poster generator. Search, voting, digests, syncs and open region registration wait for Phases 2 and 3.
+Shop, region (with the place tree seeded for Portland and the pilot neighborhood), featured streets, user, claim, admin role, affiliation, admin action, photo, shelf item and report entities; region links and filters, builder, claim flow, shop pages, the street view, wildcard and curated slots, report queue, the admin action service with conflict checks and the log browser, region digest sign-up, schema.org markup, and the QR poster generator. Search, voting, digests, syncs and open region registration wait for Phases 2 and 3.

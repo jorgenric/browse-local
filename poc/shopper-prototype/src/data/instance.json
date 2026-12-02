@@ -1,5 +1,5 @@
 {
-  "_note": "This instance's settings (decision 0025). One instance covers one state; shoppers never pick the state. The community's city, districts and neighborhoods are in neighborhoods.json. scope limits the instance to part of the data, to try smaller setups: null (everything), \"district:<slug>\", \"hood:<slug>\" or \"street:<shopping block slug>\". The BL_SCOPE environment variable overrides it, e.g. BL_SCOPE=street:se-stark npm run dev. superAdmins: the first super admins (T-18), declared here when the instance is set up; they can take any admin action at once, every action is flagged and reversible, and owners can appeal to another super admin when there is one.",
+  "_note": "This instance's settings (decision 0029). One instance covers one community, no larger than a city; other cities run their own copies of the code, and otherCommunities links to their sites (shown in the footer). state is part of the community's address, used for geocoding and the business registry, never a level of the site. The community's city, districts and neighborhoods are in neighborhoods.json. scope limits the instance to part of the data, to try smaller setups: null (everything), \"district:<slug>\", \"hood:<slug>\" or \"street:<shopping block slug>\". The BL_SCOPE environment variable overrides it, e.g. BL_SCOPE=street:se-stark npm run dev. superAdmins: the first super admins (T-18), declared when the instance is set up; they can take any admin action at once, every action is flagged and reversible, and owners can appeal to another super admin when there is one.",
   "state": {
     "name": "Oregon",
     "code": "or"
@@ -11,6 +11,7 @@
   },
   "boundarySource": "City of Portland (PortlandMaps open data)",
   "scope": null,
+  "otherCommunities": [],
   "superAdmins": [
     {
       "id": "alex",

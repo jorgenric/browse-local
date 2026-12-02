@@ -1,6 +1,6 @@
 # Shopper prototype
 
-A clickable, phone-first prototype of the shopper side of Browse Local, built with Astro on real shop data for Portland's east side: the outer east (267 shops in 29 neighborhoods across East Portland, Central Northeast and outer Southeast), plus the inner east added on 2026-11-28 through the admin's Seed with an LLM import (Northeast and inner Southeast: 649 shops screened, 364 listed with two sources, 226 waiting to be confirmed in `seeds/`). This is T-01 in the [to-do list](../../TODO.md).
+A clickable, phone-first prototype of the shopper side of Browse Local, built with Astro on real shop data for Portland's east side: the outer east (267 shops in 29 neighborhoods across East Portland, Central Northeast and outer Southeast), plus the inner east added on 2026-11-28 through the admin's Seed with an LLM import (Northeast and inner Southeast: 649 shops screened, 364 listed with two sources, 226 waiting to be confirmed in `seeds/`)), and downtown added on 2026-12-01 (Downtown, Old Town and Pearl District: 198 shops screened, 122 listed with two sources, including four second locations of east-side shops), imported with `node scripts/import-seed.mjs --other-locations seeds/downtown-downtown.json`, which screens a seed file the same way the admin page does. The rest of the west side followed the same day (Northwest and Southwest: 208 shops screened, 105 listed with two sources, including nine second locations), from `seeds/west-northwest.json` and `seeds/west-southwest.json`. This is T-01 in the [to-do list](../../TODO.md).
 
 **Question:** Does browsing feel like window shopping when it's built on real, thin public data, and does the region structure (state › city › neighborhood, with optional featured streets) work as navigation?
 
@@ -17,16 +17,15 @@ npm run build && npm run preview
 
 Start at `/` or `/portland/`.
 
-**Instance settings** ([decision 0025](../../docs/decisions/0025-state-instances-and-top-level.md)): `src/data/instance.json` holds the state, time zone, business registry and boundary source; the city and its districts and neighborhoods are in `src/data/neighborhoods.json`. The state never appears to shoppers. Shoppers start at the broadest page that offers a real choice: levels with one entry are skipped, and pages above the starting page aren't built. To try a smaller instance with the same data, set a scope:
+**Instance settings** ([decision 0029](../../docs/decisions/0029-one-community-per-instance.md)): each instance is one community, no larger than a city. `src/data/instance.json` holds the time zone, business registry, boundary source, super admins, and `otherCommunities` (links to other cities' Browse Local sites, shown in the footer when there are any); its state is address context only and never appears to shoppers. The city and its districts and neighborhoods are in `src/data/neighborhoods.json`. Shoppers start at the broadest page that offers a real choice: levels with one entry are skipped, and pages above the starting page aren't built. To try a smaller instance with the same data, set a scope:
 
 ```sh
 BL_SCOPE=district:east-portland npm run dev   # starts at the East Portland district page
 BL_SCOPE=hood:montavilla npm run dev          # starts at Montavilla
 BL_SCOPE=street:se-stark npm run dev          # a street-only site
-node scripts/test-nav.ts                       # checks the starting-level rules, including several cities
+node scripts/test-nav.ts                       # checks the starting-level rules
 ```
 
-Old `/or/...` addresses redirect to the new ones.
 
 ## What's in it
 

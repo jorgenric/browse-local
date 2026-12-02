@@ -7,7 +7,7 @@ import ShopCard from '../components/ShopCard.astro';
 import Carousel from '../components/Carousel.astro';
 import FitGuide from '../components/FitGuide.astro';
 import FeaturedPlaces from '../components/FeaturedPlaces.astro';
-import { shops, hoods, areas, corridors, url, hoodBySlug, CITY, CITIES, ROOT, ROOT_NAME, shows, type Shop } from '../lib/data';
+import { shops, hoods, areas, corridors, url, hoodBySlug, CITY, ROOT, ROOT_NAME, shows, type Shop } from '../lib/data';
 import { CHIPS } from '../lib/chips';
 
 // A spread of storefronts for the opening row: one per category first, then more, across neighborhoods.
@@ -111,22 +111,6 @@ const placesIntro = ROOT.level === 'street' ? `Browse Local here covers ${ROOT_N
       <a class="card start-card" href="/suggest/"><strong>Suggest a shop</strong><span class="muted">Tell us who we're missing.</span></a>
     </div>
   </section>
-
-  {/* Several cities in this instance (decision 0025): the home page is where shoppers pick one. */}
-  {ROOT.level === 'instance' && (
-    <section id="cities" class="cities">
-      <h2>Cities and towns</h2>
-      <p class="muted">Pick a place to browse its independent shops.</p>
-      <div class="city-grid">
-        {CITIES.map((c) => (
-          <a class="card city-card" href={c.url}>
-            <strong>{c.name}</strong>
-            <span class="muted small">{c.shopCount} shops · {c.hoodCount} neighborhoods{c.districtCount > 1 ? ` in ${c.districtCount} districts` : ''}</span>
-          </a>
-        ))}
-      </div>
-    </section>
-  )}
 
   <FeaturedPlaces heading="Featured today" />
 

@@ -114,6 +114,8 @@ const claimed = area.shops.filter((s) => s.claimed).length;
   .intro { display: grid; gap: 1.5rem; align-items: center; grid-template-columns: 1fr; }
   @media (min-width: 820px) { .intro { grid-template-columns: 1fr 1fr; } }
   .intro-map p { margin: .4rem 0 0; }
+  /* Tall districts would make the map tower over the intro: cap its height, keeping its shape. */
+  .intro-map :global(svg) { max-height: 480px; width: 100%; }
   .blocks { padding: 1.1rem 1.2rem; margin: 2rem 0; }
   .blocks h2 { margin: 0 0 .2rem; }
   .blocks .count { font-size: .9rem; font-weight: 600; }

@@ -1,5 +1,5 @@
 ---
-import { ATTRIBUTION, CITY, url, type Crumb } from '../lib/data';
+import { ATTRIBUTION, CITY, OTHER_COMMUNITIES, url, type Crumb } from '../lib/data';
 import Breadcrumbs from '../components/Breadcrumbs.astro';
 
 interface Props { title: string; crumbs?: Crumb[]; description?: string; ownerEditUrl?: string }
@@ -84,6 +84,7 @@ const isAdmin = Astro.url.pathname.startsWith('/admin');
 
     <footer class="site-footer wrap">
       <p class="footer-add"><strong>Is your shop missing?</strong> <a href="/add/">Add it</a> · <strong>Know a shop we're missing?</strong> <a href="/suggest/">Suggest one</a> · <a href="/activity/">Admin activity</a>: what volunteer admins did each month</p>
+      {OTHER_COMMUNITIES.length > 0 && <p class="footer-others"><strong>Browse Local elsewhere:</strong> {OTHER_COMMUNITIES.map((c, i) => <>{i > 0 && ' · '}<a href={c.url} rel="noopener">{c.name}</a></>)} <span class="muted">(each run by its own community)</span></p>}
       <p>{ATTRIBUTION}</p>
       <p>Storefront images come from Wikimedia Commons under open licenses and, where marked © Google, from Google Street View (<a href="/credits/">credits</a>); illustrations stand in where neither has imagery. Browse Local is a community project concept; this is not a live service.</p>
     </footer>

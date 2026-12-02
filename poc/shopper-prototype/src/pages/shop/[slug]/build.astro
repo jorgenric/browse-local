@@ -1092,7 +1092,8 @@ const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Satu
   .saved { opacity: .5; transition: opacity .2s; }
   .saved.flash { opacity: 1; color: var(--open); }
 
-  .steps { list-style: none; padding: 0; margin: 1rem 0; display: flex; gap: .35rem; overflow-x: auto; }
+  /* Every step stays in view: the pills wrap onto more lines instead of scrolling sideways. */
+  .steps { list-style: none; padding: 0; margin: 1rem 0; display: flex; flex-wrap: wrap; gap: .4rem .35rem; }
   .steps button { display: inline-flex; align-items: center; gap: .4rem; white-space: nowrap; min-height: 40px; padding: .3rem .75rem; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: .88rem; cursor: pointer; }
   .steps button[aria-current='step'] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
   .steps .n { display: inline-grid; place-items: center; width: 1.4rem; height: 1.4rem; border-radius: 50%; background: var(--surface-2); color: var(--ink); font-size: .75rem; font-weight: 700; }

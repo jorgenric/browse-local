@@ -129,6 +129,7 @@ const REGION = ((regionData as any).sections ?? []) as { name: string; official?
 // The community's place name, used when looking up shop addresses (src/lib/geocode.ts).
 export const COMMUNITY = ((regionData as any).community ?? { name: 'Portland', region: 'Oregon', country: 'us' }) as { name: string; region: string; country: string };
 // This instance (decision 0025): one state, never shown to shoppers as a choice.
+// state: part of the community's address (geocoding, the business registry), never a level of the site.
 export const INSTANCE = instanceData as { state: { name: string; code: string }; timeZone: string; registry: { name: string; url: string }; boundarySource: string; scope: string | null };
 export const STATE = INSTANCE.state;
 export const CITY = { name: COMMUNITY.name, slug: slugifyName(COMMUNITY.name) };
@@ -149,7 +150,12 @@ function slugifyName(x: string) { return x.toLowerCase().normalize('NFKD').repla
 
 // Sections the prototype covers only partly, for now (shown on the section page).
 // Empty since the inner east was added (2026-11-28); kept for the next partial expansion.
-export const PARTIAL_SECTIONS: Record<string, string> = {};
+export const PARTIAL_SECTIONS: Record<string, string> = {
+  // Downtown isn't a coalition of its own: it's three of Neighbors West/Northwest's neighborhoods (seed ring 5).
+  downtown: 'Downtown is the city center: three of the neighborhoods in Neighbors West/Northwest, the coalition that also covers Goose Hollow and the rest of Northwest.',
+  // Northwest is that coalition outside downtown (seed ring 6).
+  northwest: 'Northwest is the rest of Neighbors West/Northwest: its three central neighborhoods are in Downtown.',
+};
 
 export const MIN_SHOPS_FOR_PAGE = 5;
 export const ATTRIBUTION: string = (seed as any).attribution;
@@ -387,10 +393,11 @@ export const areas: Area[] = REGION
 export const areaBySlug = new Map(areas.map((a) => [a.slug, a]));
 
 // ---- URLs and breadcrumbs ----------------------------------------------------
-// Where shoppers start (decision 0025): the broadest page that offers a real choice. Levels above it
-// (always the state, and any level with one entry) are context only and get no page.
+// Where shoppers start (decision 0029): the broadest page that offers a real choice. Levels with one entry
+// are context only and get no page.
 export const ROOT: Root = browseRoot({
-  cities: [{ slug: CITY.slug, districts: SCOPE?.kind === 'street' ? [] : areas.map((a) => ({ slug: a.slug, named: a.named, hoods: a.hoods.filter((h) => h.shops.length).map((h) => h.slug) })) }],
+  city: CITY.slug,
+  districts: SCOPE?.kind === 'street' ? [] : areas.map((a) => ({ slug: a.slug, named: a.named, hoods: a.hoods.filter((h) => h.shops.length).map((h) => h.slug) })),
   streets: corridors.map((c) => c.slug),
 });
 export const shows = (level: 'city' | 'district' | 'neighborhood' | 'street') => levelShown(ROOT, level);
@@ -400,12 +407,11 @@ const rootUrl = (): string =>
   ROOT.level === 'street' ? `${cityPath}streets/${ROOT.street}/`
   : ROOT.level === 'neighborhood' ? `${cityPath}${ROOT.district}/${ROOT.hood}/`
   : ROOT.level === 'district' ? `${cityPath}${ROOT.district}/`
-  : ROOT.level === 'instance' ? '/#cities' // several cities: the home page lists them (decision 0025)
   : cityPath;
-// The instance's cities and towns, for the home page's list when there's more than one. The prototype's data has
-// one community (neighborhoods.json); a second city would add its own entry here.
-export const CITIES = [{ slug: CITY.slug, name: CITY.name, url: cityPath, shopCount: shops.length, hoodCount: hoods.filter((h) => h.shops.length).length, districtCount: areas.filter((a) => a.named).length }];
-// Every page keeps its full path below the state, so links survive when the site widens. A link to a
+// Browse Local sites run by other communities (decision 0029): each city runs its own instance, and links to the
+// others are listed in instance.json. Shown in the footer when there are any.
+export const OTHER_COMMUNITIES: { name: string; url: string }[] = (instanceData as any).otherCommunities ?? [];
+// Every page keeps its full path below the city, so links survive when the site widens. A link to a
 // level that has no page goes to the starting page instead.
 // District colors, shared by the city map and the district list so each district reads the same everywhere.
 export const AREA_TINTS = ['#c98b4a', '#5f8fb0', '#8a6fb0', '#5f9b6a', '#b0605f', '#9b8f4a', '#4a9b94'];

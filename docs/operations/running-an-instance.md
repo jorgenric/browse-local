@@ -34,4 +34,22 @@ Pull the new release and rebuild (`docker compose up -d --build`), or let Render
 
 ## Backups
 
-Nightly backups kept for 30 days are the target ([decision 0033](../decisions/0033-instance-packaging-and-operations.md)). The backup job and a restore drill are TODO B-06.
+Nightly backups kept for 30 days ([decision 0033](../decisions/0033-instance-packaging-and-operations.md)).
+
+- **Render:** paid Postgres plans keep daily backups and point-in-time recovery; check your plan's retention in the database's Recovery tab. Free databases have no backups.
+- **Your own server:** the `backup` service in [docker-compose.yml](../../docker-compose.yml) writes `backups/browse_local-YYYY-MM-DD.dump` every 24 hours and removes dumps older than 30 days. Copy that folder somewhere off the server, such as the instance's storage bucket: a backup on the same disk doesn't survive losing the disk.
+- **Photos** live in the storage bucket; turn on the bucket's versioning so deleted or overwritten photos can be recovered.
+- **The admin log** is also exported daily to the home organization's own storage (TODO B-38), so its history can't be quietly rewritten.
+
+## Restoring (the restore drill)
+
+Practice this once when you set up an instance, and again after major updates. CI runs the same steps on every change.
+
+```sh
+docker compose stop web worker
+docker compose exec db createdb -U browse_local restored
+docker compose run --rm --entrypoint sh backup -c 'pg_restore --dbname=restored --no-owner /backups/browse_local-2026-12-01.dump'
+# Check the restored data, then point DATABASE_URL at "restored" (or rename the databases) and start web and worker again.
+```
+
+Restore into a new, empty database rather than over the old one: the admin log refuses changes, so restoring over existing rows fails by design.

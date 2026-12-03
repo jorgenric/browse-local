@@ -101,9 +101,6 @@ The production codebase, in the layout from [0032](docs/decisions/0032-one-app-a
 
 **Foundation**
 
-- [ ] **B-04** One-click Render setup file, and docker-compose for self-hosting ([0033](docs/decisions/0033-instance-packaging-and-operations.md)) [P1]
-- [ ] **B-05** Releases: version numbers, release notes, security advisories, and migrations that run on start ([0033](docs/decisions/0033-instance-packaging-and-operations.md)) [P1]
-- [ ] **B-06** Backups: nightly database backups kept 30 days, bucket versioning, and a written restore drill ([0033](docs/decisions/0033-instance-packaging-and-operations.md)) [P1]
 
 **Database (`packages/db`)**
 
@@ -196,6 +193,9 @@ Ported from the prototype, each with unit tests.
 - [x] **B-17** Places in [packages/rules](packages/rules/src/places.ts): where shoppers start, finding shopping blocks (named generically, such as "SE Stark St, 7600–8200 blocks": the prototype's Portland cross-street names stay out of the code), and point-in-boundary checks for the seed tool (2026-12-03)
 - [x] **B-15** Opening hours in [packages/rules](packages/rules/src/hours.ts): parsing the stored format, display, open-now in the instance's time zone, and the builder's week to and from stored hours (2026-12-03)
 - [x] **B-13** Seed parsing and screening in [packages/rules](packages/rules/src/seed.ts): ready, possible duplicate (by name, spelled-out address or website), likely not a fit (letter-aware, so "café" matches), missing details; another location of a listed small shop (2026-12-03)
+- [x] **B-06** Backups: a nightly `backup` service in docker compose keeping 30 days, notes for Render's managed backups and bucket versioning, and a restore drill in [running-an-instance.md](docs/operations/running-an-instance.md) that CI runs on every change (2026-12-03)
+- [x] **B-05** Releases: a [release workflow](.github/workflows/release.yml) that publishes the image to GitHub's container registry and creates the GitHub release when a version tag is pushed; version 0.1.0 and a [CHANGELOG.md](CHANGELOG.md). No tag pushed yet (2026-12-03)
+- [x] **B-04** One-click [render.yaml](render.yaml) and a [docker-compose.yml](docker-compose.yml) for self-hosting, with a CI job that starts the compose stack; [running-an-instance.md](docs/operations/running-an-instance.md) (2026-12-03)
 - [x] **B-10** Activity tables: owner updates (200 characters), likes (one per hashed device per shop, never shown), private reports with hashed reporters, and double opt-in digest sign-ups (2026-12-03)
 - [x] **B-09** The admin log: an insert-only table guarded by a trigger that refuses updates, deletes and truncation, with a SHA-256 hash chain (`logEntryHash` and `verifyChain` in [packages/rules](packages/rules/src/log.ts)) (2026-12-03)
 - [x] **B-08** Accounts and roles: users, sessions and sign-in links stored as token hashes, owners and editors (one active owner per shop, enforced by the database), claims with attempt limits and transfer waits, admin roles with home areas, affiliations, governance proposals and scheduled actions (2026-12-03)

@@ -26,3 +26,6 @@ poc/**/data/raw/
 # Test output
 playwright-report/
 test-results/
+
+# Local database backups from docker compose
+backups/

@@ -1,6 +1,7 @@
 {
   "name": "browse-local",
   "private": true,
+  "version": "0.1.0",
   "description": "Browse Local: a community-run guide to independent local shops. One instance serves one community, no larger than a city.",
   "license": "AGPL-3.0-only",
   "type": "module",

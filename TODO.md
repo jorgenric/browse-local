@@ -116,7 +116,6 @@ The production codebase, in the layout from [0032](docs/decisions/0032-one-app-a
 
 Ported from the prototype, each with unit tests.
 
-- [ ] **B-12** Eligibility and fit, independence and the five-location limit ([0001](docs/decisions/0001-eligibility-online-substitutable-goods.md), [0002](docs/decisions/0002-independence-stub-pages-and-claims.md), [0016](docs/decisions/0016-project-based-businesses-out.md), [0017](docs/decisions/0017-nonprofits-and-community-benefit.md), [0021](docs/decisions/0021-no-regional-ownership-rule.md)) [P1]
 - [ ] **B-16** Admin authorization: roles, region scope, own-shop flags and same-category heads-ups, drastic actions with 7-day waits, second approvals and routing ([0004](docs/decisions/0004-administration-defaults.md), [0007](docs/decisions/0007-competitor-heads-up-not-block.md), [0011](docs/decisions/0011-home-areas-and-countered-actions.md), [0014](docs/decisions/0014-own-shop-flagged-not-blocked.md), [0026](docs/decisions/0026-super-admins-and-emergency-actions.md)) [P1]
 
 **Web app: shopper pages (`apps/web`)**
@@ -195,6 +194,7 @@ Ported from the prototype, each with unit tests.
 **Completed**
 
 - [x] **B-14** Search ranking and categories in [packages/rules](packages/rules/src/search.ts): the product vocabulary, owner-entered stock first, category examples as a fallback (always for categories admins added), names only as a labeled last resort; categories resolved by id, old id or label. The prototype's hand-tagged Portland hints stay out of the code (2026-12-03)
+- [x] **B-12** Eligibility and fit in [packages/rules](packages/rules/src/fit.ts): OpenStreetMap places sorted into core, review and out with a reason; project work, services, chains and makers; default categories for map kinds (an instance can use its own); the five-location independence rule; the "doesn't fit" lists shared by the guide and the seed prompt (2026-12-03)
 - [x] **B-18** Featured places scoring and the like curve in [packages/rules](packages/rules/src/featured.ts): place scores, card reasons, and weighted picks with a quiet pool, with an injectable random source for tests (2026-12-03)
 - [x] **B-17** Places in [packages/rules](packages/rules/src/places.ts): where shoppers start, finding shopping blocks (named generically, such as "SE Stark St, 7600–8200 blocks": the prototype's Portland cross-street names stay out of the code), and point-in-boundary checks for the seed tool (2026-12-03)
 - [x] **B-15** Opening hours in [packages/rules](packages/rules/src/hours.ts): parsing the stored format, display, open-now in the instance's time zone, and the builder's week to and from stored hours (2026-12-03)

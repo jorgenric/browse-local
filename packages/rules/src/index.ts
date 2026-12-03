@@ -8,3 +8,4 @@ export * from './search.ts';
 export * from './categories.ts';
 export * from './places.ts';
 export * from './featured.ts';
+export * from './fit.ts';

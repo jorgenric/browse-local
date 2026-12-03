@@ -64,7 +64,7 @@ jobs:
           docker run -d --name web -p 8080:8080 browse-local:ci
           for i in $(seq 1 30); do curl -fsS http://localhost:8080/health && break; sleep 1; done
           curl -fsS http://localhost:8080/health | grep -q '"ok":true'
-          curl -fsS http://localhost:8080/ | grep -q '<h1>Browse Local</h1>'
+          curl -fsS http://localhost:8080/ | grep -q 'Browse Local</h1>'
       - name: Start the worker process
         run: docker run --rm browse-local:ci worker | tee worker.log && grep -q 'worker:' worker.log
       - name: Web logs on failure

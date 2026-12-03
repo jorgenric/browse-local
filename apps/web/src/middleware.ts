@@ -1,0 +1,22 @@
+// Cache headers for public pages (decision 0031, B-27). API routes set their own; anything already marked keeps its
+// header. Pages for signed-in owners and admins will be marked private when they arrive (B-28).
+import { defineMiddleware } from 'astro:middleware';
+import { NOT_FOUND_CACHE, PAGE_CACHE } from './lib/cache.ts';
+
+export const onRequest = defineMiddleware(async (context, next) => {
+  const response = await next();
+  const path = context.url.pathname;
+  if (
+    context.request.method !== 'GET' ||
+    path.startsWith('/api/') ||
+    path === '/health' ||
+    response.headers.has('cache-control')
+  )
+    return response;
+  if (response.status === 404) response.headers.set('cache-control', NOT_FOUND_CACHE);
+  else if (response.status === 200 && response.headers.get('content-type')?.includes('text/html')) {
+    // Pages showing the result of a private action (?reported=1) aren't shared.
+    response.headers.set('cache-control', context.url.searchParams.has('reported') ? 'private, no-store' : PAGE_CACHE);
+  }
+  return response;
+});

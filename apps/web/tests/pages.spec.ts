@@ -53,3 +53,9 @@ test('the first Tab reaches a visible skip link that moves focus to the main con
   await page.keyboard.press('Enter');
   await expect(page.locator('main#main')).toBeFocused();
 });
+
+test('public pages are cacheable at the CDN, API data has its own rules', async ({ request }) => {
+  expect((await request.get('/')).headers()['cache-control']).toContain('s-maxage=');
+  expect((await request.get('/health')).headers()['cache-control']).toBe('no-store');
+  expect((await request.get('/no-such-page/')).headers()['cache-control']).toContain('max-age=30');
+});

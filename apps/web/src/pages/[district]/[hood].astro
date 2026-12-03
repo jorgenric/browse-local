@@ -1,0 +1,19 @@
+---
+// A neighborhood page (decision 0035): /<district>/<neighborhood>/. An old name (an alias, decision 0018) or the wrong
+// district redirects to the current address, so links and posters keep working after renames.
+import Base from '../../layouts/Base.astro';
+import { slugify } from '@browse-local/rules';
+import { getPlaces } from '../../lib/places.ts';
+import { urls } from '../../lib/urls.ts';
+import HoodView from '../../views/HoodView.astro';
+
+const places = await getPlaces();
+if (!places || !places.shows('neighborhood')) return Astro.rewrite('/404');
+const wanted = Astro.params.hood ?? '';
+const hood = places.hoods.find((h) => h.slug === wanted) ?? places.hoods.find((h) => h.aliases.some((a) => slugify(a) === wanted));
+if (!hood || !hood.shops.length) return Astro.rewrite('/404');
+if (hood.slug !== wanted || hood.districtSlug !== Astro.params.district) return Astro.redirect(urls(places).hood(hood.slug), 301);
+---
+<Base title={hood.name} description={`${hood.name}, ${places.communityName}`}>
+  <HoodView places={places} hood={hood} />
+</Base>

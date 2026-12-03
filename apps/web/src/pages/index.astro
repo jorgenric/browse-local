@@ -1,15 +1,41 @@
 ---
-// The starting page. Until the region pages arrive (B-20) it introduces the site and says whether data is in yet.
+// The starting page: the broadest level that offers a real choice (decision 0029). Before setup, it says the site is
+// being set up.
 import Base from '../layouts/Base.astro';
 import { t } from '../i18n/index.ts';
+import { getPlaces } from '../lib/places.ts';
 import { getSettings } from '../lib/settings.ts';
+import BlockView from '../views/BlockView.astro';
+import CityView from '../views/CityView.astro';
+import DistrictView from '../views/DistrictView.astro';
+import HoodView from '../views/HoodView.astro';
 
+const places = await getPlaces();
 const settings = await getSettings();
+const root = places?.root;
+const district = root?.district ? places!.districts.find((d) => d.slug === root.district) : undefined;
+const hood = root?.hood ? places!.hoods.find((h) => h.slug === root.hood) : undefined;
+const block = root?.street ? places!.blocks.find((b) => b.slug === root.street) : undefined;
+const hasShops = (places?.shops.length ?? 0) > 0;
 ---
 <Base>
-  <h1>{t('home.title')}</h1>
-  <p class="lede">{settings.communityName ? t('home.lede', { community: settings.communityName }) : t('home.ledeNoCommunity')}</p>
-  <p class="muted">{t('home.building')}</p>
+  {
+    !places || !hasShops ? (
+      <>
+        <h1>{t('home.title')}</h1>
+        <p class="lede">{settings.communityName ? t('home.lede', { community: settings.communityName }) : t('home.ledeNoCommunity')}</p>
+        <p class="muted">{t('home.building')}</p>
+      </>
+    ) : root!.level === 'street' && block ? (
+      <BlockView places={places} block={block} />
+    ) : root!.level === 'neighborhood' && hood ? (
+      <HoodView places={places} hood={hood} />
+    ) : root!.level === 'district' && district ? (
+      <DistrictView places={places} district={district} />
+    ) : (
+      <CityView places={places} />
+    )
+  }
 </Base>
 <style>
   .lede {

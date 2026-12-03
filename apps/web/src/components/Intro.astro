@@ -1,0 +1,46 @@
+---
+// The top of a region page: eyebrow, name and summary beside the map (as in the prototype).
+// The eyebrow is a slot (not HTML in a prop) so names from the database are always escaped.
+interface Props {
+  title: string;
+  lede: string;
+}
+const { title, lede } = Astro.props;
+---
+<div class="intro">
+  <div>
+    <p class="eyebrow"><slot name="eyebrow" /></p>
+    <h1>{title}</h1>
+    <p class="lede">{lede}</p>
+    <slot />
+  </div>
+  <div class="intro-map"><slot name="map" /></div>
+</div>
+<style>
+  .intro {
+    display: grid;
+    gap: 1.5rem;
+    align-items: center;
+    grid-template-columns: 1fr;
+  }
+  @media (min-width: 820px) {
+    .intro {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  .eyebrow {
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--ink-2);
+    margin: 0 0 0.3rem;
+  }
+  .eyebrow :global(a) {
+    color: inherit;
+  }
+  .lede {
+    font-size: 1.1rem;
+    max-width: 40rem;
+  }
+</style>

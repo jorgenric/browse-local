@@ -1,5 +1,5 @@
 // Browse Local's database: the schema, connection and migrations (decisions 0034 and 0036).
 export * from './schema.ts';
-export { createDb, ping, type Db } from './client.ts';
+export { createDb, ping, getSettingsRow, type Db } from './client.ts';
 export { runMigrations } from './migrate.ts';
 export * from './io.ts';

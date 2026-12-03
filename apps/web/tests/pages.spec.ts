@@ -4,15 +4,15 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
-const budgets: Record<string, number> = JSON.parse(
-  readFileSync(new URL('../page-budgets.json', import.meta.url), 'utf8'),
-).pages;
+const file = JSON.parse(readFileSync(new URL('../page-budgets.json', import.meta.url), 'utf8'));
+// Pages that need data are checked only when there's a database with the sample community loaded (CI).
+const budgets: Record<string, number> = { ...file.pages, ...(process.env.DATABASE_URL ? file.dataPages : {}) };
 
 for (const [path, kb] of Object.entries(budgets)) {
   test.describe(`page ${path}`, () => {
     test('renders with a heading', async ({ page }) => {
       const res = await page.goto(path);
-      expect(res?.status()).toBe(200);
+      expect(res?.status()).toBe(path === '/no-such-page/' ? 404 : 200);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     });
 

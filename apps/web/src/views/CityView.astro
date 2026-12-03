@@ -1,0 +1,83 @@
+---
+// The city page: every neighborhood on the map, linked and tinted by district, with the districts as buttons under it
+// (or the neighborhoods, in a community without districts), then the shopping blocks.
+import BlockList from '../components/BlockList.astro';
+import Intro from '../components/Intro.astro';
+import MiniMap from '../components/MiniMap.astro';
+import { t } from '../i18n/index.ts';
+import { districtTint } from '../lib/map.ts';
+import type { Places } from '../lib/places.ts';
+import { hoodCount, shopCount } from '../lib/text.ts';
+import { urls } from '../lib/urls.ts';
+
+interface Props {
+  places: Places;
+}
+const { places } = Astro.props;
+const u = urls(places);
+const withShops = places.hoods.filter((h) => h.shops.length);
+const tints = Object.fromEntries(places.hoods.map((h) => [h.slug, districtTint(places.districts.findIndex((d) => d.slug === h.districtSlug))]));
+const districtsShown = places.districts.filter((d) => d.shops.length);
+---
+<Intro title={places.communityName} lede={t('city.lede', { shops: shopCount(places.shops.length), hoods: hoodCount(withShops.length) })}>
+  <Fragment slot="eyebrow">{t('eyebrow.city')}</Fragment>
+  <MiniMap slot="map" hoods={places.hoods} shops={places.shops} tints={places.shows('district') ? tints : undefined} hrefFor={(s) => u.hood(s)} label={t('map.city', { community: places.communityName })} />
+</Intro>
+{
+  places.shows('district') ? (
+    <nav class="places" aria-label={t('city.districts')}>
+      <h2 class="sr-only">{t('city.districts')}</h2>
+      <ul>
+        {districtsShown.map((d) => (
+          <li>
+            <a class="place-btn" href={u.district(d.slug)} style={`--tint:${districtTint(places.districts.indexOf(d))}`}>
+              {d.name} <span class="muted">· {shopCount(d.shops.length)}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  ) : (
+    <nav class="places" aria-label={t('city.hoods')}>
+      <h2 class="sr-only">{t('city.hoods')}</h2>
+      <ul>
+        {withShops.map((h) => (
+          <li>
+            <a class="place-btn" href={u.hood(h.slug)}>
+              {h.name} <span class="muted">· {shopCount(h.shops.length)}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  )
+}
+<BlockList blocks={places.blocks} place={places.communityName} hrefFor={u.block} />
+<style>
+  .places ul {
+    list-style: none;
+    padding: 0;
+    margin: 1rem 0 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .place-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    min-height: 44px;
+    padding: 0.4rem 0.9rem;
+    border-radius: 999px;
+    border: 1.5px solid var(--tint, var(--line));
+    background: color-mix(in srgb, var(--tint, var(--surface-2)) 14%, var(--surface));
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .place-btn:hover {
+    background: color-mix(in srgb, var(--tint, var(--surface-2)) 30%, var(--surface));
+  }
+  .place-btn .muted {
+    font-weight: 400;
+  }
+</style>

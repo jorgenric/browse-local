@@ -1,0 +1,47 @@
+---
+// The shopping blocks in a place, as a short list of links (decision 0028).
+import { t } from '../i18n/index.ts';
+import type { BlockView } from '../lib/places.ts';
+import { shopCount } from '../lib/text.ts';
+
+interface Props {
+  blocks: BlockView[];
+  place: string;
+  hrefFor: (slug: string) => string;
+}
+const { blocks, place, hrefFor } = Astro.props;
+---
+{
+  blocks.length > 0 && (
+    <section class="blocks card" aria-labelledby="blocks-h">
+      <h2 id="blocks-h">{t('blocks.title', { place })}</h2>
+      <p class="muted">{t('blocks.note')}</p>
+      <ul>
+        {blocks.map((b) => (
+          <li>
+            <a href={hrefFor(b.slug)}>{b.name}</a> <span class="muted">· {shopCount(b.shops.length)}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+<style>
+  .blocks {
+    padding: 1.1rem 1.2rem;
+    margin: 2rem 0;
+  }
+  .blocks h2 {
+    margin: 0 0 0.2rem;
+  }
+  ul {
+    columns: 18rem auto;
+    column-gap: 2rem;
+    padding-left: 1.1rem;
+    margin: 0.7rem 0 0;
+  }
+  li {
+    break-inside: avoid;
+    margin-bottom: 0.25rem;
+  }
+</style>

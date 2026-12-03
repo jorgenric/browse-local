@@ -20,3 +20,9 @@ export async function ping(db: Db): Promise<boolean> {
     return false;
   }
 }
+
+/** The instance's settings row, or null before setup. */
+export async function getSettingsRow(db: Db) {
+  const [row] = await db.select().from(schema.instanceSettings).limit(1);
+  return row ?? null;
+}

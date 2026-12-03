@@ -129,7 +129,7 @@ jobs:
           docker compose exec -T db createdb -U browse_local restored
           docker compose run --rm --entrypoint sh backup -c 'pg_restore --dbname=restored --no-owner /backups/drill.dump'
           docker compose exec -T db psql -U browse_local -d restored -tAc "SELECT name FROM districts WHERE slug = 'drill'" | grep -qx Drill
-          docker compose exec -T db psql -U browse_local -d restored -tAc "SELECT count(*) FROM drizzle.__drizzle_migrations" | grep -qx 4
+          docker compose exec -T db psql -U browse_local -d restored -tAc "SELECT count(*) FROM drizzle.__drizzle_migrations" | grep -qx "$(ls packages/db/migrations/*.sql | wc -l | tr -d ' ')"
       - name: Logs on failure
         if: failure()
         run: docker compose logs

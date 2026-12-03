@@ -2,7 +2,8 @@
   "_note": "Largest allowed HTML size per page type, in kilobytes (decisions 0031 and 0036). The prototype's city page reached 7MB; pages load big lists on demand instead. dataPages need the Riverton sample community (samples/riverton), which CI loads; they're skipped without a database.",
   "pages": {
     "/": 80,
-    "/search/": 80
+    "/search/": 80,
+    "/signin/": 60
   },
   "dataPages": {
     "/riverside/": 80,

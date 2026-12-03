@@ -17,6 +17,8 @@ export default defineConfig({
     command: 'npm run build && node dist/server/entry.mjs',
     url: `http://localhost:${PORT}/health`,
     env: {
+      // Sign-in mail goes to an in-memory outbox the tests can read (never set on a real instance).
+      MAIL_DRIVER: 'outbox',
       PORT: String(PORT),
       HOST: '127.0.0.1',
       ...(process.env.DATABASE_URL ? { DATABASE_URL: process.env.DATABASE_URL } : {}),

@@ -29,6 +29,13 @@
       "when": 1796308401790,
       "tag": "0003_admin_log_append_only",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796338385475,
+      "tag": "0004_rate_limits",
+      "breakpoints": true
     }
   ]
 }

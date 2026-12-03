@@ -4,12 +4,14 @@
 import '../styles/global.css';
 import { t } from '../i18n/index.ts';
 import { getSettings } from '../lib/settings.ts';
+import { getSessionUser } from '../lib/auth.ts';
 
 interface Props {
   title?: string;
   description?: string;
 }
 const settings = await getSettings();
+const user = await getSessionUser(Astro.cookies);
 const { title, description = t('site.tagline') } = Astro.props;
 const fullTitle = title ? `${title} · ${settings.siteName}` : settings.siteName;
 ---
@@ -46,6 +48,16 @@ const fullTitle = title ? `${title} · ${settings.siteName}` : settings.siteName
             >
             <span>{t('nav.search')}</span>
           </a>
+          {
+            user?.complete ? (
+              <form class="account" method="post" action="/api/signout">
+                <span class="muted who">{t('nav.signedInAs', { email: user.email })}</span>
+                <button class="btn small" type="submit">{t('nav.signout')}</button>
+              </form>
+            ) : (
+              <a class="search-link" href={`/signin/?next=${encodeURIComponent(Astro.url.pathname)}`}>{t('nav.signin')}</a>
+            )
+          }
         </nav>
       </div>
     </header>
@@ -99,6 +111,25 @@ const fullTitle = title ? `${title} · ${settings.siteName}` : settings.siteName
         justify-content: space-between;
         gap: 1rem;
         min-height: 60px;
+      }
+      nav {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+      }
+      .account {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin: 0;
+      }
+      .who {
+        font-size: 0.85rem;
+      }
+      .btn.small {
+        min-height: 40px;
+        padding: 0.3rem 0.9rem;
       }
       .search-link {
         display: inline-flex;

@@ -1,0 +1,84 @@
+---
+// Sign in (B-28): enter an email, get a one-time link. The answer is the same whether or not the address has an
+// account, so the form can't be used to find out who does.
+import Base from '../../layouts/Base.astro';
+import { t, type MessageKey } from '../../i18n/index.ts';
+import { safeNext } from '../../lib/auth.ts';
+
+const next = safeNext(Astro.url.searchParams.get('next'));
+const sent = Astro.url.searchParams.get('sent') === '1';
+const error = Astro.url.searchParams.get('error');
+const errorKey = ({ email: 'signin.error.email', limit: 'signin.error.limit', expired: 'signin.error.expired' } as Record<string, MessageKey>)[error ?? ''];
+---
+<Base title={t('signin.title')}>
+  <div class="signin">
+    <p class="eyebrow">{t('signin.eyebrow')}</p>
+    <h1>{t('signin.title')}</h1>
+    <p class="lede">{t('signin.lede')}</p>
+    {
+      sent ? (
+        <section class="card step" role="status">
+          <h2>{t('signin.sent')}</h2>
+          <p>{t('signin.sentText')}</p>
+          <p><a href={`/signin/?next=${encodeURIComponent(next)}`}>{t('signin.again')}</a></p>
+        </section>
+      ) : (
+        <form class="card step" method="post" action="/api/signin">
+          <input type="hidden" name="next" value={next} />
+          <label>
+            {t('signin.email')}
+            <span class="hint muted">{t('signin.emailHint')}</span>
+            <input type="email" name="email" required maxlength="200" autocomplete="email" placeholder={t('signin.emailPlaceholder')} />
+          </label>
+          {errorKey && <p class="error" role="alert">{t(errorKey)}</p>}
+          <p><button class="btn btn-primary" type="submit">{t('signin.send')}</button></p>
+        </form>
+      )
+    }
+  </div>
+</Base>
+<style>
+  .signin {
+    max-width: 620px;
+  }
+  .eyebrow {
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--ink-2);
+    margin: 0;
+  }
+  .step {
+    padding: 1.1rem 1.2rem;
+    margin: 1rem 0;
+    display: grid;
+    gap: 1rem;
+  }
+  .step h2,
+  .step p {
+    margin: 0;
+  }
+  label {
+    display: grid;
+    gap: 0.3rem;
+    font-weight: 600;
+  }
+  .hint {
+    font-weight: 400;
+    font-size: 0.88rem;
+  }
+  input {
+    font: inherit;
+    font-weight: 400;
+    min-height: 46px;
+    padding: 0.5rem 0.8rem;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .error {
+    color: var(--closed);
+    font-weight: 600;
+  }
+</style>

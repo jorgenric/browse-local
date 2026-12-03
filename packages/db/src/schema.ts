@@ -594,3 +594,17 @@ export const digestSignups = pgTable(
   },
   (t) => [uniqueIndex('digest_signups_scope').on(t.email, t.districtId, t.neighborhoodId)],
 );
+
+// ---- Rate limits (B-28; decision 0036) ------------------------------------------------------------------------------
+
+// Counters per key and fixed time window, for sign-in links, likes, reports and suggestions. Keys are salted hashes
+// ("signin:email:<hash>"), never raw emails or addresses. Old windows are cleared by the worker (B-38).
+export const rateLimits = pgTable(
+  'rate_limits',
+  {
+    key: text('key').notNull(),
+    windowStart: timestamp('window_start', { withTimezone: true }).notNull(),
+    count: integer('count').notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.key, t.windowStart] })],
+);

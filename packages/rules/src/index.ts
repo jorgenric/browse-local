@@ -11,3 +11,4 @@ export * from './featured.ts';
 export * from './fit.ts';
 export * from './admin.ts';
 export * from './log.ts';
+export * from './totp.ts';

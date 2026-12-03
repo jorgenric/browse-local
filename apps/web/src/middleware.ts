@@ -6,6 +6,11 @@ import { NOT_FOUND_CACHE, PAGE_CACHE } from './lib/cache.ts';
 export const onRequest = defineMiddleware(async (context, next) => {
   const response = await next();
   const path = context.url.pathname;
+  // Anything shown to a signed-in visitor, and the sign-in pages themselves, are never cached or shared.
+  if (context.cookies.get('bl_session') || path.startsWith('/signin')) {
+    response.headers.set('cache-control', 'private, no-store');
+    return response;
+  }
   if (
     context.request.method !== 'GET' ||
     path.startsWith('/api/') ||

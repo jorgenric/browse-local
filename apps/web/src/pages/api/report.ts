@@ -5,6 +5,7 @@ import { reports, shops } from '@browse-local/db';
 import { and, eq } from 'drizzle-orm';
 import { getDb } from '../../lib/db.ts';
 import { saltedHash } from '../../lib/hashing.ts';
+import { allow } from '../../lib/rate-limit.ts';
 
 export const REPORT_KINDS = ['closed', 'moved', 'wrong-info', 'not-independent', 'photo', 'other'] as const;
 
@@ -17,6 +18,8 @@ export const POST: APIRoute = async ({ request, clientAddress, redirect }) => {
     .slice(0, 500);
   const db = getDb();
   if (!db || !(REPORT_KINDS as readonly string[]).includes(kind)) return new Response('Bad request', { status: 400 });
+  if (!(await allow('reportsPerNetwork', clientAddress)))
+    return new Response('Too many reports for now. Try again later.', { status: 429 });
   const [shop] = await db
     .select({ id: shops.id })
     .from(shops)

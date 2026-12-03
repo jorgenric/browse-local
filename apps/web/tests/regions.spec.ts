@@ -9,7 +9,7 @@ test('the city page links every district and the shopping blocks', async ({ page
   const districts = page.getByRole('navigation', { name: 'Districts' });
   await expect(districts.getByRole('link', { name: /Riverside/ })).toHaveAttribute('href', '/riverside/');
   await expect(districts.getByRole('link', { name: /Uptown/ })).toHaveAttribute('href', '/uptown/');
-  await expect(page.getByRole('link', { name: 'Main St, 100–600 blocks' })).toHaveAttribute(
+  await expect(page.locator('section.blocks').getByRole('link', { name: 'Main St, 100–600 blocks' })).toHaveAttribute(
     'href',
     '/streets/main-st-100/',
   );

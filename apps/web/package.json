@@ -15,14 +15,16 @@
   },
   "dependencies": {
     "@astrojs/node": "^11.1.15",
+    "@browse-local/db": "*",
     "@browse-local/rules": "*",
     "astro": "^7.4.14",
-    "@browse-local/db": "*"
+    "qrcode": "^1.5.4"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.65.2",
+    "@types/qrcode": "^1.5.6",
     "vitest": "^5.1.2"
   }
 }

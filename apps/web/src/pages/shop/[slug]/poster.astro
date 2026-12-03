@@ -1,0 +1,102 @@
+---
+// The QR window poster (B-26): a printable page with the shop's name and a QR code to its page, for the window or the
+// register. Generated on the server; prints on one page.
+import QRCode from 'qrcode';
+import { t } from '../../../i18n/index.ts';
+import { getShopPage } from '../../../lib/shop.ts';
+import { getSettings } from '../../../lib/settings.ts';
+import { siteOrigin } from '../../../lib/site.ts';
+
+const page = await getShopPage(Astro.params.slug ?? '');
+if (!page) return Astro.rewrite('/404');
+const settings = await getSettings();
+const url = `${siteOrigin(Astro.url)}/shop/${page.shop.slug}/`;
+const qr = await QRCode.toString(url, { type: 'svg', margin: 1, errorCorrectionLevel: 'M', color: { dark: '#1f1b17', light: '#ffffff' } });
+const accessible = qr.replace('<svg ', `<svg role="img" aria-label="${t('poster.qr', { url }).replace(/"/g, '&quot;')}" `);
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{t('poster.title')} · {page.shop.name}</title>
+    <meta name="robots" content="noindex" />
+  </head>
+  <body>
+    <main class="poster">
+      <p class="find">{t('poster.find', { site: settings.siteName })}</p>
+      <h1>{page.shop.name}</h1>
+      <div class="qr" set:html={accessible} />
+      <p class="scan">{t('poster.scan')}</p>
+      <p class="url">{url}</p>
+    </main>
+    <p class="controls">
+      <button type="button" onclick="window.print()">{t('poster.print')}</button>
+      <span>{t('poster.hint')}</span>
+    </p>
+    <style>
+      body {
+        margin: 0;
+        font-family: Georgia, 'Times New Roman', serif;
+        color: #1f1b17;
+        background: #fff;
+      }
+      .poster {
+        max-width: 640px;
+        margin: 2rem auto;
+        padding: 2rem;
+        text-align: center;
+        border: 3px solid #1f1b17;
+        border-radius: 18px;
+      }
+      .find {
+        font-family: system-ui, sans-serif;
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+        font-weight: 700;
+        margin: 0;
+      }
+      h1 {
+        font-size: 2.6rem;
+        margin: 0.4rem 0 1rem;
+      }
+      .qr :global(svg) {
+        width: min(320px, 80%);
+        height: auto;
+      }
+      .scan {
+        font-size: 1.25rem;
+      }
+      .url {
+        font-family: system-ui, sans-serif;
+        font-size: 0.95rem;
+        word-break: break-all;
+      }
+      .controls {
+        text-align: center;
+        font-family: system-ui, sans-serif;
+      }
+      .controls button {
+        font: inherit;
+        font-weight: 700;
+        min-height: 44px;
+        padding: 0.4rem 1.2rem;
+        border-radius: 999px;
+        border: 0;
+        background: #b5532a;
+        color: #fff;
+        cursor: pointer;
+        margin-right: 0.6rem;
+      }
+      @media print {
+        .controls {
+          display: none;
+        }
+        .poster {
+          margin: 0 auto;
+          border-width: 4px;
+        }
+      }
+    </style>
+  </body>
+</html>

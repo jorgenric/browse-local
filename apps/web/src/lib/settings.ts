@@ -9,6 +9,8 @@ export interface SiteSettings {
   boundarySource: string | null;
   otherCommunities: OtherCommunity[];
   timeZone: string;
+  region: string | null;
+  country: string;
 }
 
 const FALLBACK: SiteSettings = {
@@ -17,6 +19,8 @@ const FALLBACK: SiteSettings = {
   boundarySource: null,
   otherCommunities: [],
   timeZone: 'UTC',
+  region: null,
+  country: 'us',
 };
 const TTL_MS = 60_000;
 let cached: { at: number; value: SiteSettings } | null = null;
@@ -35,6 +39,8 @@ export async function getSettings(): Promise<SiteSettings> {
           boundarySource: row.boundarySource,
           otherCommunities: row.otherCommunities,
           timeZone: row.timeZone,
+          region: row.regionCode ?? row.region,
+          country: row.country,
         };
     } catch {
       // A database problem shows on /health; pages fall back to the plain site name.

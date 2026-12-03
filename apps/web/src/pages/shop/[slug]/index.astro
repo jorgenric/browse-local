@@ -2,15 +2,17 @@
 // A shop's page (B-22), in the prototype's order: the shop, store updates, what they carry, how to visit and hours, who
 // they are, staying in touch, a private report form, sources, and shops next door and nearby. Unclaimed shops show
 // public facts and what they likely carry.
-import Base from '../../layouts/Base.astro';
-import ShopList from '../../components/ShopList.astro';
+import Base from '../../../layouts/Base.astro';
+import ShopList from '../../../components/ShopList.astro';
 import { DAY_NAMES, formatDay, parseHours, shortStreetName } from '@browse-local/rules';
-import { t, type MessageKey } from '../../i18n/index.ts';
-import { getShopPage } from '../../lib/shop.ts';
-import { getSettings } from '../../lib/settings.ts';
-import { storefrontSvg } from '../../lib/storefront.ts';
-import { urls } from '../../lib/urls.ts';
-import { REPORT_KINDS } from '../api/report.ts';
+import { t, type MessageKey } from '../../../i18n/index.ts';
+import { getShopPage } from '../../../lib/shop.ts';
+import { getSettings } from '../../../lib/settings.ts';
+import { storefrontSvg } from '../../../lib/storefront.ts';
+import { urls } from '../../../lib/urls.ts';
+import { REPORT_KINDS } from '../../api/report.ts';
+import { jsonLdText, storeJsonLd } from '../../../lib/schema-org.ts';
+import { siteOrigin } from '../../../lib/site.ts';
 
 const page = await getShopPage(Astro.params.slug ?? '');
 if (!page) return Astro.rewrite('/404');
@@ -27,8 +29,27 @@ const directions = shop.lat != null && shop.lon != null ? `https://www.openstree
 const visit = content?.visit ?? {};
 const reported = Astro.url.searchParams.get('reported') === '1';
 const streetShort = shop.street ? shortStreetName(shop.street) : null;
+const jsonLd = jsonLdText(
+  storeJsonLd({
+    name: shop.name,
+    url: `${siteOrigin(Astro.url)}/shop/${shop.slug}/`,
+    description: content?.tagline ?? null,
+    streetNumber: shop.streetNumber,
+    street: shop.street,
+    city: shop.city,
+    region: settings.region,
+    postcode: shop.postcode,
+    country: settings.country,
+    phone: shop.phone,
+    website: shop.website,
+    lat: shop.lat,
+    lon: shop.lon,
+    hours: shop.hours,
+  }),
+);
 ---
 <Base title={shop.name} description={content?.tagline ?? `${shop.name}, ${hood?.name ?? ''}`}>
+  <script slot="head" type="application/ld+json" set:html={jsonLd} />
   <p class="back"><a href={backHref}>{t('shop.back', { place: backLabel })}</a></p>
 
   {
@@ -207,6 +228,7 @@ const streetShort = shop.street ? shortStreetName(shop.street) : null;
   </details>
 
   <p class="muted small">{t('shop.sources')}</p>
+  <p class="small"><a href={`/shop/${shop.slug}/poster/`}>{t('poster.link')}</a></p>
 
   {
     nextDoor.length > 0 && streetShort && (
@@ -228,7 +250,7 @@ const streetShort = shop.street ? shortStreetName(shop.street) : null;
 
 <script>
   import { openStatus, parseHours } from '@browse-local/rules';
-  import { t } from '../../i18n/index.ts';
+  import { t } from '../../../i18n/index.ts';
 
   // Open now, worked out in the browser so cached pages stay correct (decision 0031).
   for (const el of document.querySelectorAll<HTMLElement>('.open-status')) {

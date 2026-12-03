@@ -166,5 +166,12 @@
   "featured.reason.worth": "Worth a look",
   "collections.title": "Collections",
   "collections.note": "A theme picked by local admins, with the shops here that fit. A different one on each visit.",
-  "collections.count": "{n} shops here"
+  "collections.count": "{n} shops here",
+  "poster.title": "Window poster",
+  "poster.find": "Find us on {site}",
+  "poster.scan": "Scan to see what we carry, our hours and how to visit.",
+  "poster.print": "Print",
+  "poster.hint": "Prints on one page. Put it in the window or by the register.",
+  "poster.qr": "QR code for {url}",
+  "poster.link": "Print a window poster for this shop"
 }

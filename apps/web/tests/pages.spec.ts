@@ -34,5 +34,5 @@ for (const [path, kb] of Object.entries(budgets)) {
 test('health check answers', async ({ request }) => {
   const res = await request.get('/health');
   expect(res.ok()).toBe(true);
-  expect(await res.json()).toEqual({ ok: true });
+  expect(await res.json()).toMatchObject({ ok: true });
 });

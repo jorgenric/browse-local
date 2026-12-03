@@ -15,7 +15,8 @@
   "dependencies": {
     "@astrojs/node": "^11.1.15",
     "@browse-local/rules": "*",
-    "astro": "^7.4.14"
+    "astro": "^7.4.14",
+    "@browse-local/db": "*"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",

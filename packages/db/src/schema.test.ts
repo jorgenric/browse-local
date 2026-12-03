@@ -1,0 +1,106 @@
+// Runs the migrations against a real Postgres with PostGIS and checks the schema's rules. Needs DATABASE_URL (CI
+// provides one); skipped otherwise.
+import { sql } from 'drizzle-orm';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createDb, type Db } from './client.ts';
+import { runMigrations } from './migrate.ts';
+import { categories, districts, instanceSettings, neighborhoods, shoppingBlocks, shops } from './schema.ts';
+
+const url = process.env.DATABASE_URL;
+
+describe.skipIf(!url)('database schema', () => {
+  let db: Db;
+  let close: () => Promise<void>;
+
+  beforeAll(async () => {
+    await runMigrations(url);
+    await runMigrations(url); // a second run is a no-op
+    ({ db, close } = createDb(url));
+  });
+  afterAll(async () => close?.());
+
+  it('keeps one settings row', async () => {
+    await db.insert(instanceSettings).values({
+      communityName: 'Testville',
+      communitySlug: 'testville',
+      region: 'Oregon',
+      timeZone: 'America/Los_Angeles',
+    });
+    await expect(
+      db
+        .insert(instanceSettings)
+        .values({ id: 2, communityName: 'Other', communitySlug: 'other', region: 'Oregon', timeZone: 'UTC' }),
+    ).rejects.toThrow();
+  });
+
+  it('refuses reserved page names as district slugs', async () => {
+    await expect(db.insert(districts).values({ slug: 'shop', name: 'Shop' })).rejects.toThrow();
+  });
+
+  it('places a shop in the neighborhood whose boundary contains it', async () => {
+    const [d] = await db.insert(districts).values({ slug: 'east', name: 'East' }).returning();
+    const square = JSON.stringify({
+      type: 'Polygon',
+      coordinates: [
+        [
+          [-122.6, 45.5],
+          [-122.5, 45.5],
+          [-122.5, 45.6],
+          [-122.6, 45.6],
+          [-122.6, 45.5],
+        ],
+      ],
+    });
+    await db.insert(neighborhoods).values({ slug: 'inside', name: 'Inside', districtId: d!.id, boundary: square });
+    await db
+      .insert(categories)
+      .values({ id: 'tools', label: 'Tools', carries: 'tools and hardware', color: '#c0562e' });
+    const [s] = await db
+      .insert(shops)
+      .values({
+        slug: 'test-hardware',
+        name: 'Test Hardware',
+        source: 'seed',
+        categoryId: 'tools',
+        lat: 45.55,
+        lon: -122.55,
+      })
+      .returning();
+    const rows = await db.execute<{ slug: string }>(
+      sql`SELECT n.slug FROM neighborhoods n JOIN shops s ON ST_Contains(n.boundary, s.location) WHERE s.id = ${s!.id}`,
+    );
+    expect([...rows].map((r) => r.slug)).toEqual(['inside']);
+  });
+
+  it('leaves the point empty when a shop has no coordinates', async () => {
+    const [s] = await db
+      .insert(shops)
+      .values({
+        slug: 'studio-only',
+        name: 'Studio Only',
+        source: 'owner',
+        categoryId: 'tools',
+        presence: 'studio',
+        place: 'By appointment',
+      })
+      .returning();
+    const rows = await db.execute<{ empty: boolean }>(
+      sql`SELECT location IS NULL AS empty FROM shops WHERE id = ${s!.id}`,
+    );
+    expect([...rows][0]?.empty).toBe(true);
+  });
+
+  it('requires shopping block ranges to run forwards', async () => {
+    await expect(
+      db.insert(shoppingBlocks).values({
+        slug: 'backwards',
+        street: 'SE Stark St',
+        fromNumber: 8000,
+        toNumber: 7000,
+        name: 'Backwards',
+        shortName: 'Back',
+        blurb: 'x',
+      }),
+    ).rejects.toThrow();
+  });
+});

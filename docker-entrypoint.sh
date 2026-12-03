@@ -1,8 +1,12 @@
 #!/bin/sh
-# Starts one process of a Browse Local instance (decision 0033): "web" (default) or "worker".
+# Starts one process of a Browse Local instance (decision 0033): "web" (default), "worker", or "migrate".
 set -e
 case "${1:-web}" in
-  web) exec node apps/web/dist/server/entry.mjs ;;
+  web)
+    # Database changes in a new release apply on start (decision 0033).
+    if [ -n "$DATABASE_URL" ]; then node --import tsx packages/db/src/migrate.ts; fi
+    exec node apps/web/dist/server/entry.mjs ;;
+  migrate) exec node --import tsx packages/db/src/migrate.ts ;;
   worker) exec node --import tsx apps/worker/src/index.ts ;;
   *) exec "$@" ;;
 esac

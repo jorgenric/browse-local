@@ -36,3 +36,17 @@ test('health check answers', async ({ request }) => {
   expect(res.ok()).toBe(true);
   expect(await res.json()).toMatchObject({ ok: true });
 });
+
+test('the first Tab reaches a visible skip link that moves focus to the main content', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'keyboard focus order is checked in Chromium');
+  await page.goto('/');
+  await page.keyboard.press('Tab');
+  const skip = page.getByRole('link', { name: 'Skip to content' });
+  await expect(skip).toBeFocused();
+  await expect(skip).toBeInViewport();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('main#main')).toBeFocused();
+});

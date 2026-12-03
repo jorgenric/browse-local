@@ -1,0 +1,112 @@
+---
+// The page frame: a skip link, the header, the main landmark and the footer with attributions and links to other
+// communities' sites (decision 0029). Header actions (search, sign-in) are added with their pages (B-23, B-28).
+import '../styles/global.css';
+import { t } from '../i18n/index.ts';
+import { getSettings } from '../lib/settings.ts';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+const settings = await getSettings();
+const { title, description = t('site.tagline') } = Astro.props;
+const fullTitle = title ? `${title} · ${settings.siteName}` : settings.siteName;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">{t('nav.skip')}</a>
+    <header class="site-header">
+      <div class="wrap header-row">
+        <a class="wordmark" href="/" aria-label={t('site.home', { site: settings.siteName })}>
+          <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true">
+            <rect x="3" y="9" width="26" height="20" fill="currentColor" opacity=".85"></rect>
+            <path d="M2 9h28l-3 6H5z" fill="var(--accent)"></path>
+            <rect x="7" y="18" width="8" height="11" fill="var(--bg)"></rect>
+            <rect x="18" y="18" width="7" height="6" fill="var(--lit)"></rect>
+          </svg>
+          <span>{settings.siteName}</span>
+        </a>
+      </div>
+    </header>
+    <main id="main" class="wrap" tabindex="-1">
+      <slot />
+    </main>
+    <footer class="site-footer wrap">
+      {
+        settings.otherCommunities.length > 0 && (
+          <p>
+            <strong>{t('footer.others')}</strong>{' '}
+            {settings.otherCommunities.map((c, i) => (
+              <>
+                {i > 0 && ' · '}
+                <a href={c.url} rel="noopener">
+                  {c.name}
+                </a>
+              </>
+            ))}{' '}
+            <span class="muted">{t('footer.othersNote')}</span>
+          </p>
+        )
+      }
+      <p class="muted">
+        {settings.boundarySource ? t('footer.attribution', { boundarySource: settings.boundarySource }) : t('footer.attributionNoBoundaries')}
+      </p>
+      <p class="muted">{t('footer.software')}</p>
+    </footer>
+    <style>
+      .skip-link {
+        position: absolute;
+        left: 0.5rem;
+        top: -3rem;
+        z-index: 100;
+        padding: 0.5rem 0.9rem;
+        border-radius: 8px;
+        background: var(--ink);
+        color: var(--bg);
+        font-weight: 700;
+      }
+      .skip-link:focus {
+        top: 0.5rem;
+      }
+      .site-header {
+        border-bottom: 1px solid var(--line);
+        background: var(--bg);
+      }
+      .header-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        min-height: 60px;
+      }
+      .wordmark {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-family: var(--serif);
+        font-weight: 700;
+        font-size: 1.25rem;
+        text-decoration: none;
+      }
+      main {
+        padding-block: 1.5rem 3rem;
+      }
+      main:focus {
+        outline: none;
+      }
+      .site-footer {
+        border-top: 1px solid var(--line);
+        padding-block: 1.5rem 2.5rem;
+        font-size: 0.9rem;
+      }
+    </style>
+  </body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "site.name": "Browse Local",
+  "site.tagline": "A community-run guide to independent local shops.",
+  "site.home": "{site} home",
+  "nav.skip": "Skip to content",
+  "nav.main": "Main",
+  "footer.attribution": "Shop facts from OpenStreetMap contributors (ODbL) and shops' own websites. Boundaries: {boundarySource}.",
+  "footer.attributionNoBoundaries": "Shop facts from OpenStreetMap contributors (ODbL) and shops' own websites.",
+  "footer.others": "Browse Local elsewhere:",
+  "footer.othersNote": "(each run by its own community)",
+  "footer.software": "Free software under the AGPL. Run one for your own city.",
+  "home.title": "Browse Local",
+  "home.lede": "The independent shops of {community}, before you order online.",
+  "home.ledeNoCommunity": "Independent local shops, before you order online.",
+  "home.building": "This site is being set up. Shops and neighborhoods appear here once the community's data is imported."
+}

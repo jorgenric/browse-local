@@ -2,3 +2,4 @@
 export * from './schema.ts';
 export { createDb, ping, type Db } from './client.ts';
 export { runMigrations } from './migrate.ts';
+export * from './io.ts';

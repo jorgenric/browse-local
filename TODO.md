@@ -104,7 +104,6 @@ The production codebase, in the layout from [0032](docs/decisions/0032-one-app-a
 
 **Database (`packages/db`)**
 
-- [ ] **B-11** Import and export formats: the setup settings file, the neighborhood list, boundary files, `browse-local-seed/1` files, and a full export of the instance's public data ([0034](docs/decisions/0034-settings-and-content-in-the-database.md)) [P1]
 
 **Rules (`packages/rules`)**
 
@@ -196,6 +195,7 @@ Ported from the prototype, each with unit tests.
 - [x] **B-06** Backups: a nightly `backup` service in docker compose keeping 30 days, notes for Render's managed backups and bucket versioning, and a restore drill in [running-an-instance.md](docs/operations/running-an-instance.md) that CI runs on every change (2026-12-03)
 - [x] **B-05** Releases: a [release workflow](.github/workflows/release.yml) that publishes the image to GitHub's container registry and creates the GitHub release when a version tag is pushed; version 0.1.0 and a [CHANGELOG.md](CHANGELOG.md). No tag pushed yet (2026-12-03)
 - [x] **B-04** One-click [render.yaml](render.yaml) and a [docker-compose.yml](docker-compose.yml) for self-hosting, with a CI job that starts the compose stack; [running-an-instance.md](docs/operations/running-an-instance.md) (2026-12-03)
+- [x] **B-11** Import and export in [packages/db](packages/db/src/io.ts): the `browse-local-setup/1` setup file (settings, districts with neighborhoods, categories; importing again updates), boundary files matched by name or alias, seed files screened by the rules (two sources listed, one source unconfirmed, other locations optional), and a `browse-local-export/1` export of the public data without accounts or the log (2026-12-03)
 - [x] **B-10** Activity tables: owner updates (200 characters), likes (one per hashed device per shop, never shown), private reports with hashed reporters, and double opt-in digest sign-ups (2026-12-03)
 - [x] **B-09** The admin log: an insert-only table guarded by a trigger that refuses updates, deletes and truncation, with a SHA-256 hash chain (`logEntryHash` and `verifyChain` in [packages/rules](packages/rules/src/log.ts)) (2026-12-03)
 - [x] **B-08** Accounts and roles: users, sessions and sign-in links stored as token hashes, owners and editors (one active owner per shop, enforced by the database), claims with attempt limits and transfer waits, admin roles with home areas, affiliations, governance proposals and scheduled actions (2026-12-03)

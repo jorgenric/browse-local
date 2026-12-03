@@ -1,0 +1,222 @@
+---
+// Search (B-23): "what we carry" search with place and category filters, sorting and paging. A plain GET form, so it
+// works without JavaScript and results can be linked to.
+import Base from '../layouts/Base.astro';
+import { categories } from '@browse-local/db';
+import { asc } from 'drizzle-orm';
+import { t } from '../i18n/index.ts';
+import { getDb } from '../lib/db.ts';
+import { find, parseFindQuery } from '../lib/find.ts';
+import { getPlaces } from '../lib/places.ts';
+import { getSearchIndex } from '../lib/search-index.ts';
+import { getSettings } from '../lib/settings.ts';
+
+const settings = await getSettings();
+const places = await getPlaces();
+const db = getDb();
+const cats = db ? await db.select({ id: categories.id, label: categories.label }).from(categories).orderBy(asc(categories.sortOrder)) : [];
+const query = parseFindQuery(Astro.url.searchParams);
+const index = await getSearchIndex();
+const result = find(index, query, (d) => places?.districts.find((x) => x.slug === d)?.hoods.map((h) => h.slug) ?? []);
+const community = places?.communityName ?? settings.communityName ?? settings.siteName;
+const placeName = (() => {
+  const [kind, slug] = query.place.split(':');
+  if (kind === 'district') return places?.districts.find((d) => d.slug === slug)?.name;
+  if (kind === 'hood') return places?.hoods.find((h) => h.slug === slug)?.name;
+  return undefined;
+})();
+const link = (over: Record<string, string | number>) => {
+  const p = new URLSearchParams();
+  const all = { q: query.q, in: query.place, category: query.category, sort: query.sort === 'best' ? '' : query.sort, page: '', ...over };
+  for (const [k, v] of Object.entries(all)) if (v !== '' && v !== undefined) p.set(k, String(v));
+  return `/search/?${p}`;
+};
+const searched = !!(query.q || query.place || query.category);
+const EXAMPLES = ['canning jars', 'gift for a gardener', 'vintage lamp', 'board games', 'bike tube', 'paint', 'yarn', 'records'];
+const districtsWithHoods = (places?.districts ?? []).filter((d) => d.hoods.some((h) => h.shops.length));
+const showDistricts = places?.shows('district') ?? false;
+---
+<Base title={query.q ? `${query.q} · ${t('search.title')}` : t('search.title')}>
+  <h1>{placeName ? t('search.headingIn', { place: placeName }) : t('search.heading')}</h1>
+  <form class="find card" method="get" action="/search/" role="search">
+    <label class="q">
+      {t('search.label')}
+      <input type="search" name="q" value={query.q} placeholder={t('search.placeholder', { n: index.length })} maxlength="120" />
+      <span class="hint muted">{t('search.hint')}</span>
+    </label>
+    <div class="filters">
+      <label>
+        {t('search.place')}
+        <select name="in" title={t('search.placeHint')}>
+          <option value="">{t('search.placeAll', { community })}</option>
+          {
+            districtsWithHoods.map((d) =>
+              showDistricts && d.named ? (
+                <optgroup label={d.name}>
+                  <option value={`district:${d.slug}`} selected={query.place === `district:${d.slug}`}>
+                    {t('walk.all', { place: d.name })}
+                  </option>
+                  {d.hoods.filter((h) => h.shops.length).map((h) => (
+                    <option value={`hood:${h.slug}`} selected={query.place === `hood:${h.slug}`}>
+                      {h.name}
+                    </option>
+                  ))}
+                </optgroup>
+              ) : (
+                d.hoods.filter((h) => h.shops.length).map((h) => (
+                  <option value={`hood:${h.slug}`} selected={query.place === `hood:${h.slug}`}>
+                    {h.name}
+                  </option>
+                ))
+              ),
+            )
+          }
+        </select>
+      </label>
+      <label>
+        {t('search.category')}
+        <select name="category" title={t('search.categoryHint')}>
+          <option value="">{t('search.categoryAll')}</option>
+          {cats.map((c) => <option value={c.id} selected={query.category === c.id}>{c.label}</option>)}
+        </select>
+      </label>
+      <label>
+        {t('search.sort')}
+        <select name="sort">
+          <option value="" selected={query.sort === 'best'}>{t('search.sortBest')}</option>
+          <option value="name" selected={query.sort === 'name'}>{t('search.sortName')}</option>
+          <option value="street" selected={query.sort === 'street'}>{t('search.sortStreet')}</option>
+        </select>
+      </label>
+      <button class="btn btn-primary" type="submit">{t('search.submit')}</button>
+    </div>
+  </form>
+
+  {
+    !searched ? (
+      <p class="examples muted">
+        {t('search.examples')}{' '}
+        {EXAMPLES.map((e, i) => (
+          <>
+            {i > 0 && ' · '}
+            <a href={link({ q: e })}>{e}</a>
+          </>
+        ))}
+      </p>
+    ) : result.total === 0 ? (
+      <div class="none">
+        <p>{placeName ? t('search.noneIn', { place: placeName, q: query.q }) : t('search.none', { q: query.q })}</p>
+        {query.place && <p><a href={link({ in: '' })}>{t('search.widen', { community })}</a></p>}
+      </div>
+    ) : (
+      <section aria-labelledby="results-h">
+        <h2 id="results-h" class="count">{result.total === 1 ? t('search.result') : t('search.results', { n: result.total })}</h2>
+        <ol class="results">
+          {result.results.map((r) => (
+            <li class="card" style={`--cat:${r.entry.color}`}>
+              <a class="name" href={`/shop/${r.entry.slug}/`}>{r.entry.name}</a>
+              <span class="muted">
+                {r.entry.categoryLabel}
+                {r.entry.number != null && r.entry.street ? ` · ${r.entry.number} ${r.entry.street}` : ''}
+              </span>
+              {r.nameOnly ? (
+                <p class="why"><span class="likely name-only">{t('search.nameOnly')}</span> {t('search.nameOnlyText', { word: r.reasons[0] ?? '' })}</p>
+              ) : (
+                r.reasons.length > 0 && (
+                  <p class="why"><span class="likely">{t('search.likely')}</span> {r.reasons.join(' · ')}</p>
+                )
+              )}
+            </li>
+          ))}
+        </ol>
+        {result.pages > 1 && (
+          <nav class="pager" aria-label={t('search.page', { n: result.page, total: result.pages })}>
+            {result.page > 1 && <a class="btn" href={link({ page: result.page - 1 })} rel="prev">{t('search.prev')}</a>}
+            <span class="muted">{t('search.page', { n: result.page, total: result.pages })}</span>
+            {result.page < result.pages && <a class="btn" href={link({ page: result.page + 1 })} rel="next">{t('search.next')}</a>}
+          </nav>
+        )}
+      </section>
+    )
+  }
+</Base>
+<style>
+  .find {
+    padding: 1rem 1.1rem;
+    display: grid;
+    gap: 0.9rem;
+  }
+  label {
+    display: grid;
+    gap: 0.3rem;
+    font-weight: 600;
+  }
+  input,
+  select {
+    font: inherit;
+    font-weight: 400;
+    min-height: 44px;
+    padding: 0.4rem 0.8rem;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+  }
+  .hint {
+    font-weight: 400;
+    font-size: 0.88rem;
+  }
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.7rem;
+    align-items: end;
+  }
+  .filters label {
+    flex: 1 1 12rem;
+  }
+  .examples {
+    margin-top: 1rem;
+  }
+  .count {
+    font-size: 1.1rem;
+    margin-top: 1.5rem;
+  }
+  .results {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: 0.7rem;
+  }
+  .results li {
+    padding: 0.9rem 1rem;
+    display: grid;
+    gap: 0.2rem;
+    border-left: 5px solid var(--cat);
+  }
+  .name {
+    font-weight: 700;
+    font-size: 1.1rem;
+  }
+  .why {
+    margin: 0.2rem 0 0;
+  }
+  .likely {
+    font-weight: 700;
+    font-size: 0.8rem;
+    padding: 0.1rem 0.5rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--open) 14%, var(--surface));
+    color: color-mix(in srgb, var(--open) 70%, #000);
+  }
+  .likely.name-only {
+    background: var(--surface-2);
+    color: var(--ink);
+  }
+  .pager {
+    display: flex;
+    gap: 0.8rem;
+    align-items: center;
+    margin-top: 1rem;
+  }
+</style>

@@ -4,6 +4,7 @@
 import BlockList from '../components/BlockList.astro';
 import Intro from '../components/Intro.astro';
 import MiniMap from '../components/MiniMap.astro';
+import FindShop from '../components/FindShop.astro';
 import WalkStreet from '../components/WalkStreet.astro';
 import { t } from '../i18n/index.ts';
 import { districtTint } from '../lib/map.ts';
@@ -53,6 +54,7 @@ const districtsShown = places.districts.filter((d) => d.shops.length);
     </nav>
   )
 }
+<FindShop place={places.communityName} shopCount={places.shops.length} />
 <WalkStreet scope="city" place={places.communityName} hint={t('walk.hint')} />
 <BlockList blocks={places.blocks} place={places.communityName} hrefFor={u.block} />
 <style>

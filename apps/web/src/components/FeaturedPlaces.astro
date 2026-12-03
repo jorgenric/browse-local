@@ -1,0 +1,159 @@
+---
+// Featured places (decision 0028): neighborhoods and shopping blocks picked in the browser on every visit, weighted by
+// score with a quiet pool, from signals at /api/featured. Four of each, alternating, in a carousel.
+import { t } from '../i18n/index.ts';
+
+interface Props {
+  heading: string;
+  district?: string;
+}
+const { heading, district } = Astro.props;
+const src = `/api/featured${district ? `?district=${encodeURIComponent(district)}` : ''}`;
+---
+<section class="featured" id="featured" aria-labelledby="featured-h" data-featured={src} hidden>
+  <div class="head">
+    <div>
+      <h2 id="featured-h">{heading}</h2>
+      <p class="muted">{t('featured.note')}</p>
+      <details>
+        <summary>{t('featured.how')}</summary>
+        <p class="muted">{t('featured.howText')}</p>
+      </details>
+    </div>
+    <div class="arrows">
+      <button class="btn" type="button" data-scroll="-1"><span aria-hidden="true">←</span><span class="sr-only">{t('featured.prev')}</span></button>
+      <button class="btn" type="button" data-scroll="1"><span aria-hidden="true">→</span><span class="sr-only">{t('featured.next')}</span></button>
+    </div>
+  </div>
+  <ul class="track" data-track></ul>
+</section>
+
+<script>
+  import { featuredReason, pickFeatured, placeScore } from '@browse-local/rules';
+  import { t, type MessageKey } from '../i18n/index.ts';
+  import type { FeaturedPlace } from '../lib/featured.ts';
+
+  const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+  const REASONS: Record<string, MessageKey> = {
+    'A quiet pick: worth a look': 'featured.reason.quiet',
+    'New shops this month': 'featured.reason.new',
+    'Owners posting updates': 'featured.reason.updates',
+    'Shoppers like it': 'featured.reason.liked',
+    'Lots to browse': 'featured.reason.lots',
+    'Worth a look': 'featured.reason.worth',
+  };
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-featured]')) {
+    fetch(root.dataset.featured!)
+      .then((r) => r.json() as Promise<{ places: FeaturedPlace[] }>)
+      .then(({ places }) => {
+        const pick = (kind: 'hood' | 'block') => pickFeatured(places.filter((p) => p.kind === kind).map((p) => ({ place: p, score: placeScore(p.signals) })), 4);
+        const hoods = pick('hood');
+        const blocks = pick('block');
+        const chosen = Array.from({ length: Math.max(hoods.length, blocks.length) }, (_, i) => [hoods[i], blocks[i]]).flat().filter((x) => !!x);
+        if (!chosen.length) return;
+        root.querySelector('[data-track]')!.innerHTML = chosen
+          .map(({ place: p, quiet }) => {
+            const reason = t(REASONS[featuredReason(p.signals, quiet)] ?? 'featured.reason.worth');
+            const cats = p.categories.map((c) => `<span class="cat"><i style="background:${esc(c.color)}"></i>${esc(c.label)}</span>`).join(' ');
+            return `<li><a class="fp card" href="${esc(p.url)}"><span class="eyebrow">${esc(t(p.kind === 'hood' ? 'featured.hood' : 'featured.block'))}</span><strong>${esc(p.name)}</strong><span class="muted small">${esc(p.signals.shopCount === 1 ? t('count.shop') : t('count.shops', { n: p.signals.shopCount }))} · ${cats}</span>${p.blurb ? `<span class="blurb">${esc(p.blurb)}</span>` : ''}<span class="why">${esc(reason)}</span></a></li>`;
+          })
+          .join('');
+        root.hidden = false;
+        const track = root.querySelector<HTMLElement>('[data-track]')!;
+        root.querySelectorAll<HTMLButtonElement>('[data-scroll]').forEach((b) =>
+          b.addEventListener('click', () => {
+            const card = track.querySelector('li');
+            track.scrollBy({ left: Number(b.dataset.scroll) * ((card?.clientWidth ?? 300) + 16), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+          }),
+        );
+      })
+      .catch(() => {});
+  }
+</script>
+
+<style>
+  .featured {
+    margin: 2rem 0;
+  }
+  .head {
+    display: flex;
+    gap: 1rem;
+    justify-content: space-between;
+    align-items: end;
+  }
+  .head h2 {
+    margin: 0 0 0.2rem;
+  }
+  .head p {
+    margin: 0;
+  }
+  details summary {
+    cursor: pointer;
+    font-weight: 600;
+    margin-top: 0.3rem;
+  }
+  .arrows {
+    display: flex;
+    gap: 0.4rem;
+    flex: 0 0 auto;
+  }
+  .track {
+    list-style: none;
+    margin: 0.6rem 0 0;
+    padding: 0.2rem 0.1rem 1rem;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: min(82%, 300px);
+    gap: 1rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+  }
+  .track :global(li) {
+    scroll-snap-align: start;
+  }
+  .track :global(.fp) {
+    display: grid;
+    gap: 0.3rem;
+    align-content: start;
+    height: 100%;
+    padding: 1rem 1.1rem;
+    text-decoration: none;
+  }
+  .track :global(.fp strong) {
+    font-family: var(--serif);
+    font-size: 1.15rem;
+  }
+  .track :global(.fp:hover strong) {
+    text-decoration: underline;
+  }
+  .track :global(.eyebrow) {
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--ink-2);
+  }
+  .track :global(.cat) {
+    white-space: nowrap;
+    margin-right: 0.3rem;
+  }
+  .track :global(.cat i) {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    margin-right: 0.25rem;
+  }
+  .track :global(.small) {
+    font-size: 0.85rem;
+  }
+  .track :global(.blurb) {
+    font-size: 0.92rem;
+  }
+  .track :global(.why) {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: color-mix(in srgb, var(--accent) 80%, #000);
+  }
+</style>

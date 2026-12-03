@@ -6,6 +6,7 @@ import Intro from '../components/Intro.astro';
 import MiniMap from '../components/MiniMap.astro';
 import ShopList from '../components/ShopList.astro';
 import FindShop from '../components/FindShop.astro';
+import Collections from '../components/Collections.astro';
 import WalkStreet from '../components/WalkStreet.astro';
 import { t } from '../i18n/index.ts';
 import type { HoodView, Places } from '../lib/places.ts';
@@ -36,4 +37,5 @@ const blocks = places.blocks.filter((b) => b.hoodSlugs.includes(hood.slug));
   <h2 id="shops-h">{t('hood.shops', { hood: hood.name })}</h2>
   {hood.shops.length ? <ShopList shops={hood.shops} /> : <p class="muted">{t('hood.noShops')}</p>}
 </section>
+<Collections places={places} shops={hood.shops} hoodSlugs={[hood.slug]} />
 <BlockList blocks={blocks} place={hood.name} hrefFor={u.block} />

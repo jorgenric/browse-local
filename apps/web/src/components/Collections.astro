@@ -1,0 +1,72 @@
+---
+// Collections (decision 0028): one curated theme at a time, picked at random in the browser on each visit (the first
+// shows without JavaScript), with up to four of its shops here.
+import { t } from '../i18n/index.ts';
+import { collectionsFor } from '../lib/collections.ts';
+import type { Places, ShopView } from '../lib/places.ts';
+
+interface Props {
+  places: Places;
+  shops: ShopView[];
+  hoodSlugs: string[] | null;
+}
+const { places, shops, hoodSlugs } = Astro.props;
+const list = await collectionsFor(shops, hoodSlugs, new Map(places.hoods.map((h) => [h.slug, h.id])));
+---
+{
+  list.length > 0 && (
+    <section class="collections" id="collections" aria-labelledby="coll-h" data-collections>
+      <h2 id="coll-h">{t('collections.title')}</h2>
+      <p class="muted">{t('collections.note')}</p>
+      {list.map((c, i) => (
+        <article class="coll card" data-coll hidden={i > 0}>
+          <h3>{c.title}</h3>
+          {c.note && <p class="muted">{c.note}</p>}
+          <p class="muted small">{t('collections.count', { n: c.members.length })}</p>
+          <ul>
+            {c.members.slice(0, 12).map((s, j) => (
+              <li data-member hidden={j >= 4}>
+                <a href={`/shop/${s.slug}/`}>{s.name}</a> <span class="muted">· {s.categoryLabel}</span>
+              </li>
+            ))}
+          </ul>
+        </article>
+      ))}
+    </section>
+  )
+}
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>('[data-collections]')) {
+    const colls = [...root.querySelectorAll<HTMLElement>('[data-coll]')];
+    const chosen = colls[Math.floor(Math.random() * colls.length)];
+    colls.forEach((c) => (c.hidden = c !== chosen));
+    if (!chosen) continue;
+    const members = [...chosen.querySelectorAll<HTMLElement>('[data-member]')];
+    for (let i = members.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [members[i], members[j]] = [members[j]!, members[i]!];
+    }
+    members.forEach((m, i) => (m.hidden = i >= 4));
+  }
+</script>
+<style>
+  .collections {
+    margin: 2rem 0;
+  }
+  .collections h2 {
+    margin: 0 0 0.2rem;
+  }
+  .coll {
+    padding: 1rem 1.1rem;
+    margin-top: 0.8rem;
+  }
+  .coll h3 {
+    margin: 0 0 0.2rem;
+  }
+  .coll p {
+    margin: 0 0 0.3rem;
+  }
+  .small {
+    font-size: 0.88rem;
+  }
+</style>

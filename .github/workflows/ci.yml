@@ -85,7 +85,20 @@ jobs:
           docker exec db psql -U bl -d bl -tAc "SELECT count(*) FROM shops" | grep -qx 0
           curl -fsS http://localhost:8080/ | grep -q 'Browse Local</h1>'
       - name: Start the worker process
-        run: docker run --rm --network bl -e DATABASE_URL=postgres://bl:bl@db:5432/bl browse-local:ci worker | tee worker.log && grep -q 'worker:' worker.log
+        run: docker run --rm --network bl -e WORKER_ONCE=1 -e DATABASE_URL=postgres://bl:bl@db:5432/bl browse-local:ci worker | tee worker.log && grep -q 'worker:' worker.log
       - name: Web logs on failure
         if: failure()
         run: docker logs web
+
+  compose:
+    name: Self-hosting setup starts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Start the database and web app with docker compose
+        run: docker compose up -d --build --wait --wait-timeout 180 web
+      - name: Check it answers with the database connected
+        run: curl -fsS http://localhost:8080/health | grep -q '"database":"ok"'
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs

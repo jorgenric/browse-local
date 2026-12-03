@@ -1,0 +1,47 @@
+# Run a Browse Local instance on your own server (decision 0033):
+#   cp .env.example .env    # then set POSTGRES_PASSWORD and anything else
+#   docker compose up -d --build
+# The web app is at http://localhost:8080. Database changes apply when the web process starts.
+name: browse-local
+
+services:
+  db:
+    image: postgis/postgis:17-3.5
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: browse_local
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-browse_local}
+      POSTGRES_DB: browse_local
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U browse_local -d browse_local']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  web:
+    build: .
+    image: browse-local:local
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://browse_local:${POSTGRES_PASSWORD:-browse_local}@db:5432/browse_local
+      PORT: 8080
+    ports:
+      - '${WEB_PORT:-8080}:8080'
+
+  worker:
+    image: browse-local:local
+    command: ['worker']
+    restart: unless-stopped
+    depends_on:
+      web:
+        condition: service_healthy # the web process has applied migrations
+    environment:
+      DATABASE_URL: postgres://browse_local:${POSTGRES_PASSWORD:-browse_local}@db:5432/browse_local
+
+volumes:
+  db-data:

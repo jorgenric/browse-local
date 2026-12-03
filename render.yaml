@@ -1,0 +1,29 @@
+# One-click Render setup for a Browse Local instance (decision 0033): a web service, a background worker and a Postgres
+# database. In Render: New > Blueprint, and point it at your copy of this repository. PostGIS is turned on by the first
+# migration (CREATE EXTENSION postgis), which Render's Postgres supports.
+services:
+  - type: web
+    name: browse-local-web
+    runtime: docker
+    plan: starter
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: browse-local-db
+          property: connectionString
+  - type: worker
+    name: browse-local-worker
+    runtime: docker
+    plan: starter
+    dockerCommand: browse-local worker
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: browse-local-db
+          property: connectionString
+
+databases:
+  - name: browse-local-db
+    plan: basic-256mb
+    postgresMajorVersion: '17'

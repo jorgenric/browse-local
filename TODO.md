@@ -1,10 +1,10 @@
 # Browse Local to-do list
 
-The single list of open work for the project. Updated November 29, 2026.
+The single list of open work for the project. Updated December 2, 2026.
 
 **How to use it**
 
-- Every item has an ID (C for conceptual, O for organizational, T for technical) so docs, decision records and commits can refer to it, as in "settles C-06."
+- Every item has an ID (C for conceptual, O for organizational, T for technical, B for building the production codebase) so docs, decision records and commits can refer to it, as in "settles C-06."
 - Tags show the roadmap phase each item is needed for: **[P0]** groundwork, **[P1]** pilot neighborhood, **[P2]** engagement, **[P3]** reach and sync.
 - When an item is done, tick it and move it to [Done](#done) with the date and a link to the result: a decision record, a doc section or a PoC folder.
 - New open questions go here, not into individual docs. Docs link here instead.
@@ -94,6 +94,91 @@ Proofs of concept, stack choices and build setup. PoCs go in [poc/](poc/).
   - Mapillary (open license, free key) is still untested as an alternative.
 - [ ] **T-15** Try the shopper prototype on real phones and with a few shop owners or neighbors; note what feels like window shopping and what doesn't [P0]
   - Have two or three owners build their own storefront in the builder (`/shop/<slug>/build/`), on their phones, with their own photos. Time it, and note where they stop or skip. Combine this with O-05.
+
+## Build
+
+The production codebase, in the layout from [0032](docs/decisions/0032-one-app-and-code-layout.md), with the defaults in decisions [0031](docs/decisions/0031-server-rendered-pages-with-cdn.md) to [0036](docs/decisions/0036-build-defaults.md). Most rules and screens already exist in the [shopper prototype](poc/shopper-prototype/); "port" means rebuild them properly, with tests, rather than copy the PoC.
+
+**Foundation**
+
+- [ ] **B-01** Workspace repository: `apps/web`, `apps/worker`, `packages/rules`, `packages/db`, `tools/seed`; TypeScript, linting and formatting; the AGPL-3.0 LICENSE and contribution guidelines (T-12) [P1]
+- [ ] **B-02** CI: unit tests (Vitest), browser tests (Playwright), accessibility checks (axe), a page-size budget per page type, and a check that a fresh instance builds and starts with sample data only ([0036](docs/decisions/0036-build-defaults.md)) [P1]
+- [ ] **B-03** Container image running the web app and the worker, settings from environment variables, health checks ([0033](docs/decisions/0033-instance-packaging-and-operations.md)) [P1]
+- [ ] **B-04** One-click Render setup file, and docker-compose for self-hosting ([0033](docs/decisions/0033-instance-packaging-and-operations.md)) [P1]
+- [ ] **B-05** Releases: version numbers, release notes, security advisories, and migrations that run on start ([0033](docs/decisions/0033-instance-packaging-and-operations.md)) [P1]
+- [ ] **B-06** Backups: nightly database backups kept 30 days, bucket versioning, and a written restore drill ([0033](docs/decisions/0033-instance-packaging-and-operations.md)) [P1]
+
+**Database (`packages/db`)**
+
+- [ ] **B-07** Schema and migrations (Drizzle) for places and shops: instance settings, the city, districts and neighborhoods with aliases and PostGIS boundaries, shops with facts and their sources, owner content (story, carries, featured items, photos), shopping blocks (named and hidden), categories with aliases, collections and intro text ([0034](docs/decisions/0034-settings-and-content-in-the-database.md), [0036](docs/decisions/0036-build-defaults.md)) [P1]
+- [ ] **B-08** Accounts and roles: users and sessions, owner claims (primary owner and up to five editors), admin roles with home areas, affiliations, governance proposals ([0024](docs/decisions/0024-claim-flow.md), [0011](docs/decisions/0011-home-areas-and-countered-actions.md), [0026](docs/decisions/0026-super-admins-and-emergency-actions.md)) [P1]
+- [ ] **B-09** The admin log: insert-only for the app's database user, a trigger that rejects changes, and a hash chain ([0036](docs/decisions/0036-build-defaults.md)) [P1]
+- [ ] **B-10** Activity: owner updates, likes, Featured places signals, reports, suggestions, digest sign-ups ([0028](docs/decisions/0028-featured-places-and-likes.md)) [P1]
+- [ ] **B-11** Import and export formats: the setup settings file, the neighborhood list, boundary files, `browse-local-seed/1` files, and a full export of the instance's public data ([0034](docs/decisions/0034-settings-and-content-in-the-database.md)) [P1]
+
+**Rules (`packages/rules`)**
+
+Ported from the prototype, each with unit tests.
+
+- [ ] **B-12** Eligibility and fit, independence and the five-location limit ([0001](docs/decisions/0001-eligibility-online-substitutable-goods.md), [0002](docs/decisions/0002-independence-stub-pages-and-claims.md), [0016](docs/decisions/0016-project-based-businesses-out.md), [0017](docs/decisions/0017-nonprofits-and-community-benefit.md), [0021](docs/decisions/0021-no-regional-ownership-rule.md)) [P1]
+- [ ] **B-13** Seed parsing and screening, including duplicate matching by name, address and website ([0020](docs/decisions/0020-llm-assisted-seeding.md)) [P1]
+- [ ] **B-14** Categories and the search vocabulary, and ranking: owner-entered stock first, category examples next, names only as a fallback ([0027](docs/decisions/0027-categories-for-browsing.md)) [P1]
+- [ ] **B-15** Hours: parsing, display and open-now [P1]
+- [ ] **B-16** Admin authorization: roles, region scope, own-shop flags and same-category heads-ups, drastic actions with 7-day waits, second approvals and routing ([0004](docs/decisions/0004-administration-defaults.md), [0007](docs/decisions/0007-competitor-heads-up-not-block.md), [0011](docs/decisions/0011-home-areas-and-countered-actions.md), [0014](docs/decisions/0014-own-shop-flagged-not-blocked.md), [0026](docs/decisions/0026-super-admins-and-emergency-actions.md)) [P1]
+- [ ] **B-17** Places: the neighborhood for a map point, where shoppers start, and finding shopping blocks in the shop data ([0022](docs/decisions/0022-neighborhood-from-address.md), [0029](docs/decisions/0029-one-community-per-instance.md), [0028](docs/decisions/0028-featured-places-and-likes.md)) [P1]
+- [ ] **B-18** Featured places scoring and the like curve ([0028](docs/decisions/0028-featured-places-and-likes.md)) [P1]
+
+**Web app: shopper pages (`apps/web`)**
+
+- [ ] **B-19** Layout, theme colors, the accessibility baseline, and message files for all interface text ([0036](docs/decisions/0036-build-defaults.md)) [P1]
+- [ ] **B-20** City, district, neighborhood and shopping block pages with their maps; addresses below the city, reserved names, and redirects after renames ([0035](docs/decisions/0035-page-addresses-without-the-city.md), [0030](docs/decisions/0030-every-neighborhood-gets-a-page.md)) [P1]
+- [ ] **B-21** The street view, loading shops on demand and drawing storefronts in the browser from a small description ([0031](docs/decisions/0031-server-rendered-pages-with-cdn.md)) [P1]
+- [ ] **B-22** Shop pages, claimed and unclaimed: the walk bar, Like this store, and the private report form [P1]
+- [ ] **B-23** Search and Find a shop on the server: full-text search with the vocabulary, place and category filters, sorting and paging ([0036](docs/decisions/0036-build-defaults.md)) [P1]
+- [ ] **B-24** Featured places and Collections, fed by the signals file ([0028](docs/decisions/0028-featured-places-and-likes.md)) [P1]
+- [ ] **B-25** Add a shop and Suggest a shop with the fit guide, placing shops in neighborhoods from their address ([0013](docs/decisions/0013-adding-shops-after-launch.md), [0022](docs/decisions/0022-neighborhood-from-address.md), [0023](docs/decisions/0023-owner-full-setup-on-add.md)) [P1]
+- [ ] **B-26** schema.org markup, a sitemap and the QR window-poster generator [P1]
+- [ ] **B-27** CDN caching: cache headers, and clearing along the region tree when data changes ([0031](docs/decisions/0031-server-rendered-pages-with-cdn.md)) [P1]
+
+**Web app: owners**
+
+- [ ] **B-28** Sign-in with emailed one-time links, sessions, an authenticator-app second factor for super admins, and rate limits (T-25, [0036](docs/decisions/0036-build-defaults.md)) [P1]
+- [ ] **B-29** The claim flow: phone or text code, email at the shop's domain, a vouch or a steward visit; disputes and transfers ([0024](docs/decisions/0024-claim-flow.md), [claim-flow.md](docs/architecture/claim-flow.md)) [P1]
+- [ ] **B-30** The storefront builder: hours by day sets, featured items with a photo each, accessibility details, themes and logo, preview and autosave [P1]
+- [ ] **B-31** Owner tools: store updates, editors, shop status, notices and appeals ([0012](docs/decisions/0012-owners-set-shop-status.md)) [P1]
+- [ ] **B-32** Photos: upload, resizing, stripping location and camera data, storage, and "report this photo" ([0036](docs/decisions/0036-build-defaults.md)) [P1]
+
+**Web app: admins**
+
+- [ ] **B-33** The admin action service: the single write path for admin changes, with checks and logging ([0032](docs/decisions/0032-one-app-and-code-layout.md)) [P1]
+- [ ] **B-34** Moderation: the queue, scheduled actions, the flagged list, the log browser, and the public monthly summary [P1]
+- [ ] **B-35** Content editors: shopping blocks, collections, shop fixes, intro text, district names, categories, and districts and neighborhoods ([0034](docs/decisions/0034-settings-and-content-in-the-database.md)) [P1]
+- [ ] **B-36** Governance: roster changes, region settings, super admins and emergency actions ([0026](docs/decisions/0026-super-admins-and-emergency-actions.md)) [P1]
+- [ ] **B-37** Seed import: the LLM prompt, file upload, screening and import ([0020](docs/decisions/0020-llm-assisted-seeding.md)) [P1]
+
+**Worker (`apps/worker`)**
+
+- [ ] **B-38** The job queue (pg-boss) and schedules: 7-day waits, lapsing roles, cache clearing, refreshing Featured places signals, and exporting the admin log to the home organization's storage ([0036](docs/decisions/0036-build-defaults.md)) [P1]
+- [ ] **B-39** Email behind a small interface (Postmark by default): sign-in links, claim codes and owner nudges [P1]; region digests with double opt-in [P2]
+- [ ] **B-40** Regular website checks for listed shops, flagging dead or taken-over sites [P2]
+
+**Seed tool (`tools/seed`)**
+
+- [ ] **B-41** Port [poc/parkrose-seed-data](poc/parkrose-seed-data/) into a tool any city can run: its boundary source, area and business registry as settings, producing `browse-local-seed/1` files ([0020](docs/decisions/0020-llm-assisted-seeding.md), [0033](docs/decisions/0033-instance-packaging-and-operations.md)) [P1]
+
+**Setting up instances**
+
+- [ ] **B-42** The setup command: first super admins and settings, then importing neighborhoods, boundaries, categories and seed files ([0033](docs/decisions/0033-instance-packaging-and-operations.md)) [P1]
+- [ ] **B-43** A setup guide for a new city, with sample settings and data (T-26) [P1]
+- [ ] **B-44** Portland as the first instance: import the prototype's neighborhoods, categories and seed files [P1]
+
+**Later**
+
+- [ ] **B-45** Optional embeddings search module, off by default (T-06) [P2]
+- [ ] **B-46** Optional image tagging module, off by default (T-07) [P2]
+- [ ] **B-47** Optional Street View fallback, per instance with its own key, after a terms review (T-16) [P2]
+- [ ] **B-48** Exporting verified corrections for OpenStreetMap (T-14) [P2]
+- [ ] **B-49** A translation workflow for the message files [P2]
 
 ## Done
 

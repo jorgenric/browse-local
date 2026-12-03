@@ -101,7 +101,6 @@ The production codebase, in the layout from [0032](docs/decisions/0032-one-app-a
 
 **Foundation**
 
-- [ ] **B-02** CI (workflow in [.github/workflows/ci.yml](.github/workflows/ci.yml); all checks pass locally; tick when the first run on GitHub passes): unit tests (Vitest), browser tests (Playwright), accessibility checks (axe), a page-size budget per page type, and a check that a fresh instance builds and starts with sample data only ([0036](docs/decisions/0036-build-defaults.md)) [P1]
 - [ ] **B-03** Container image running the web app and the worker, settings from environment variables, health checks ([0033](docs/decisions/0033-instance-packaging-and-operations.md)) [P1]
 - [ ] **B-04** One-click Render setup file, and docker-compose for self-hosting ([0033](docs/decisions/0033-instance-packaging-and-operations.md)) [P1]
 - [ ] **B-05** Releases: version numbers, release notes, security advisories, and migrations that run on start ([0033](docs/decisions/0033-instance-packaging-and-operations.md)) [P1]
@@ -202,6 +201,7 @@ Ported from the prototype, each with unit tests.
 
 **Completed**
 
+- [x] **B-02** CI in [.github/workflows/ci.yml](.github/workflows/ci.yml): lint, formatting, types and unit tests; building and starting the app, browser tests on desktop and phone with axe accessibility checks and a page-size budget per page type. The fresh-instance check grows with the database and sample data in B-03 and B-07 (2026-12-02)
 - [x] **B-01** Workspace repository: `apps/web` (Astro 7, server-rendered, with a health check), `apps/worker`, `packages/rules` (first rule: slugs, with tests), `packages/db` and `tools/seed` (stubs for B-07 and B-41); TypeScript 6, ESLint and Prettier; the AGPL-3.0 [LICENSE](LICENSE) and [CONTRIBUTING.md](CONTRIBUTING.md) (2026-12-02)
 - [x] Build defaults for the full implementation: server-rendered pages with CDN caching ([0031](docs/decisions/0031-server-rendered-pages-with-cdn.md)), one app with a shared rules package ([0032](docs/decisions/0032-one-app-and-code-layout.md)), instance packaging and operations ([0033](docs/decisions/0033-instance-packaging-and-operations.md)), settings and content in the database ([0034](docs/decisions/0034-settings-and-content-in-the-database.md)), addresses below the city ([0035](docs/decisions/0035-page-addresses-without-the-city.md)), and data, image, search, account, job and testing defaults ([0036](docs/decisions/0036-build-defaults.md)) (2026-12-02)
 - [x] Every neighborhood with a shop gets its own page (was five shops): [decision 0030](docs/decisions/0030-every-neighborhood-gets-a-page.md) (2026-12-02)

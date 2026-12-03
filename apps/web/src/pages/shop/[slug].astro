@@ -275,7 +275,8 @@ const streetShort = shop.street ? shortStreetName(shop.street) : null;
     font-weight: 600;
   }
   .back a {
-    color: var(--accent);
+    /* Darker than --accent: the accent alone is just under the contrast minimum for text on the page background. */
+    color: color-mix(in srgb, var(--accent) 80%, #000);
   }
   .updates {
     padding: 0.9rem 1.1rem;

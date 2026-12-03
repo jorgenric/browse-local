@@ -32,6 +32,7 @@ COPY --from=prod-deps /app/package.json ./package.json
 COPY apps/worker apps/worker
 COPY packages packages
 COPY tools tools
+COPY samples samples
 COPY --from=build /app/apps/web/package.json apps/web/package.json
 COPY --from=build /app/apps/web/dist apps/web/dist
 COPY docker-entrypoint.sh /usr/local/bin/browse-local

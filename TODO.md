@@ -149,7 +149,6 @@ Ported from the prototype, each with unit tests.
 
 **Setting up instances**
 
-- [ ] **B-42** The setup command: first super admins and settings, then importing neighborhoods, boundaries, categories and seed files ([0033](docs/decisions/0033-instance-packaging-and-operations.md)) [P1]
 - [ ] **B-43** A setup guide for a new city, with sample settings and data (T-26) [P1]
 - [ ] **B-44** Portland as the first instance: import the prototype's neighborhoods, categories and seed files [P1]
 
@@ -187,6 +186,7 @@ Ported from the prototype, each with unit tests.
 - [x] **B-14** Search ranking and categories in [packages/rules](packages/rules/src/search.ts): the product vocabulary, owner-entered stock first, category examples as a fallback (always for categories admins added), names only as a labeled last resort; categories resolved by id, old id or label. The prototype's hand-tagged Portland hints stay out of the code (2026-12-03)
 - [x] **B-16** Admin authorization in [packages/rules](packages/rules/src/admin.ts): the action table, role checks, same-category heads-ups, flags for rulings on your own shop and drastic actions on nearby rivals, 7-day scheduling, immediate reversible actions for emergencies and super admins, appeals decided by someone else, routing to the nearest allowed admin, and proposals approved by a different admin. Pure decisions; applying them is B-33 (2026-12-03)
 - [x] **B-12** Eligibility and fit in [packages/rules](packages/rules/src/fit.ts): OpenStreetMap places sorted into core, review and out with a reason; project work, services, chains and makers; default categories for map kinds (an instance can use its own); the five-location independence rule; the "doesn't fit" lists shared by the guide and the seed prompt (2026-12-03)
+- [x] **B-42** The setup command (`browse-local setup <setup.json> [--boundaries] [--seed ...]`): migrations, settings, districts, neighborhoods, categories and the first super admins, then boundaries and seed files; safe to run again. A fictional [sample community](samples/README.md), Riverton, which CI loads into a fresh instance before the browser tests and into the container (2026-12-03)
 - [x] **B-19** Layout and theme in [apps/web](apps/web/): the prototype's color tokens and base styles, a page frame with a skip link, landmarks and a footer with attributions and other communities' sites; interface text in [message files](apps/web/src/i18n/en.json) with type-checked keys; settings read from the database with a fallback; browser tests for the skip link (2026-12-03)
 - [x] **B-18** Featured places scoring and the like curve in [packages/rules](packages/rules/src/featured.ts): place scores, card reasons, and weighted picks with a quiet pool, with an injectable random source for tests (2026-12-03)
 - [x] **B-17** Places in [packages/rules](packages/rules/src/places.ts): where shoppers start, finding shopping blocks (named generically, such as "SE Stark St, 7600–8200 blocks": the prototype's Portland cross-street names stay out of the code), and point-in-boundary checks for the seed tool (2026-12-03)

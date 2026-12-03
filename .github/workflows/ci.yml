@@ -43,6 +43,18 @@ jobs:
   browser:
     name: Build, start, browser tests, accessibility and page size
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgis/postgis:17-3.5
+        env:
+          POSTGRES_USER: browse_local
+          POSTGRES_PASSWORD: browse_local
+          POSTGRES_DB: browse_local
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U browse_local" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      DATABASE_URL: postgres://browse_local:browse_local@localhost:5432/browse_local
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -52,8 +64,12 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
         working-directory: apps/web
-      # The Playwright web server builds the app and starts it fresh, so this also checks that a new instance starts.
-      # The database and sample data join this check with TODO B-03 and B-07.
+      # A fresh instance with sample data (decision 0033): Riverton, a fictional community, so nothing depends on Portland.
+      - name: Set up the Riverton sample community
+        run: >-
+          npm run setup -w @browse-local/db -- ../../samples/riverton/setup.json
+          --boundaries ../../samples/riverton/neighborhoods.geojson --seed ../../samples/riverton/seed.json
+      # The Playwright web server builds the app and starts it fresh against that database.
       - run: npm run test:e2e
         env:
           CI: true
@@ -84,6 +100,13 @@ jobs:
           curl -fsS http://localhost:8080/health | grep -q '"database":"ok"'
           docker exec db psql -U bl -d bl -tAc "SELECT count(*) FROM shops" | grep -qx 0
           curl -fsS http://localhost:8080/ | grep -q 'Browse Local</h1>'
+      - name: Set up the sample community with the setup command
+        run: |
+          docker run --rm --network bl -e DATABASE_URL=postgres://bl:bl@db:5432/bl browse-local:ci setup samples/riverton/setup.json \
+            --boundaries samples/riverton/neighborhoods.geojson --seed samples/riverton/seed.json
+          docker exec db psql -U bl -d bl -tAc "SELECT count(*) FROM shops" | grep -qx 13
+          docker exec db psql -U bl -d bl -tAc "SELECT count(*) FROM shops WHERE review_status = 'listed'" | grep -qx 12
+          docker exec db psql -U bl -d bl -tAc "SELECT count(*) FROM admin_roles WHERE role = 'Super admin'" | grep -qx 1
       - name: Start the worker process
         run: docker run --rm --network bl -e WORKER_ONCE=1 -e DATABASE_URL=postgres://bl:bl@db:5432/bl browse-local:ci worker | tee worker.log && grep -q 'worker:' worker.log
       - name: Web logs on failure

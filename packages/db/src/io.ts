@@ -14,6 +14,8 @@ import {
   collections,
   collectionCategories,
   shopContent,
+  users,
+  adminRoles,
 } from './schema.ts';
 
 export const SETUP_FORMAT = 'browse-local-setup/1';
@@ -51,6 +53,8 @@ export interface SetupFile {
     aliases?: string[];
     glyphs?: string[];
   }>;
+  /** The first super admins (decision 0026): they sign in with these emails. */
+  superAdmins?: Array<{ email: string; name?: string }>;
 }
 
 /** Problems with a setup file, in plain words; empty when it's usable. */
@@ -142,6 +146,19 @@ export async function importSetup(
         .insert(categories)
         .values({ id: c.id, ...row })
         .onConflictDoUpdate({ target: categories.id, set: row });
+    }
+    for (const sa of file.superAdmins ?? []) {
+      const email = sa.email.trim().toLowerCase();
+      const [user] = await tx
+        .insert(users)
+        .values({ email, name: sa.name ?? null })
+        .onConflictDoUpdate({ target: users.email, set: { name: sa.name ?? null } })
+        .returning();
+      const existing = await tx
+        .select({ id: adminRoles.id })
+        .from(adminRoles)
+        .where(sql`${adminRoles.userId} = ${user!.id} AND ${adminRoles.role} = 'Super admin'`);
+      if (!existing.length) await tx.insert(adminRoles).values({ userId: user!.id, role: 'Super admin' });
     }
     return { districts: file.districts.length, neighborhoods: hoodCount, categories: file.categories.length };
   });

@@ -1,0 +1,77 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Old Mill"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-121.03, 44.0],
+            [-121.02, 44.0],
+            [-121.02, 44.01],
+            [-121.03, 44.01],
+            [-121.03, 44.0]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Harbor Hill"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-121.02, 44.0],
+            [-121.00999999999999, 44.0],
+            [-121.00999999999999, 44.01],
+            [-121.02, 44.01],
+            [-121.02, 44.0]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Market Square"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-121.03, 44.01],
+            [-121.02, 44.01],
+            [-121.02, 44.019999999999996],
+            [-121.03, 44.019999999999996],
+            [-121.03, 44.01]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Quiet Corner"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-121.02, 44.01],
+            [-121.00999999999999, 44.01],
+            [-121.00999999999999, 44.019999999999996],
+            [-121.02, 44.019999999999996],
+            [-121.02, 44.01]
+          ]
+        ]
+      }
+    }
+  ]
+}

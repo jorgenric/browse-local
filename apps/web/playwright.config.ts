@@ -16,7 +16,11 @@ export default defineConfig({
   webServer: {
     command: 'npm run build && node dist/server/entry.mjs',
     url: `http://localhost:${PORT}/health`,
-    env: { PORT: String(PORT), HOST: '127.0.0.1' },
+    env: {
+      PORT: String(PORT),
+      HOST: '127.0.0.1',
+      ...(process.env.DATABASE_URL ? { DATABASE_URL: process.env.DATABASE_URL } : {}),
+    },
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
   },

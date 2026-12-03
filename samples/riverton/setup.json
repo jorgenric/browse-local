@@ -1,0 +1,77 @@
+{
+  "format": "browse-local-setup/1",
+  "settings": {
+    "communityName": "Riverton",
+    "region": "Oregon",
+    "regionCode": "OR",
+    "timeZone": "America/Los_Angeles",
+    "boundarySource": "Riverton sample boundaries (fictional)",
+    "otherCommunities": []
+  },
+  "districts": [
+    {
+      "name": "Riverside",
+      "neighborhoods": [
+        "Old Mill",
+        {
+          "name": "Harbor Heights",
+          "aliases": ["Harbor Hill"]
+        }
+      ]
+    },
+    {
+      "name": "Uptown",
+      "neighborhoods": ["Market Square", "Quiet Corner"]
+    }
+  ],
+  "categories": [
+    {
+      "id": "tools",
+      "label": "Tools",
+      "carries": "hardware, tools and building supplies",
+      "color": "#c0562e",
+      "glyphs": ["\ud83d\udd27", "\ud83e\ude9a", "\ud83d\udd29"]
+    },
+    {
+      "id": "books",
+      "label": "Books",
+      "carries": "books, comics and paper goods",
+      "color": "#2d6cdf",
+      "glyphs": ["\ud83d\udcda", "\ud83d\udcd6", "\u270f\ufe0f"]
+    },
+    {
+      "id": "vintage",
+      "label": "Vintage",
+      "carries": "secondhand, antiques and collectibles",
+      "color": "#b5651d",
+      "glyphs": ["\ud83d\udd70\ufe0f", "\ud83e\ude91", "\ud83d\udcfb"]
+    },
+    {
+      "id": "food",
+      "label": "Pantry",
+      "carries": "packaged foods, spices and specialty groceries",
+      "color": "#c98a00",
+      "glyphs": ["\ud83e\uded9", "\ud83c\udf36\ufe0f", "\ud83c\udf75"]
+    },
+    {
+      "id": "plants",
+      "label": "Plants",
+      "carries": "plants, seeds and garden supplies",
+      "color": "#2e9e44",
+      "glyphs": ["\ud83e\udeb4", "\ud83c\udf31", "\ud83c\udf3b"]
+    },
+    {
+      "id": "crafts",
+      "label": "Crafts",
+      "carries": "yarn, fabric, art supplies and framing",
+      "color": "#d9822b",
+      "glyphs": ["\ud83e\uddf6", "\ud83c\udfa8", "\ud83e\uddf5"]
+    }
+  ],
+  "superAdmins": [
+    {
+      "email": "admin@riverton.example",
+      "name": "Sample Admin"
+    }
+  ]
+}

@@ -1,21 +1,21 @@
 # Architecture sketch
 
-A small TypeScript stack: one Node API and admin app on Render, Postgres with full-text, vector and geographic search, object storage for photos, and a mostly static public site rebuilt from the database. It fits a volunteer budget and a Phase 1 pilot, and grows into the later phases without a rewrite.
+A small TypeScript stack: one Astro app serving server-rendered pages behind a CDN, the storefront builder and the admin pages; a background worker; Postgres with PostGIS; and S3-compatible storage for photos. Each instance serves one community, no larger than a city, and is a container, a database and a storage bucket that another city can deploy with configuration and data only. Decisions [0031](../decisions/0031-server-rendered-pages-with-cdn.md) to [0036](../decisions/0036-build-defaults.md) set the build defaults; [0029](../decisions/0029-one-community-per-instance.md) sets the one-community scope.
 
 ## Components
 
-Choices are the defaults from [decision 0006](../decisions/0006-stack-and-license.md).
-
 | Component | Role | Choice |
 | --- | --- | --- |
-| Public site | Shop pages, region pages, the street view, themes, featured-item feeds | Astro static pages, CDN-cached, rebuilt when data changes |
-| Storefront builder | Owner interview, photo upload, claim flow | Same Astro app: server-rendered routes (Node adapter) with small interactive components; phone-first, autosave |
-| Admin console | Moderation, eligibility, report queue, curation, exposure dashboard, admin log browser | Same Astro app, role-gated |
-| API | Shops, products, reports, votes, follows, feeds, admin actions | Fastify + TypeScript on Render |
-| Database | Structured shop and product data, regions, search | Postgres with full-text search, pgvector, PostGIS and `ltree`, on Render |
-| Photo storage | Storefront, interior, owner, featured-item images | Cloudflare R2 (S3-compatible), resized on upload |
-| Background jobs | Image tagging, embeddings, nudges, digests, OSM import, feed builds, log exports | A worker on Render plus a scheduled job runner |
-| Email | Claim codes, vote confirmations, owner nudges, region digests | Postmark, behind a small interface so it can be swapped |
+| Web app | Public pages, the street view, search, the storefront builder, claims, admin pages | One Astro app with the Node adapter: server-rendered pages cached at the CDN and cleared when data changes ([0031](../decisions/0031-server-rendered-pages-with-cdn.md), [0032](../decisions/0032-one-app-and-code-layout.md)) |
+| Rules package | Fit and eligibility, seed screening, categories, hours, admin authorization and conflict checks, featured scoring, region placement | Plain TypeScript in `packages/rules`, shared by the app, worker and tools |
+| Database | Shops, regions, settings, content, accounts, the admin log | Postgres with PostGIS and full-text search; Drizzle ORM and migrations ([0036](../decisions/0036-build-defaults.md)) |
+| Photo storage | Storefront, interior, owner and featured-item photos; admin log exports | S3-compatible bucket, Cloudflare R2 by default; resized on upload with metadata stripped |
+| Worker | 7-day waits, nudges, digests, lapsing roles, website checks, cache clearing, log exports | Second process from the same image, with a Postgres-backed job queue (pg-boss) |
+| Email | Sign-in links, claim codes, owner nudges, region digests | Postmark by default, behind a small interface |
+| Seed tool | OpenStreetMap, boundaries and website checks into `browse-local-seed/1` files | Offline command-line tool in `tools/seed` |
+| Deployment | One instance per community | Container image plus Postgres plus bucket; a one-click Render setup by default, docker-compose for self-hosting ([0033](../decisions/0033-instance-packaging-and-operations.md)) |
+
+Settings and admin-edited content live in the database; files are for first setup, imports and exports ([0034](../decisions/0034-settings-and-content-in-the-database.md)). Page addresses start below the city: `/southeast/montavilla/`, `/streets/se-stark/`, `/shop/<slug>/` ([0035](../decisions/0035-page-addresses-without-the-city.md)).
 
 ## Core data model
 
@@ -24,7 +24,7 @@ Choices are the defaults from [decision 0006](../decisions/0006-stack-and-licens
 | Shop | name, slug, presence type, address or neighborhood, geo point, hours, phone, links, story fields, status, last confirmed date | Presence type: storefront, market, studio, online-first |
 | Region | name, slug, level, kind (place or community area), parent, path, boundary geometry, stewards, status | Places form a strict tree; community areas can overlap it |
 | Region membership | shop, region, is primary | Computed from shop location and region boundaries; recomputed when either changes |
-| Featured street | street name, house-number range, name, blurb | Optional; street-view order is computed from street and house number ([decision 0008](../decisions/0008-neighborhoods-first-featured-streets.md)) |
+| Shopping block | street, house-number range, name, blurb, hidden flag | Found in the shop data (about ten blocks with five or more shops); admins name, hide or add them ([decision 0028](../decisions/0028-featured-places-and-likes.md)) |
 | User | email, verified flag | Login by email magic link; no passwords; one account can be both owner and admin |
 | Owner claim | user, shop, role (primary or editor), method, verified by, date, status | Edit rights for a shop; one primary, up to five editors |
 | Admin role | user, region, role type, granted by, dates | Covers the region and everything below it |
@@ -34,8 +34,8 @@ Choices are the defaults from [decision 0006](../decisions/0006-stack-and-licens
 | Shelf item | shop, photo, caption, highlight tag, tag expiry, date added | Featured items; "New" expires automatically |
 | Carries | shop, category tags, known for, unexpected items, embedding | Powers "what we carry" search |
 | Report | shop, type, note, reporter hash, status, routed to | Never public; escalation timestamps |
-| Vote | shop, voter hash, period | Feeds the favorites pool; counts never shown |
-| Exposure | shop, region, slot, date, impression count | Aggregated daily for fairness, per region |
+| Like | shop, hashed device or network, date | Hidden popularity signal on a capped, diminishing scale; never confirmed, counts never shown, rate-limited ([decision 0028](../decisions/0028-featured-places-and-likes.md)) |
+| Featured signals | region or block, shop count, recent adds and updates, capped like weight | Refreshed every few minutes for the browser's Featured places pick; replaces exposure counting ([decision 0028](../decisions/0028-featured-places-and-likes.md)) |
 | Follow | region, email, confirmed flag | Region digests only, double opt-in; shops link to their own channels instead of per-shop follows |
 | Collection | title, curator, region, shops, start and end dates | Curated themes, scoped to a region |
 
@@ -52,16 +52,16 @@ Choices are the defaults from [decision 0006](../decisions/0006-stack-and-licens
 
 ## Regions
 
-- **Tree storage:** each region stores its parent and a materialized path, such as `portland.alberta-arts.alberta-st`, so "this region and everything below it" is one indexed query (Postgres `ltree`).
+- **Tree storage:** each region stores its parent. The tree is only city → district → neighborhood, so a plain parent link is enough; no `ltree` ([0036](../decisions/0036-build-defaults.md)).
 - **Boundary sources:** Portland neighborhoods from PortlandMaps `Public/Boundaries` layer 1 and city limits from layer 13, with OSM administrative boundaries elsewhere ([decision 0003](../decisions/0003-region-defaults.md)). Portland's shared-area polygons ("A/B") give a shop membership in both neighborhoods, with the first-named as primary. A working import is in [poc/parkrose-seed-data](../../poc/parkrose-seed-data/).
 - **Neighborhood list:** each community's admins maintain its neighborhoods and sections as a list (decision 0018). Boundary files are optional; when present and matched by name, they place new shops automatically and draw maps.
 - **Neighborhood from address:** when a storefront address is entered on Add your shop, Suggest a shop or an admin's Add a shop, it's geocoded once and checked against the boundaries, pre-selecting the neighborhood and keeping the real map point (decision 0022). Use the city's address service or a self-hosted geocoder (Nominatim, Pelias, Photon); the prototype uses public Nominatim within its usage policy. Studio and home addresses are never geocoded.
 - **Activation:** a region gets its own page, slots and digest at five published shops; below that, the parent region's page shows its shops as a section.
 - **Geometry:** region boundaries and shop points live in PostGIS. Membership is a point-in-polygon check, cached in the region membership table so page and search queries don't redo the geometry.
 - **Roll-up:** a shop's primary region is the smallest place that contains it. Ancestor regions include it through the path, not through duplicate rows.
-- **Routing:** URLs mirror the place path (`/portland/alberta-arts/alberta-st`). Each instance is one community, no larger than a city ([decision 0029](../decisions/0029-one-community-per-instance.md)), so there's no state or multi-city level. Community areas get their own path under the place that contains them, plus a short alias. Every listing, search, feed and API endpoint takes a region parameter.
+- **Routing:** URLs mirror the place path below the city (`/northeast/alberta-arts/`), since each site is one city ([0035](../decisions/0035-page-addresses-without-the-city.md)). Each instance is one community, no larger than a city ([decision 0029](../decisions/0029-one-community-per-instance.md)), so there's no state or multi-city level. Community areas get their own path under the place that contains them, plus a short alias. Every listing, search, feed and API endpoint takes a region parameter.
 - **Placement by presence type:** storefronts use their address point, studios and home-based sellers an approximate neighborhood point, market vendors their market's region plus dates, and online-first brands their home neighborhood.
-- **Static builds:** each region page is generated like a shop page, and a shop change rebuilds its pages and its ancestor regions' feeds.
+- **Caching:** region and shop pages are rendered on the server and cached at the CDN; a shop change clears its page and its ancestor regions' pages ([0031](../decisions/0031-server-rendered-pages-with-cdn.md)).
 
 ## Admin accountability
 
@@ -88,9 +88,9 @@ Featuring, voting and freshness values from [decision 0005](../decisions/0005-fe
 
 ## Search and image tagging
 
-- Embeddings for each shop's carries text and each shelf item caption, stored in pgvector
-- Image tagging of interior and shelf photos with a vision model; tags shown to owners for approval before they affect search
-- Hybrid ranking: semantic similarity plus keyword match plus distance; no ranking by votes or payment
+- Postgres full-text search over owner-entered "what we carry" plus the category vocabulary; shop names only as a fallback ([decision 0036](../decisions/0036-build-defaults.md))
+- Optional, off by default: embeddings (pgvector) for each shop's carries text and featured items, and image tagging of interior and shelf photos with tags shown to owners for approval before they affect search
+- Ranking: owner-entered stock first, then category examples, then names; no ranking by likes or payment
 
 ## Open formats and integrations
 
@@ -108,4 +108,4 @@ Featuring, voting and freshness values from [decision 0005](../decisions/0005-fe
 
 ## Phase 1 build scope
 
-Shop, region (with the place tree seeded for Portland and the pilot neighborhood), featured streets, user, claim, admin role, affiliation, admin action, photo, shelf item and report entities; region links and filters, builder, claim flow, shop pages, the street view, wildcard and curated slots, report queue, the admin action service with conflict checks and the log browser, region digest sign-up, schema.org markup, and the QR poster generator. Search, voting, digests, syncs and open region registration wait for Phases 2 and 3.
+Shop, region (the place tree for Portland and the pilot neighborhood), shopping block, user, claim, admin role, affiliation, admin action, photo, featured item and report entities; region links and filters, the builder, the claim flow, shop pages, the street view, Featured places and Collections, the report queue, the admin action service with conflict checks and the log browser, region digest sign-up, schema.org markup, the QR poster generator, and the setup command and guide for new instances ([decision 0033](../decisions/0033-instance-packaging-and-operations.md)). Search embeddings, image tagging, digests, syncs and open region registration wait for Phases 2 and 3.

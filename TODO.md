@@ -87,8 +87,8 @@ Proofs of concept, stack choices and build setup. PoCs go in [poc/](poc/).
 **Repo and build**
 
 - [ ] **T-26** Make the platform easy to redeploy for another city [P1] ([decision 0029](docs/decisions/0029-one-community-per-instance.md)): a setup guide, sample settings and data files, nothing Portland-specific in code, a check that a fresh instance builds with only its own data, and links to other communities' sites (`otherCommunities` in the prototype's `instance.json`)
-- [ ] **T-12** Set up the production code folder, CI, contribution guidelines and the AGPL-3.0 LICENSE file when Phase 1 starts. Use the current Astro major version (the prototype uses Astro 5) [P1]
-- [ ] **T-16** Decide whether the real service uses Google Street View as a fallback image for unclaimed pages [P1]:
+- [ ] **T-12** Set up the production code folder, CI, contribution guidelines and the AGPL-3.0 LICENSE file when Phase 1 starts. Layout, checks and tooling are set in decisions [0032](docs/decisions/0032-one-app-and-code-layout.md) and [0036](docs/decisions/0036-build-defaults.md). Use the current Astro major version (the prototype uses Astro 5) [P1]
+- [ ] **T-16** Street View as a fallback image for unclaimed pages [P1]. Default set in [decision 0036](docs/decisions/0036-build-defaults.md): off in the default build, an optional per-instance setting with the instance's own key. Still to review Google's terms before any instance turns it on:
   - Cost: Google charges per image. Terms: images load live and are never stored. Freshness: images are one to four years old.
   - Compare it against illustrations and volunteer photos (O-07) once the prototype has been tried with people (T-15).
   - Mapillary (open license, free key) is still untested as an alternative.
@@ -118,6 +118,7 @@ Proofs of concept, stack choices and build setup. PoCs go in [poc/](poc/).
 
 **Completed**
 
+- [x] Build defaults for the full implementation: server-rendered pages with CDN caching ([0031](docs/decisions/0031-server-rendered-pages-with-cdn.md)), one app with a shared rules package ([0032](docs/decisions/0032-one-app-and-code-layout.md)), instance packaging and operations ([0033](docs/decisions/0033-instance-packaging-and-operations.md)), settings and content in the database ([0034](docs/decisions/0034-settings-and-content-in-the-database.md)), addresses below the city ([0035](docs/decisions/0035-page-addresses-without-the-city.md)), and data, image, search, account, job and testing defaults ([0036](docs/decisions/0036-build-defaults.md)) (2026-12-02)
 - [x] Every neighborhood with a shop gets its own page (was five shops): [decision 0030](docs/decisions/0030-every-neighborhood-gets-a-page.md) (2026-12-02)
 - [x] Highlights replaced: Collections have their own section (one at a time, random on each visit), and Featured places is a carousel of eight; the wildcard shop and "Fresh from owners" list are gone: [decision 0028](docs/decisions/0028-featured-places-and-likes.md) (2026-11-30)
 - [x] "Featured streets" renamed **shopping blocks**; the admin editor lists every block (found in the shop data or named by an admin), with Name it and Hide (logged, undoable) on found ones, in place of suggested stretches: [decision 0028](docs/decisions/0028-featured-places-and-likes.md) (2026-11-30)

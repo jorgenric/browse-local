@@ -21,7 +21,10 @@ for (const [path, kb] of Object.entries(budgets)) {
       const { violations } = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
         .analyze();
-      expect(violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+      // Name the failing elements, so a failure points at what to fix.
+      expect(
+        violations.map((v) => `${v.id}: ${v.help} (${v.nodes.map((n) => n.target.join(' ')).join(', ')})`),
+      ).toEqual([]);
     });
 
     test(`stays under ${kb}KB of HTML`, async ({ request }) => {

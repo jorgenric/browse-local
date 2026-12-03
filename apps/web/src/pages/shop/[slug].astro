@@ -356,8 +356,8 @@ const streetShort = shop.street ? shortStreetName(shop.street) : null;
     background: none;
   }
   .badge.is-open {
-    background: color-mix(in srgb, var(--open) 18%, var(--surface));
-    color: var(--open);
+    background: color-mix(in srgb, var(--open) 14%, var(--surface));
+    color: color-mix(in srgb, var(--open) 70%, #000); /* darker than --open, for contrast on the tinted badge */
   }
   .actions {
     display: flex;

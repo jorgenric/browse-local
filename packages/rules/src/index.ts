@@ -4,3 +4,5 @@
 export { slugify } from './slug.ts';
 export * from './hours.ts';
 export * from './seed.ts';
+export * from './search.ts';
+export * from './categories.ts';

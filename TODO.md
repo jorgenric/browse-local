@@ -117,7 +117,6 @@ The production codebase, in the layout from [0032](docs/decisions/0032-one-app-a
 Ported from the prototype, each with unit tests.
 
 - [ ] **B-12** Eligibility and fit, independence and the five-location limit ([0001](docs/decisions/0001-eligibility-online-substitutable-goods.md), [0002](docs/decisions/0002-independence-stub-pages-and-claims.md), [0016](docs/decisions/0016-project-based-businesses-out.md), [0017](docs/decisions/0017-nonprofits-and-community-benefit.md), [0021](docs/decisions/0021-no-regional-ownership-rule.md)) [P1]
-- [ ] **B-14** Categories and the search vocabulary, and ranking: owner-entered stock first, category examples next, names only as a fallback ([0027](docs/decisions/0027-categories-for-browsing.md)) [P1]
 - [ ] **B-16** Admin authorization: roles, region scope, own-shop flags and same-category heads-ups, drastic actions with 7-day waits, second approvals and routing ([0004](docs/decisions/0004-administration-defaults.md), [0007](docs/decisions/0007-competitor-heads-up-not-block.md), [0011](docs/decisions/0011-home-areas-and-countered-actions.md), [0014](docs/decisions/0014-own-shop-flagged-not-blocked.md), [0026](docs/decisions/0026-super-admins-and-emergency-actions.md)) [P1]
 - [ ] **B-17** Places: the neighborhood for a map point, where shoppers start, and finding shopping blocks in the shop data ([0022](docs/decisions/0022-neighborhood-from-address.md), [0029](docs/decisions/0029-one-community-per-instance.md), [0028](docs/decisions/0028-featured-places-and-likes.md)) [P1]
 - [ ] **B-18** Featured places scoring and the like curve ([0028](docs/decisions/0028-featured-places-and-likes.md)) [P1]
@@ -197,6 +196,7 @@ Ported from the prototype, each with unit tests.
 
 **Completed**
 
+- [x] **B-14** Search ranking and categories in [packages/rules](packages/rules/src/search.ts): the product vocabulary, owner-entered stock first, category examples as a fallback (always for categories admins added), names only as a labeled last resort; categories resolved by id, old id or label. The prototype's hand-tagged Portland hints stay out of the code (2026-12-03)
 - [x] **B-15** Opening hours in [packages/rules](packages/rules/src/hours.ts): parsing the stored format, display, open-now in the instance's time zone, and the builder's week to and from stored hours (2026-12-03)
 - [x] **B-13** Seed parsing and screening in [packages/rules](packages/rules/src/seed.ts): ready, possible duplicate (by name, spelled-out address or website), likely not a fit (letter-aware, so "café" matches), missing details; another location of a listed small shop (2026-12-03)
 - [x] **B-07** Database schema and migrations in [packages/db](packages/db/): instance settings, districts (reserved slugs refused), neighborhoods with aliases and PostGIS boundaries, categories with aliases, shops with facts, sources and a WGS 84 point computed from latitude and longitude, owner content, photos, featured items, named and hidden shopping blocks, collections. Migrations run on start, waiting up to a minute for the database; schema tests run against PostGIS in CI (2026-12-03)

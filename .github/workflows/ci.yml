@@ -75,7 +75,8 @@ jobs:
         run: |
           docker network create bl
           docker run -d --name db --network bl -e POSTGRES_USER=bl -e POSTGRES_PASSWORD=bl -e POSTGRES_DB=bl postgis/postgis:17-3.5
-          for i in $(seq 1 60); do docker exec db pg_isready -U bl -d bl && break; sleep 1; done
+          # The image restarts once after first-time setup; wait for the final "ready" message, not the first one.
+          for i in $(seq 1 90); do [ "$(docker logs db 2>&1 | grep -c 'ready to accept connections')" -ge 2 ] && break; sleep 1; done
       - name: Start the web process, which migrates the database, and check it answers
         run: |
           docker run -d --name web --network bl -p 8080:8080 -e DATABASE_URL=postgres://bl:bl@db:5432/bl browse-local:ci

@@ -2,13 +2,25 @@
 // changes apply on start (decision 0033). Usage: node --import tsx packages/db/src/migrate.ts
 import { fileURLToPath } from 'node:url';
 import { migrate } from 'drizzle-orm/postgres-js/migrator';
-import { createDb } from './client.ts';
+import { createDb, ping, type Db } from './client.ts';
 
 export const MIGRATIONS = fileURLToPath(new URL('../migrations', import.meta.url));
 
-export async function runMigrations(url?: string): Promise<void> {
+// A database that's still starting (or restarting after first-time setup) refuses connections for a moment, so the
+// first connection is retried for up to a minute before giving up.
+async function waitForDatabase(db: Db, timeoutMs: number): Promise<void> {
+  const until = Date.now() + timeoutMs;
+  for (;;) {
+    if (await ping(db)) return;
+    if (Date.now() > until) throw new Error(`database not reachable after ${Math.round(timeoutMs / 1000)}s`);
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+}
+
+export async function runMigrations(url?: string, { waitMs = 60_000 } = {}): Promise<void> {
   const { db, close } = createDb(url);
   try {
+    await waitForDatabase(db, waitMs);
     await migrate(db, { migrationsFolder: MIGRATIONS });
   } finally {
     await close();

@@ -10,9 +10,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@browse-local/rules": "*"
-  },
-  "devDependencies": {
+    "@browse-local/rules": "*",
     "tsx": "^4.23.15"
   }
 }

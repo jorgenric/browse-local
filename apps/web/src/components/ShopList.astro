@@ -1,5 +1,5 @@
 ---
-// A plain list of shops with their category and address. Shop pages arrive with B-22, then each name becomes a link.
+// A plain list of shops with their category and address, each name linking to the shop's page.
 import { t } from '../i18n/index.ts';
 import type { ShopView } from '../lib/places.ts';
 
@@ -14,7 +14,7 @@ const address = (s: ShopView) => (s.number != null && s.street ? `${s.number} ${
     shops.map((s) => (
       <li class="shop-row" style={`--cat:${s.color}`}>
         <span class="dot" aria-hidden="true" />
-        <span class="name">{s.name}</span>
+        <a class="name" href={`/shop/${s.slug}/`}>{s.name}</a>
         <span class="muted">
           {s.categoryLabel} · {address(s)}
         </span>

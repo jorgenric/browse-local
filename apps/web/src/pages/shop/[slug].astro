@@ -1,0 +1,502 @@
+---
+// A shop's page (B-22), in the prototype's order: the shop, store updates, what they carry, how to visit and hours, who
+// they are, staying in touch, a private report form, sources, and shops next door and nearby. Unclaimed shops show
+// public facts and what they likely carry.
+import Base from '../../layouts/Base.astro';
+import ShopList from '../../components/ShopList.astro';
+import { DAY_NAMES, formatDay, parseHours, shortStreetName } from '@browse-local/rules';
+import { t, type MessageKey } from '../../i18n/index.ts';
+import { getShopPage } from '../../lib/shop.ts';
+import { getSettings } from '../../lib/settings.ts';
+import { storefrontSvg } from '../../lib/storefront.ts';
+import { urls } from '../../lib/urls.ts';
+import { REPORT_KINDS } from '../api/report.ts';
+
+const page = await getShopPage(Astro.params.slug ?? '');
+if (!page) return Astro.rewrite('/404');
+const settings = await getSettings();
+const { shop, category, hood, content, items, updates, nextDoor, nearby, places } = page;
+const u = places ? urls(places) : null;
+const claimed = shop.pageStatus === 'claimed';
+const address = shop.streetNumber != null && shop.street ? `${shop.streetNumber} ${shop.street}` : shop.place;
+const backHref = hood && u ? u.hood(hood.slug) : '/';
+const backLabel = hood?.name ?? settings.communityName ?? settings.siteName;
+const week = parseHours(shop.hours);
+const tel = shop.phone ? `tel:${shop.phone.replace(/[^\d+]/g, '')}` : null;
+const directions = shop.lat != null && shop.lon != null ? `https://www.openstreetmap.org/directions?to=${shop.lat}%2C${shop.lon}` : null;
+const visit = content?.visit ?? {};
+const reported = Astro.url.searchParams.get('reported') === '1';
+const streetShort = shop.street ? shortStreetName(shop.street) : null;
+---
+<Base title={shop.name} description={content?.tagline ?? `${shop.name}, ${hood?.name ?? ''}`}>
+  <p class="back"><a href={backHref}>{t('shop.back', { place: backLabel })}</a></p>
+
+  {
+    updates.length > 0 && (
+      <section class="updates card" aria-labelledby="updates-h">
+        <h2 id="updates-h">{t('shop.updates')}</h2>
+        {updates.map((up) => (
+          <p>
+            {up.tag && <strong>{up.tag}: </strong>}
+            {up.text}
+          </p>
+        ))}
+      </section>
+    )
+  }
+
+  <div class="hero" style={`--cat:${category.color}`}>
+    <div class="facade" set:html={storefrontSvg({ seed: shop.id, name: shop.name, color: category.color, glyphs: category.glyphs, lit: claimed }, t('shop.storefront', { shop: shop.name }))} />
+    <div>
+      <p class="eyebrow"><span class="cat-dot" aria-hidden="true" />{category.label}{hood && <> · {hood.name}</>}</p>
+      <h1>{shop.name}</h1>
+      {content?.tagline && <p class="tagline">{content.tagline}</p>}
+      <p class="badges">
+        <span class:list={['badge', claimed ? 'claimed' : 'unclaimed']}>{claimed ? t('shop.ownerPage') : t('shop.unclaimed')}</span>
+        {week && <span class="badge open-status" data-hours={shop.hours} data-tz={settings.timeZone} hidden />}
+      </p>
+      <p class="actions">
+        {tel && <a class="btn btn-primary" href={tel}>{t('shop.call')}</a>}
+        {directions && <a class="btn" href={directions} rel="noopener">{t('shop.directions')}</a>}
+        {shop.website && <a class="btn" href={shop.website} rel="noopener">{t('shop.website')}</a>}
+        <button class="btn like" type="button" data-like={shop.slug} aria-pressed="false" title={t('shop.likeHint')}>♡ {t('shop.like')}</button>
+      </p>
+      {tel && <p class="muted small">{t('shop.callTip')}</p>}
+    </div>
+  </div>
+
+  {
+    claimed && content ? (
+      <>
+        {items.length > 0 && (
+          <section aria-labelledby="featured-h">
+            <h2 id="featured-h">{t('shop.featured')}</h2>
+            <p class="muted small">{t('shop.featuredNote')}</p>
+            <ul class="items">
+              {items.map((it) => (
+                <li class="card">
+                  {it.tag && <span class="tag">{it.tag}</span>}
+                  <strong>{it.title}</strong>
+                  {it.caption && <span class="muted">{it.caption}</span>}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {(content.knownFor.length > 0 || content.unexpected.length > 0) && (
+          <section class="carries">
+            {content.knownFor.length > 0 && (
+              <div>
+                <h3>{t('shop.knownFor')}</h3>
+                <ul class="pills">{content.knownFor.map((k) => <li>{k}</li>)}</ul>
+              </div>
+            )}
+            {content.unexpected.length > 0 && (
+              <div>
+                <h3>{t('shop.unexpected')}</h3>
+                <ul class="pills alt">{content.unexpected.map((k) => <li>{k}</li>)}</ul>
+              </div>
+            )}
+          </section>
+        )}
+        {content.moreItems.length > 0 && (
+          <details class="more card">
+            <summary>{t('shop.more', { n: content.moreItems.length })}</summary>
+            <ul>{content.moreItems.map((m) => <li>{m}</li>)}</ul>
+            <p class="muted small">{t('shop.moreNote')}</p>
+          </details>
+        )}
+      </>
+    ) : (
+      <section class="likely card" aria-labelledby="likely-h">
+        <h2 id="likely-h">{t('shop.likely')}</h2>
+        <p>{t('shop.likelyText', { carries: category.carries })}</p>
+      </section>
+    )
+  }
+
+  <section class="visit" aria-labelledby="visit-h">
+    <div>
+      <h2 id="visit-h">{t('shop.visit')}</h2>
+      <dl>
+        {address && (<><dt>{t('shop.address')}</dt><dd>{address}</dd></>)}
+        {shop.phone && tel && (<><dt>{t('shop.phone')}</dt><dd><a href={tel}>{shop.phone}</a></dd></>)}
+        {visit.parking && (<><dt>{t('shop.parking')}</dt><dd>{visit.parking}</dd></>)}
+        {visit.transit && (<><dt>{t('shop.transit')}</dt><dd>{visit.transit}</dd></>)}
+        {visit.access && (<><dt>{t('shop.access')}</dt><dd>{visit.access}</dd></>)}
+        {visit.calls && (<><dt>{t('shop.calls')}</dt><dd>{visit.calls}</dd></>)}
+      </dl>
+    </div>
+    <div>
+      <h2>{t('shop.hours')}</h2>
+      {
+        week ? (
+          <dl class="hours">
+            {DAY_NAMES.map((d, i) => (
+              <>
+                <dt>{d}</dt>
+                <dd>{formatDay(week[i] ?? [])}</dd>
+              </>
+            ))}
+          </dl>
+        ) : shop.hours ? (
+          <p>{t('shop.hoursRaw', { hours: shop.hours })}</p>
+        ) : (
+          <p class="muted">{t('shop.noHours')}</p>
+        )
+      }
+    </div>
+  </section>
+
+  {
+    claimed && content && content.story.length > 0 && (
+      <section class="story" aria-labelledby="story-h">
+        <h2 id="story-h">{t('shop.story')}</h2>
+        {content.story.map((p) => <p>{p}</p>)}
+        {content.ownerLine && (
+          <blockquote>
+            “{content.ownerLine}”<span class="muted"> · {t('shop.ownerLine')}</span>
+          </blockquote>
+        )}
+      </section>
+    )
+  }
+
+  {
+    shop.social.length > 0 && (
+      <section class="touch card" aria-labelledby="touch-h">
+        <h2 id="touch-h">{t('shop.touch', { shop: shop.name })}</h2>
+        <p class="muted">{t('shop.touchNote')}</p>
+        <ul>
+          {shop.social.map((url) => (
+            <li>
+              <a href={url} rel="noopener">{url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')}</a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+
+  <details class="report card" id="report" open={reported}>
+    <summary>{t('shop.report')}</summary>
+    {
+      reported ? (
+        <p class="thanks" role="status">{t('shop.reportThanks')}</p>
+      ) : (
+        <form method="post" action="/api/report">
+          <input type="hidden" name="slug" value={shop.slug} />
+          <fieldset>
+            <legend>{t('shop.reportKind')}</legend>
+            {REPORT_KINDS.map((k, i) => (
+              <label>
+                <input type="radio" name="kind" value={k} required checked={i === 0} /> {t(`shop.reportKinds.${k}` as MessageKey)}
+              </label>
+            ))}
+          </fieldset>
+          <label>
+            {t('shop.reportNote')}
+            <textarea name="note" rows="2" maxlength="500" placeholder={t('shop.reportNoteHint')} />
+          </label>
+          <p>
+            <button class="btn" type="submit">{t('shop.reportSend')}</button>
+          </p>
+        </form>
+      )
+    }
+  </details>
+
+  <p class="muted small">{t('shop.sources')}</p>
+
+  {
+    nextDoor.length > 0 && streetShort && (
+      <section aria-labelledby="next-h">
+        <h2 id="next-h">{t('shop.nextDoor', { street: streetShort })}</h2>
+        <ShopList shops={nextDoor} />
+      </section>
+    )
+  }
+  {
+    nearby.length > 0 && (
+      <section aria-labelledby="nearby-h">
+        <h2 id="nearby-h">{t('shop.nearby', { category: category.label.toLowerCase() })}</h2>
+        <ShopList shops={nearby} />
+      </section>
+    )
+  }
+</Base>
+
+<script>
+  import { openStatus, parseHours } from '@browse-local/rules';
+  import { t } from '../../i18n/index.ts';
+
+  // Open now, worked out in the browser so cached pages stay correct (decision 0031).
+  for (const el of document.querySelectorAll<HTMLElement>('.open-status')) {
+    const week = parseHours(el.dataset.hours);
+    if (!week) continue;
+    const s = openStatus(week, el.dataset.tz || 'UTC');
+    el.textContent = s.label;
+    el.classList.toggle('is-open', s.open);
+    el.hidden = false;
+  }
+
+  // Like this store: counted at once, never confirmed or shown. The browser keeps a random device id.
+  const deviceId = () => {
+    try {
+      let id = localStorage.getItem('bl:device');
+      if (!id) localStorage.setItem('bl:device', (id = crypto.randomUUID()));
+      return id;
+    } catch {
+      return crypto.randomUUID();
+    }
+  };
+  for (const b of document.querySelectorAll<HTMLButtonElement>('[data-like]')) {
+    const key = `bl:liked:${b.dataset.like}`;
+    const show = (liked: boolean) => {
+      b.setAttribute('aria-pressed', String(liked));
+      b.textContent = liked ? `♥ ${t('shop.liked')}` : `♡ ${t('shop.like')}`;
+    };
+    try {
+      show(localStorage.getItem(key) === '1');
+    } catch {}
+    b.addEventListener('click', () => {
+      show(true);
+      try {
+        localStorage.setItem(key, '1');
+      } catch {}
+      fetch('/api/like', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ slug: b.dataset.like, device: deviceId() }) }).catch(() => {});
+    });
+  }
+</script>
+
+<style>
+  .back {
+    margin: 0 0 1rem;
+    font-weight: 600;
+  }
+  .back a {
+    color: var(--accent);
+  }
+  .updates {
+    padding: 0.9rem 1.1rem;
+    border-left: 5px solid var(--accent);
+    margin-bottom: 1.2rem;
+  }
+  .updates h2 {
+    margin: 0 0 0.3rem;
+    font-size: 0.8rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-family: var(--sans);
+    color: var(--accent);
+  }
+  .updates p {
+    margin: 0;
+  }
+  .hero {
+    display: grid;
+    gap: 1.5rem;
+    align-items: center;
+  }
+  @media (min-width: 760px) {
+    .hero {
+      grid-template-columns: minmax(220px, 360px) 1fr;
+    }
+  }
+  .facade {
+    border-radius: var(--radius);
+    overflow: hidden;
+    background: linear-gradient(var(--sky-top), var(--sky-bottom));
+    padding: 1rem 1rem 0;
+  }
+  .facade :global(svg) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .eyebrow {
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--ink-2);
+    margin: 0 0 0.3rem;
+  }
+  /* The category's color as a dot: some category colors are too light for text. */
+  .cat-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--cat);
+    margin-right: 0.4rem;
+  }
+  .tagline {
+    font-family: var(--serif);
+    font-size: 1.15rem;
+  }
+  .badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  .badge {
+    display: inline-block;
+    padding: 0.15rem 0.6rem;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    background: var(--surface-2);
+  }
+  .badge.claimed {
+    background: var(--lit);
+  }
+  .badge.unclaimed {
+    border: 1.5px dashed var(--line);
+    background: none;
+  }
+  .badge.is-open {
+    background: color-mix(in srgb, var(--open) 18%, var(--surface));
+    color: var(--open);
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .small {
+    font-size: 0.88rem;
+  }
+  .items {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: 0.8rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  }
+  .items li {
+    padding: 0.9rem;
+    display: grid;
+    gap: 0.2rem;
+    position: relative;
+  }
+  .tag {
+    justify-self: start;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 0.1rem 0.5rem;
+    border-radius: 999px;
+    background: var(--ink);
+    color: var(--bg);
+  }
+  .carries {
+    display: grid;
+    gap: 1rem;
+    margin-top: 1.5rem;
+  }
+  @media (min-width: 760px) {
+    .carries {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  .pills {
+    list-style: none;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  .pills li {
+    padding: 0.3rem 0.7rem;
+    border-radius: 999px;
+    background: var(--surface-2);
+  }
+  .pills.alt li {
+    background: none;
+    border: 1.5px dashed var(--line);
+  }
+  .more,
+  .likely,
+  .touch,
+  .report {
+    padding: 0.9rem 1.1rem;
+    margin: 1.2rem 0;
+  }
+  .more summary,
+  .report summary {
+    cursor: pointer;
+    font-weight: 700;
+    min-height: 32px;
+  }
+  .more ul {
+    columns: 14rem auto;
+  }
+  .likely h2,
+  .touch h2 {
+    margin-top: 0;
+  }
+  .visit {
+    display: grid;
+    gap: 1.5rem;
+  }
+  @media (min-width: 760px) {
+    .visit {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  dl {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.3rem 1rem;
+    margin: 0;
+  }
+  dt {
+    font-weight: 700;
+  }
+  dd {
+    margin: 0;
+  }
+  blockquote {
+    font-family: var(--serif);
+    font-size: 1.15rem;
+    margin: 1rem 0;
+  }
+  .report form {
+    display: grid;
+    gap: 0.7rem;
+    margin-top: 0.6rem;
+  }
+  .report fieldset {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 0.3rem;
+  }
+  .report legend {
+    font-weight: 700;
+    margin-bottom: 0.3rem;
+  }
+  .report label {
+    display: grid;
+    gap: 0.3rem;
+  }
+  .report fieldset label {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    min-height: 32px;
+  }
+  textarea {
+    font: inherit;
+    padding: 0.5rem 0.7rem;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .thanks {
+    margin: 0.6rem 0 0;
+    font-weight: 600;
+    color: var(--open);
+  }
+</style>

@@ -27,7 +27,7 @@ const top = streets.slice(0, 3).map((g) => g.short);
       <p class="eyebrow">Neighborhood{shows('district') && <> · <a href={url.area(area.slug)}><span data-c={`section.${area.slug}.name`}>{area.name}</span></a></>} · {CITY.name}</p>
       <h1>{hood.name}</h1>
       <p class="lede">
-        {hood.shops.length} independent shops
+        {hood.shops.length} independent shop{hood.shops.length === 1 ? '' : 's'}
         {streets.length > 0 && <> on {streets.length === 1 ? top[0] : `${streets.length} streets, most on ${top.slice(0, 2).join(' and ')}`}</>}.
         {claimed > 0 ? ` ${claimed} ${claimed === 1 ? 'owner has' : 'owners have'} built a page so far.` : ' No owners have claimed their pages yet.'}
       </p>

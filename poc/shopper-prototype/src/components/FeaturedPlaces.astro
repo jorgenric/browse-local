@@ -16,7 +16,7 @@ const topKinds = (list: { chip: string }[]) => [...list.reduce((m, s) => m.set(s
 const recentSample = (list: Hood['shops']) => list.filter((s) => s.sample?.update && s.sample.update.daysAgo <= 30).length;
 const inArea = (h: Hood) => !area || h.areaSlug === area;
 const hoodPlaces = shows('neighborhood') ? hoods.filter((h) => h.hasPage && inArea(h)).map((h) => ({
-  key: `hood:${h.slug}`, kind: 'Neighborhood', name: h.name, url: url.hood(h.slug), blurb: h.intro || `${h.shops.length} independent shops${h.walk[0]?.street ? `, most along ${h.walk[0].short}` : ''}.`,
+  key: `hood:${h.slug}`, kind: 'Neighborhood', name: h.name, url: url.hood(h.slug), blurb: h.intro || `${h.shops.length} independent shop${h.shops.length === 1 ? '' : 's'}${h.walk[0]?.street ? `, most along ${h.walk[0].short}` : ''}.`,
   shops: h.shops.map((s) => ({ slug: s.slug, claimed: s.claimed })), kinds: topKinds(h.shops), sampleUpdates: recentSample(h.shops), hoods: [h.slug], street: null as null | { street: string; from: number; to: number },
 })) : [];
 const streetPlaces = corridors.filter((c: Corridor) => !area || [c.hoodSlug, ...c.alsoIn].some((x) => areaBySlug.get(area)?.hoods.some((h) => h.slug === x))).map((c) => ({
@@ -98,7 +98,7 @@ const chipInfo = Object.fromEntries(Object.entries(CHIPS).map(([k, c]) => [k, { 
       <a class="fp-card card" href="${p.url}">
         <p class="eyebrow">${esc(p.kind)}</p>
         <h3>${esc(p.name)}</h3>
-        <p class="muted small">${p.shops.length} shops · ${p.kinds.map((k) => `<span class="fp-kind"><i style="background:${chips[k]?.color ?? '#777'}"></i>${esc(chips[k]?.label ?? k)}</span>`).join(' ')}</p>
+        <p class="muted small">${p.shops.length} shop${p.shops.length === 1 ? '' : 's'} · ${p.kinds.map((k) => `<span class="fp-kind"><i style="background:${chips[k]?.color ?? '#777'}"></i>${esc(chips[k]?.label ?? k)}</span>`).join(' ')}</p>
         <p class="fp-blurb">${esc(p.blurb)}</p>
         <p class="fp-why">${quiet ? 'A quiet pick: worth a look' : esc(reason || 'Worth a look')}</p>
       </a>`).join('');

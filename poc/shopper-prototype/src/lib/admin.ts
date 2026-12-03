@@ -176,7 +176,7 @@ export interface Governance {
   objections: { by: string; byName: string; reason: string; at: string }[];
 }
 const KEY = 'ww:admin';
-const VERSION = 8; // bumped when the rules change, so the demo restarts cleanly
+const VERSION = 9; // bumped when the rules change, so the demo restarts cleanly
 
 async function sha256(s: string) {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
@@ -217,6 +217,7 @@ export async function seed(): Promise<State> {
     [18, 'lee', 'Independence confirmed', 'storied-vintage', 'Storied Vintage', 'Independence to confirm', 'Claimed by phone code; Oregon registry shows one location, owner-run'],
     [15, 'sam', 'Independence confirmed', 'eds-house-of-gems', "Ed's House of Gems", 'Independence to confirm', 'Claimed by postcard; family-owned since the 1950s, one store'],
     [12, 'dana', 'Independence confirmed', 'namaste-indian-bazaar', 'Namaste Indian Bazaar', 'Independence to confirm', 'Claimed by association vouch; registry record matches the owner'],
+    [10, 'tomas', 'Independence confirmed', 'parkrose-hardware', 'Parkrose Hardware', 'Independence to confirm', 'Claimed by phone code to the shop\'s number on record; one location (sample)'],
     [8, 'priya', 'Approve collection', 'fix-it', 'Collection: Fix it yourself', 'Draft', 'Seasonal theme for Hazelwood'],
   ];
   for (const [d, who, action, target, targetName, before, reason] of hist) {

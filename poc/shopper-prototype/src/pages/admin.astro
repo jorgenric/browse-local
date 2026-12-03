@@ -37,7 +37,7 @@ const introPlaces = [
   ...areas.map((a) => ({ key: `area:${a.slug}`, kind: 'District', name: a.name, url: url.area(a.slug), hoods: a.hoods.map((h) => h.slug), intro: a.intro,
     draft: `${a.name} has ${a.shops.length} independent shops across ${a.hoods.filter((h) => h.shops.length).length} neighborhoods, most in ${and2(a.hoods.filter((h) => h.shops.length).slice(0, 2).map((h) => h.name))}.${catLine(a.shops)}` })),
   ...hoods.filter((h) => h.hasPage).map((h) => ({ key: `hood:${h.slug}`, kind: 'Neighborhood', name: h.name, url: url.hood(h.slug), hoods: [h.slug], intro: h.intro,
-    draft: `${h.name} has ${h.shops.length} independent shops${h.walk.some((g) => g.street) ? `, most along ${and2(h.walk.filter((g) => g.street).slice(0, 2).map((g) => g.short))}` : ''}.${catLine(h.shops)}` })),
+    draft: `${h.name} has ${h.shops.length} independent shop${h.shops.length === 1 ? '' : 's'}${h.walk.some((g) => g.street) ? `, most along ${and2(h.walk.filter((g) => g.street).slice(0, 2).map((g) => g.short))}` : ''}.${catLine(h.shops)}` })),
 ];
 const sectionList = areas.map((a) => ({ slug: a.slug, name: a.name, official: a.official, hoods: a.hoods.map((h) => h.slug), url: url.area(a.slug) }));
 

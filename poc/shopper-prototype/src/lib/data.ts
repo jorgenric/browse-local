@@ -103,7 +103,7 @@ export interface Hood {
   shops: Shop[];
   corridors: Corridor[];     // shopping blocks that include this neighborhood
   walk: WalkGroup[];         // the neighborhood street view, grouped by street
-  hasPage: boolean;          // decision 0003: own page at five or more published shops
+  hasPage: boolean;          // decision 0030: own page with at least one shop
   geometry: { type: string; coordinates: any } | null; // optional boundary (decision 0018)
 }
 
@@ -157,7 +157,8 @@ export const PARTIAL_SECTIONS: Record<string, string> = {
   northwest: 'Northwest is the rest of Neighbors West/Northwest: its three central neighborhoods are in Downtown.',
 };
 
-export const MIN_SHOPS_FOR_PAGE = 5;
+// Decision 0030: every neighborhood with a shop gets its own page (was five, decision 0003).
+export const MIN_SHOPS_FOR_PAGE = 1;
 export const ATTRIBUTION: string = (seed as any).attribution;
 
 const slugify = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^\w\s-]/g, '').trim().replace(/[\s_]+/g, '-');

@@ -28,7 +28,7 @@ const hoodFilter = shows('neighborhood') && hoodsHere.length > 1;
   <h2 id={`${id}-h`}>{heading ?? `Find a shop in ${regionName}`}</h2>
   <form class="find-form" role="search" onsubmit="return false">
     <label class="sr" for={`${id}-q`}>Search what shops in {regionName} carry</label>
-    <input id={`${id}-q`} type="search" data-find-q placeholder={`Search what ${shops.length} shops carry: "canning jars," "bike tube"…`} autocomplete="off" enterkeyhint="search" />
+    <input id={`${id}-q`} type="search" data-find-q placeholder={`Search what ${shops.length === 1 ? 'this shop carries' : `${shops.length} shops carry`}: "canning jars," "bike tube"…`} autocomplete="off" enterkeyhint="search" />
   </form>
   {(districtFilter || hoodFilter) && (
     <div class="find-where" role="group" aria-label="Where">

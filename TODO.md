@@ -118,6 +118,7 @@ Proofs of concept, stack choices and build setup. PoCs go in [poc/](poc/).
 
 **Completed**
 
+- [x] Every neighborhood with a shop gets its own page (was five shops): [decision 0030](docs/decisions/0030-every-neighborhood-gets-a-page.md) (2026-12-02)
 - [x] Highlights replaced: Collections have their own section (one at a time, random on each visit), and Featured places is a carousel of eight; the wildcard shop and "Fresh from owners" list are gone: [decision 0028](docs/decisions/0028-featured-places-and-likes.md) (2026-11-30)
 - [x] "Featured streets" renamed **shopping blocks**; the admin editor lists every block (found in the shop data or named by an admin), with Name it and Hide (logged, undoable) on found ones, in place of suggested stretches: [decision 0028](docs/decisions/0028-featured-places-and-likes.md) (2026-11-30)
 - [x] Featured places: neighborhoods and streets (streets found in the shop data) picked on every page load, weighted by shop count, new shops, owner updates and likes, with 1 pick in 10 from the quiet pool; "Like this store" counts without confirmation on a capped, diminishing scale; rate limiting waits for the real platform (T-25, T-04): [decision 0028](docs/decisions/0028-featured-places-and-likes.md) (2026-11-30)

@@ -91,4 +91,26 @@ export const SAMPLE_CONTENT: Record<string, SampleContent> = {
     update: { daysAgo: 2, text: 'New cotton saris are in, and the festival sweets boxes are ready to pre-order.' },
     moreItems: ["Basmati rice", "Toor dal", "Chana dal", "Urad dal", "Atta flour", "Besan (chickpea flour)", "Ghee", "Garam masala", "Turmeric", "Cumin seeds", "Cardamom", "Saffron", "Mango pickle", "Lime pickle", "Papadums", "Frozen parathas", "Frozen samosas", "Paneer", "Chai masala", "Assam tea", "Pressure cookers", "Tawa pans", "Steel thalis", "Spice boxes (masala dabba)", "Saris", "Bangles", "Diya lamps", "Incense", "Puja supplies", "Ayurvedic soaps", "Hair oil"],
   },
+  // Parkrose Hardware, NE Sandy (Parkrose)
+  'osm-node-1279995573': {
+    tagline: 'A neighborhood hardware store on Sandy: tools, paint, plumbing, keys cut while you wait, and tool rentals.',
+    story: [
+      "We're the hardware store Parkrose has relied on for generations. Come in with the broken part in your hand and someone will walk you to the right aisle, or tell you the cheaper fix.",
+      'Beyond the usual nuts and bolts, we mix paint, cut keys and glass, rescreen windows, and rent the tools you only need once a year: tile saws, floor sanders, carpet cleaners.',
+    ],
+    ownerLine: "Bring the old one in. We'll match it.",
+    knownFor: ['Paint mixing', 'Keys cut while you wait', 'Tool rentals', 'Plumbing parts'],
+    unexpected: ['Canning supplies', 'Window rescreening', 'Bird feeders and seed'],
+    visit: { parking: 'Parking lot beside the store', transit: 'Bus 12 stops at NE Sandy and 106th', access: 'Step-free entrance and wide main aisles', calls: 'Yes, call to check if a part is in stock' },
+    shelf: [
+      { title: 'Floor sander rental', caption: 'Drum and edger, by the day or weekend', tag: 'Staff pick', glyph: '🪚', addedDaysAgo: 18 },
+      { title: 'Ice melt and snow shovels', caption: 'Pet-safe melt, ergonomic shovels', tag: 'Seasonal', glyph: '❄️', addedDaysAgo: 3 },
+      { title: 'Cordless drill kit', caption: 'Two batteries and charger, 20V', tag: 'New', glyph: '🔋', addedDaysAgo: 6 },
+      { title: 'Brass fittings', caption: 'The odd sizes the big stores never have', tag: 'Just back in', glyph: '🔩', addedDaysAgo: 9 },
+      { title: 'Cedar planter boxes', caption: 'Built by a woodworker down the street', tag: 'Local maker', glyph: '🪴', addedDaysAgo: 25 },
+      { title: 'Canning jars and lids', caption: 'Wide and regular mouth, by the case', glyph: '🫙', addedDaysAgo: 40 },
+    ],
+    update: { daysAgo: 4, text: 'Winter is here: ice melt, snow shovels and pipe insulation are stocked up by the front door.' },
+    moreItems: ['Hand tools', 'Power tools', 'Drill bits', 'Screws and bolts', 'Nails', 'Anchors', 'Paint', 'Primer', 'Stain', 'Brushes and rollers', 'Caulk', 'Tape', 'Sandpaper', 'Plumbing fittings', 'PVC pipe', 'Faucet parts', 'Toilet repair kits', 'Electrical wire', 'Outlets and switches', 'Light bulbs', 'Extension cords', 'Keys', 'Locks', 'Door hardware', 'Hinges', 'Weatherstripping', 'Pipe insulation', 'Ice melt', 'Snow shovels', 'Garden hoses', 'Sprinklers', 'Grass seed', 'Fertilizer', 'Pruners', 'Rakes', 'Wheelbarrows', 'Bird seed', 'Canning jars', 'Mousetraps', 'Ladders', 'Work gloves', 'Safety glasses', 'Glass cutting', 'Window screens', 'Tool rentals'],
+  },
 };

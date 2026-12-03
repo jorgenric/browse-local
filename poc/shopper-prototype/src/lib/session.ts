@@ -16,6 +16,7 @@ export const SAMPLE_ACCOUNTS: { email: string; name: string; note: string }[] = 
   { email: 'maria@storiedvintage.example', name: 'Maria Okafor', note: 'Owner of Storied Vintage' },
   { email: 'ed@edshouseofgems.example', name: 'Ed Brandt', note: "Owner of Ed's House of Gems" },
   { email: 'kavya@namastebazaar.example', name: 'Kavya Rao', note: 'Owner of Namaste Indian Bazaar' },
+  { email: 'glen@parkrosehardware.example', name: 'Glen Moreau', note: 'Owner of Parkrose Hardware' },
   { email: 'sam@admins.example', name: 'Sam Reyes', note: 'Moderator, and co-owner of BoneJax' },
   { email: 'dana@admins.example', name: 'Dana Ortiz', note: 'Region admin' },
   { email: 'priya@admins.example', name: 'Priya Natarajan', note: 'Steward' },
@@ -29,6 +30,7 @@ export const SAMPLE_OWNERS: Record<string, string> = {
   'storied-vintage': 'maria@storiedvintage.example',
   'eds-house-of-gems': 'ed@edshouseofgems.example',
   'namaste-indian-bazaar': 'kavya@namastebazaar.example',
+  'parkrose-hardware': 'glen@parkrosehardware.example',
   bonejax: 'sam@admins.example',
 };
 

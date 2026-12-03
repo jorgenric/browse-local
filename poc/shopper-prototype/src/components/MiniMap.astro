@@ -74,7 +74,8 @@ const corridorIds = new Set(corridors.flatMap((c) => c.shops.map((s) => s.id)));
   .hood.tinted { fill: var(--tint); fill-opacity: .28; }
   a:hover .hood.tinted { fill: var(--tint); fill-opacity: .55; }
   .hood.dim { fill-opacity: .3; stroke-opacity: .25; }
-  .dot { fill: var(--ink-2); stroke: var(--surface); stroke-width: 1; }
+  /* Shop dots are drawn on top but let the pointer through, so hovering or clicking over a dot reaches the neighborhood under it. */
+  .dot { fill: var(--ink-2); stroke: var(--surface); stroke-width: 1; pointer-events: none; }
   .dot.corridor { fill: var(--accent); }
   .dot.lit { fill: #e9b949; stroke: var(--ink); }
   figcaption { font-size: .75rem; margin-top: .3rem; }

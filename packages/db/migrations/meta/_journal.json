@@ -15,6 +15,20 @@
       "when": 1796275991075,
       "tag": "0001_places_and_shops",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796308401264,
+      "tag": "0002_accounts_log_activity",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796308401790,
+      "tag": "0003_admin_log_append_only",
+      "breakpoints": true
     }
   ]
 }

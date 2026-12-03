@@ -1,5 +1,5 @@
 // The database for one Browse Local instance (decisions 0029, 0034 and 0036): places, shops and the content admins and
-// owners edit. Accounts and roles (B-08), the admin log (B-09) and activity (B-10) are added in their own items.
+// owners edit (B-07), accounts and roles (B-08), the admin log (B-09) and activity (B-10).
 import { sql, type SQL } from 'drizzle-orm';
 import {
   boolean,
@@ -14,6 +14,7 @@ import {
   primaryKey,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 
@@ -328,4 +329,268 @@ export const collectionCategories = pgTable(
       .references(() => categories.id, { onDelete: 'cascade' }),
   },
   (t) => [primaryKey({ columns: [t.collectionId, t.categoryId] })],
+);
+
+// ---- Accounts and roles (B-08; decisions 0024, 0026, 0036) ----------------------------------------------------------
+
+// Sign-in is by emailed one-time link; there are no passwords. Shoppers never need an account.
+export const users = pgTable('users', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  email: text('email').notNull().unique(), // stored lowercased
+  name: text('name'),
+  // Super admins' authenticator-app secret (decision 0026). To be encrypted at rest before launch (B-28).
+  totpSecret: text('totp_secret'),
+  lastSignInAt: timestamp('last_sign_in_at', { withTimezone: true }),
+  createdAt: created(),
+});
+
+// Sessions and sign-in links store only a hash of their token, so a database leak can't be used to sign in.
+export const sessions = pgTable(
+  'sessions',
+  {
+    tokenHash: text('token_hash').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    secondFactorAt: timestamp('second_factor_at', { withTimezone: true }),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    createdAt: created(),
+  },
+  (t) => [index('sessions_user_idx').on(t.userId)],
+);
+
+export const signInLinks = pgTable('sign_in_links', {
+  tokenHash: text('token_hash').primaryKey(),
+  email: text('email').notNull(),
+  next: text('next').notNull().default('/'),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  usedAt: timestamp('used_at', { withTimezone: true }),
+  createdAt: created(),
+});
+
+export const memberRole = pgEnum('member_role', ['owner', 'editor']);
+export const claimMethod = pgEnum('claim_method', [
+  'phone',
+  'text',
+  'domain-email',
+  'vouch',
+  'steward',
+  'postcard',
+  'registry',
+]);
+export const memberStatus = pgEnum('member_status', ['active', 'transfer-pending', 'disputed', 'revoked']);
+
+// Who can edit a shop's page: one primary owner and up to five editors (decision 0024).
+export const shopMembers = pgTable(
+  'shop_members',
+  {
+    shopId: uuid('shop_id')
+      .notNull()
+      .references(() => shops.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    role: memberRole('role').notNull(),
+    status: memberStatus('status').notNull().default('active'),
+    claimMethod: claimMethod('claim_method'),
+    verifiedBy: text('verified_by'), // what or who verified: "phone code", a steward's name
+    createdAt: created(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.shopId, t.userId] }),
+    uniqueIndex('shop_members_one_owner')
+      .on(t.shopId)
+      .where(sql`role = 'owner' AND status = 'active'`),
+  ],
+);
+
+export const claimStatus = pgEnum('claim_status', ['awaiting', 'verified', 'failed', 'waiting-transfer', 'disputed']);
+export const claims = pgTable(
+  'claims',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    shopId: uuid('shop_id')
+      .notNull()
+      .references(() => shops.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    method: claimMethod('method').notNull(),
+    status: claimStatus('status').notNull().default('awaiting'),
+    codeHash: text('code_hash'),
+    attempts: integer('attempts').notNull().default(0), // five allowed
+    codeExpiresAt: timestamp('code_expires_at', { withTimezone: true }),
+    verifiedAt: timestamp('verified_at', { withTimezone: true }),
+    transferEndsAt: timestamp('transfer_ends_at', { withTimezone: true }), // 14-day wait for the previous owner
+    createdAt: created(),
+  },
+  (t) => [index('claims_shop_idx').on(t.shopId), check('claims_attempts', sql`${t.attempts} BETWEEN 0 AND 5`)],
+);
+
+export const adminRole = pgEnum('admin_role', ['Super admin', 'Region admin', 'Moderator', 'Steward']);
+// A home area is the whole community (no district or neighborhood), a district or a neighborhood (decision 0011).
+export const adminRoles = pgTable(
+  'admin_roles',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    role: adminRole('role').notNull(),
+    homeDistrictId: uuid('home_district_id').references(() => districts.id, { onDelete: 'set null' }),
+    homeNeighborhoodId: uuid('home_neighborhood_id').references(() => neighborhoods.id, { onDelete: 'set null' }),
+    grantedBy: uuid('granted_by').references(() => users.id, { onDelete: 'set null' }),
+    startsAt: timestamp('starts_at', { withTimezone: true }).notNull().defaultNow(),
+    endsAt: timestamp('ends_at', { withTimezone: true }), // roles last a year (architecture sketch)
+  },
+  (t) => [
+    index('admin_roles_user_idx').on(t.userId),
+    check('admin_roles_one_home', sql`home_district_id IS NULL OR home_neighborhood_id IS NULL`),
+  ],
+);
+
+// Declared ties to shops or organizations, visible to all admins; they drive heads-ups and flags (decisions 0007, 0014).
+export const affiliations = pgTable(
+  'affiliations',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    shopId: uuid('shop_id').references(() => shops.id, { onDelete: 'cascade' }),
+    orgName: text('org_name'),
+    relationship: text('relationship').notNull(),
+    declaredAt: timestamp('declared_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [check('affiliations_shop_or_org', sql`(${t.shopId} IS NULL) <> (${t.orgName} IS NULL)`)],
+);
+
+export const governanceStatus = pgEnum('governance_status', ['waiting', 'objected', 'applied', 'withdrawn']);
+// Roster and region-setting changes wait 7 days, with every admin told; an objection sends them to the home organization.
+export const governanceProposals = pgTable('governance_proposals', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  kind: text('kind').notNull(), // add-admin, change-admin, remove-admin, region-setting, terms-update
+  payload: jsonb('payload').$type<Record<string, unknown>>().notNull(),
+  proposedBy: uuid('proposed_by').references(() => users.id, { onDelete: 'set null' }),
+  effectiveAt: timestamp('effective_at', { withTimezone: true }).notNull(),
+  status: governanceStatus('status').notNull().default('waiting'),
+  objections: jsonb('objections').$type<{ by: string; note: string; at: string }[]>().notNull().default([]),
+  createdAt: created(),
+});
+
+export const scheduledStatus = pgEnum('scheduled_status', ['waiting', 'countered', 'applied', 'withdrawn']);
+// Drastic actions waiting 7 days for the owner or a shopper to counter (decision 0011). The worker applies them.
+export const scheduledActions = pgTable(
+  'scheduled_actions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    action: text('action').notNull(), // an ActionId from the rules package
+    shopId: uuid('shop_id')
+      .notNull()
+      .references(() => shops.id, { onDelete: 'cascade' }),
+    byUserId: uuid('by_user_id').references(() => users.id, { onDelete: 'set null' }),
+    reason: text('reason').notNull(),
+    effectiveAt: timestamp('effective_at', { withTimezone: true }).notNull(),
+    status: scheduledStatus('status').notNull().default('waiting'),
+    counterNote: text('counter_note'),
+    createdAt: created(),
+  },
+  (t) => [index('scheduled_actions_due_idx').on(t.status, t.effectiveAt)],
+);
+
+// ---- The admin log (B-09; architecture sketch, decision 0036) -------------------------------------------------------
+
+// Append-only and tamper-evident: a trigger rejects updates and deletes, and each entry stores the previous entry's
+// hash, so a missing or altered row breaks the chain. The app computes hashes with logEntryHash from the rules package.
+export const adminLog = pgTable(
+  'admin_log',
+  {
+    seq: integer('seq').primaryKey().generatedAlwaysAsIdentity(),
+    at: timestamp('at', { withTimezone: true }).notNull().defaultNow(),
+    actorId: uuid('actor_id'), // no foreign key: the log outlives deleted accounts
+    actorName: text('actor_name').notNull(),
+    role: text('role').notNull(),
+    region: text('region').notNull().default(''),
+    action: text('action').notNull(),
+    target: text('target').notNull(),
+    targetName: text('target_name').notNull(),
+    before: text('before').notNull().default(''),
+    after: text('after').notNull(),
+    reason: text('reason').notNull(),
+    kind: text('kind').notNull().default('action'), // action, blocked, routed, scheduled, notice
+    flags: text('flags').array().notNull().default([]),
+    prevHash: text('prev_hash').notNull(),
+    hash: text('hash').notNull().unique(),
+  },
+  (t) => [index('admin_log_target_idx').on(t.target), index('admin_log_actor_idx').on(t.actorId)],
+);
+
+// ---- Activity (B-10) ------------------------------------------------------------------------------------------------
+
+export const updateTag = pgEnum('update_tag', ['New stock', 'Event', 'Hours', 'Sale', 'Seasonal']);
+// Short notes from owners, shown at the top of their page; recent ones count toward Featured places (decision 0028).
+export const ownerUpdates = pgTable(
+  'owner_updates',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    shopId: uuid('shop_id')
+      .notNull()
+      .references(() => shops.id, { onDelete: 'cascade' }),
+    text: text('text').notNull(),
+    tag: updateTag('tag'),
+    hidden: boolean('hidden').notNull().default(false),
+    createdAt: created(),
+  },
+  (t) => [
+    index('owner_updates_shop_idx').on(t.shopId, t.createdAt),
+    check('owner_updates_length', sql`char_length(${t.text}) <= 200`),
+  ],
+);
+
+// Likes are never confirmed and their counts are never shown (decision 0028). One per device per shop; the device is
+// a salted hash, never an identity.
+export const likes = pgTable(
+  'likes',
+  {
+    shopId: uuid('shop_id')
+      .notNull()
+      .references(() => shops.id, { onDelete: 'cascade' }),
+    deviceHash: text('device_hash').notNull(),
+    createdAt: created(),
+  },
+  (t) => [primaryKey({ columns: [t.shopId, t.deviceHash] })],
+);
+
+export const reportStatus = pgEnum('report_status', ['open', 'routed', 'done', 'dismissed']);
+// Private reports from shoppers ("Something wrong on this page?"). Never public; reporters are salted hashes.
+export const reports = pgTable(
+  'reports',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    shopId: uuid('shop_id')
+      .notNull()
+      .references(() => shops.id, { onDelete: 'cascade' }),
+    kind: text('kind').notNull(), // closed, moved, wrong-info, not-independent, photo, other
+    note: text('note'),
+    reporterHash: text('reporter_hash'),
+    status: reportStatus('status').notNull().default('open'),
+    routedTo: uuid('routed_to').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: created(),
+  },
+  (t) => [index('reports_status_idx').on(t.status, t.createdAt)],
+);
+
+// Region digest sign-ups (no account needed), double opt-in. Scope: the whole city, a district or a neighborhood.
+export const digestSignups = pgTable(
+  'digest_signups',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    email: text('email').notNull(),
+    districtId: uuid('district_id').references(() => districts.id, { onDelete: 'cascade' }),
+    neighborhoodId: uuid('neighborhood_id').references(() => neighborhoods.id, { onDelete: 'cascade' }),
+    confirmTokenHash: text('confirm_token_hash'),
+    confirmedAt: timestamp('confirmed_at', { withTimezone: true }),
+    createdAt: created(),
+  },
+  (t) => [uniqueIndex('digest_signups_scope').on(t.email, t.districtId, t.neighborhoodId)],
 );

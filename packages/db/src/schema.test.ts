@@ -4,7 +4,17 @@ import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createDb, type Db } from './client.ts';
 import { runMigrations } from './migrate.ts';
-import { categories, districts, instanceSettings, neighborhoods, shoppingBlocks, shops } from './schema.ts';
+import {
+  adminLog,
+  categories,
+  districts,
+  instanceSettings,
+  neighborhoods,
+  shopMembers,
+  shoppingBlocks,
+  shops,
+  users,
+} from './schema.ts';
 
 const url = process.env.DATABASE_URL;
 
@@ -102,5 +112,39 @@ describe.skipIf(!url)('database schema', () => {
         blurb: 'x',
       }),
     ).rejects.toThrow();
+  });
+
+  it('keeps the admin log append-only', async () => {
+    const [row] = await db
+      .insert(adminLog)
+      .values({
+        actorName: 'Dana',
+        role: 'Region admin',
+        action: 'Test',
+        target: 't',
+        targetName: 'T',
+        after: 'Done',
+        reason: 'test',
+        prevHash: '0'.repeat(64),
+        hash: 'a'.repeat(64),
+      })
+      .returning();
+    await expect(db.execute(sql`UPDATE admin_log SET reason = 'changed' WHERE seq = ${row!.seq}`)).rejects.toThrow();
+    await expect(db.execute(sql`DELETE FROM admin_log WHERE seq = ${row!.seq}`)).rejects.toThrow();
+    await expect(db.execute(sql`TRUNCATE admin_log`)).rejects.toThrow();
+  });
+
+  it('allows one active owner per shop', async () => {
+    const [s] = await db
+      .insert(shops)
+      .values({ slug: 'owned-shop', name: 'Owned Shop', source: 'seed', categoryId: 'tools' })
+      .returning();
+    const [a, b] = await db
+      .insert(users)
+      .values([{ email: 'a@example.com' }, { email: 'b@example.com' }])
+      .returning();
+    await db.insert(shopMembers).values({ shopId: s!.id, userId: a!.id, role: 'owner' });
+    await expect(db.insert(shopMembers).values({ shopId: s!.id, userId: b!.id, role: 'owner' })).rejects.toThrow();
+    await db.insert(shopMembers).values({ shopId: s!.id, userId: b!.id, role: 'editor' });
   });
 });

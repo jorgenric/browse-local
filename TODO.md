@@ -107,9 +107,6 @@ The production codebase, in the layout from [0032](docs/decisions/0032-one-app-a
 
 **Database (`packages/db`)**
 
-- [ ] **B-08** Accounts and roles: users and sessions, owner claims (primary owner and up to five editors), admin roles with home areas, affiliations, governance proposals ([0024](docs/decisions/0024-claim-flow.md), [0011](docs/decisions/0011-home-areas-and-countered-actions.md), [0026](docs/decisions/0026-super-admins-and-emergency-actions.md)) [P1]
-- [ ] **B-09** The admin log: insert-only for the app's database user, a trigger that rejects changes, and a hash chain ([0036](docs/decisions/0036-build-defaults.md)) [P1]
-- [ ] **B-10** Activity: owner updates, likes, Featured places signals, reports, suggestions, digest sign-ups ([0028](docs/decisions/0028-featured-places-and-likes.md)) [P1]
 - [ ] **B-11** Import and export formats: the setup settings file, the neighborhood list, boundary files, `browse-local-seed/1` files, and a full export of the instance's public data ([0034](docs/decisions/0034-settings-and-content-in-the-database.md)) [P1]
 
 **Rules (`packages/rules`)**
@@ -199,6 +196,9 @@ Ported from the prototype, each with unit tests.
 - [x] **B-17** Places in [packages/rules](packages/rules/src/places.ts): where shoppers start, finding shopping blocks (named generically, such as "SE Stark St, 7600–8200 blocks": the prototype's Portland cross-street names stay out of the code), and point-in-boundary checks for the seed tool (2026-12-03)
 - [x] **B-15** Opening hours in [packages/rules](packages/rules/src/hours.ts): parsing the stored format, display, open-now in the instance's time zone, and the builder's week to and from stored hours (2026-12-03)
 - [x] **B-13** Seed parsing and screening in [packages/rules](packages/rules/src/seed.ts): ready, possible duplicate (by name, spelled-out address or website), likely not a fit (letter-aware, so "café" matches), missing details; another location of a listed small shop (2026-12-03)
+- [x] **B-10** Activity tables: owner updates (200 characters), likes (one per hashed device per shop, never shown), private reports with hashed reporters, and double opt-in digest sign-ups (2026-12-03)
+- [x] **B-09** The admin log: an insert-only table guarded by a trigger that refuses updates, deletes and truncation, with a SHA-256 hash chain (`logEntryHash` and `verifyChain` in [packages/rules](packages/rules/src/log.ts)) (2026-12-03)
+- [x] **B-08** Accounts and roles: users, sessions and sign-in links stored as token hashes, owners and editors (one active owner per shop, enforced by the database), claims with attempt limits and transfer waits, admin roles with home areas, affiliations, governance proposals and scheduled actions (2026-12-03)
 - [x] **B-07** Database schema and migrations in [packages/db](packages/db/): instance settings, districts (reserved slugs refused), neighborhoods with aliases and PostGIS boundaries, categories with aliases, shops with facts, sources and a WGS 84 point computed from latitude and longitude, owner content, photos, featured items, named and hidden shopping blocks, collections. Migrations run on start, waiting up to a minute for the database; schema tests run against PostGIS in CI (2026-12-03)
 - [x] **B-03** Container image ([Dockerfile](Dockerfile)): the web app by default, the worker or migrations by argument; settings from environment variables ([.env.example](.env.example)); a health check that covers the database; CI builds the image and starts it against a fresh PostGIS database (2026-12-03)
 - [x] **B-02** CI in [.github/workflows/ci.yml](.github/workflows/ci.yml): lint, formatting, types and unit tests; building and starting the app, browser tests on desktop and phone with axe accessibility checks and a page-size budget per page type. The fresh-instance check grows with the database and sample data in B-03 and B-07 (2026-12-02)

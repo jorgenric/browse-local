@@ -4,6 +4,7 @@
 import Intro from '../components/Intro.astro';
 import MiniMap from '../components/MiniMap.astro';
 import ShopList from '../components/ShopList.astro';
+import WalkStreet from '../components/WalkStreet.astro';
 import { t } from '../i18n/index.ts';
 import type { BlockView, Places } from '../lib/places.ts';
 import { joinAnd, shopCount } from '../lib/text.ts';
@@ -34,6 +35,7 @@ const hoods = block.hoodSlugs.map((s) => places.hoods.find((h) => h.slug === s))
   }
   <MiniMap slot="map" hoods={places.hoods} focus={block.hoodSlugs} shops={block.shops} hrefFor={(s) => u.hood(s)} label={t('map.block', { block: block.name })} keyLabel={t('map.keyBlock')} />
 </Intro>
+<WalkStreet scope={`block:${block.slug}`} place={block.short} hint={t('walk.hintBlock')} />
 <section aria-labelledby="shops-h">
   <h2 id="shops-h">{t('block.shops', { block: block.short })}</h2>
   <ShopList shops={block.shops} />

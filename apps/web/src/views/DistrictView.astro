@@ -3,6 +3,7 @@
 import BlockList from '../components/BlockList.astro';
 import Intro from '../components/Intro.astro';
 import MiniMap from '../components/MiniMap.astro';
+import WalkStreet from '../components/WalkStreet.astro';
 import { t } from '../i18n/index.ts';
 import type { DistrictView, Places } from '../lib/places.ts';
 import { hoodCount, shopCount } from '../lib/text.ts';
@@ -23,6 +24,7 @@ const blocks = places.blocks.filter((b) => b.hoodSlugs.some((s) => district.hood
   {district.intro && <p>{district.intro}</p>}
   <MiniMap slot="map" hoods={places.hoods} focus={district.hoods.map((h) => h.slug)} shops={district.shops} hrefFor={(s) => u.hood(s)} label={t('map.district', { district: district.name })} keyLabel={t('map.keyDistrict', { district: district.name })} />
 </Intro>
+<WalkStreet scope={`district:${district.slug}`} place={district.name} hint={t('walk.hintDistrict')} />
 <section aria-labelledby="hoods-h">
   <h2 id="hoods-h">{t('district.hoods', { district: district.name })}</h2>
   <ul class="hood-cards">

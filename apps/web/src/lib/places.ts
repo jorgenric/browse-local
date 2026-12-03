@@ -21,6 +21,8 @@ export interface ShopView {
   categoryId: string;
   categoryLabel: string;
   color: string;
+  glyphs: string[];
+  claimed: boolean;
   kind: string | null;
   number: number | null;
   street: string | null;
@@ -117,6 +119,8 @@ async function loadPlaces(): Promise<Places | null> {
       categoryId: shops.categoryId,
       categoryLabel: categories.label,
       color: categories.color,
+      glyphs: categories.glyphs,
+      claimed: sql<boolean>`${shops.pageStatus} = 'claimed'`,
       kind: shops.kind,
       number: shops.streetNumber,
       street: shops.street,

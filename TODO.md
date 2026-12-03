@@ -101,14 +101,12 @@ The production codebase, in the layout from [0032](docs/decisions/0032-one-app-a
 
 **Foundation**
 
-- [ ] **B-03** Container image running the web app and the worker, settings from environment variables, health checks ([0033](docs/decisions/0033-instance-packaging-and-operations.md)) [P1]
 - [ ] **B-04** One-click Render setup file, and docker-compose for self-hosting ([0033](docs/decisions/0033-instance-packaging-and-operations.md)) [P1]
 - [ ] **B-05** Releases: version numbers, release notes, security advisories, and migrations that run on start ([0033](docs/decisions/0033-instance-packaging-and-operations.md)) [P1]
 - [ ] **B-06** Backups: nightly database backups kept 30 days, bucket versioning, and a written restore drill ([0033](docs/decisions/0033-instance-packaging-and-operations.md)) [P1]
 
 **Database (`packages/db`)**
 
-- [ ] **B-07** Schema and migrations (Drizzle) for places and shops: instance settings, the city, districts and neighborhoods with aliases and PostGIS boundaries, shops with facts and their sources, owner content (story, carries, featured items, photos), shopping blocks (named and hidden), categories with aliases, collections and intro text ([0034](docs/decisions/0034-settings-and-content-in-the-database.md), [0036](docs/decisions/0036-build-defaults.md)) [P1]
 - [ ] **B-08** Accounts and roles: users and sessions, owner claims (primary owner and up to five editors), admin roles with home areas, affiliations, governance proposals ([0024](docs/decisions/0024-claim-flow.md), [0011](docs/decisions/0011-home-areas-and-countered-actions.md), [0026](docs/decisions/0026-super-admins-and-emergency-actions.md)) [P1]
 - [ ] **B-09** The admin log: insert-only for the app's database user, a trigger that rejects changes, and a hash chain ([0036](docs/decisions/0036-build-defaults.md)) [P1]
 - [ ] **B-10** Activity: owner updates, likes, Featured places signals, reports, suggestions, digest sign-ups ([0028](docs/decisions/0028-featured-places-and-likes.md)) [P1]
@@ -119,9 +117,7 @@ The production codebase, in the layout from [0032](docs/decisions/0032-one-app-a
 Ported from the prototype, each with unit tests.
 
 - [ ] **B-12** Eligibility and fit, independence and the five-location limit ([0001](docs/decisions/0001-eligibility-online-substitutable-goods.md), [0002](docs/decisions/0002-independence-stub-pages-and-claims.md), [0016](docs/decisions/0016-project-based-businesses-out.md), [0017](docs/decisions/0017-nonprofits-and-community-benefit.md), [0021](docs/decisions/0021-no-regional-ownership-rule.md)) [P1]
-- [ ] **B-13** Seed parsing and screening, including duplicate matching by name, address and website ([0020](docs/decisions/0020-llm-assisted-seeding.md)) [P1]
 - [ ] **B-14** Categories and the search vocabulary, and ranking: owner-entered stock first, category examples next, names only as a fallback ([0027](docs/decisions/0027-categories-for-browsing.md)) [P1]
-- [ ] **B-15** Hours: parsing, display and open-now [P1]
 - [ ] **B-16** Admin authorization: roles, region scope, own-shop flags and same-category heads-ups, drastic actions with 7-day waits, second approvals and routing ([0004](docs/decisions/0004-administration-defaults.md), [0007](docs/decisions/0007-competitor-heads-up-not-block.md), [0011](docs/decisions/0011-home-areas-and-countered-actions.md), [0014](docs/decisions/0014-own-shop-flagged-not-blocked.md), [0026](docs/decisions/0026-super-admins-and-emergency-actions.md)) [P1]
 - [ ] **B-17** Places: the neighborhood for a map point, where shoppers start, and finding shopping blocks in the shop data ([0022](docs/decisions/0022-neighborhood-from-address.md), [0029](docs/decisions/0029-one-community-per-instance.md), [0028](docs/decisions/0028-featured-places-and-likes.md)) [P1]
 - [ ] **B-18** Featured places scoring and the like curve ([0028](docs/decisions/0028-featured-places-and-likes.md)) [P1]
@@ -201,6 +197,10 @@ Ported from the prototype, each with unit tests.
 
 **Completed**
 
+- [x] **B-15** Opening hours in [packages/rules](packages/rules/src/hours.ts): parsing the stored format, display, open-now in the instance's time zone, and the builder's week to and from stored hours (2026-12-03)
+- [x] **B-13** Seed parsing and screening in [packages/rules](packages/rules/src/seed.ts): ready, possible duplicate (by name, spelled-out address or website), likely not a fit (letter-aware, so "café" matches), missing details; another location of a listed small shop (2026-12-03)
+- [x] **B-07** Database schema and migrations in [packages/db](packages/db/): instance settings, districts (reserved slugs refused), neighborhoods with aliases and PostGIS boundaries, categories with aliases, shops with facts, sources and a WGS 84 point computed from latitude and longitude, owner content, photos, featured items, named and hidden shopping blocks, collections. Migrations run on start, waiting up to a minute for the database; schema tests run against PostGIS in CI (2026-12-03)
+- [x] **B-03** Container image ([Dockerfile](Dockerfile)): the web app by default, the worker or migrations by argument; settings from environment variables ([.env.example](.env.example)); a health check that covers the database; CI builds the image and starts it against a fresh PostGIS database (2026-12-03)
 - [x] **B-02** CI in [.github/workflows/ci.yml](.github/workflows/ci.yml): lint, formatting, types and unit tests; building and starting the app, browser tests on desktop and phone with axe accessibility checks and a page-size budget per page type. The fresh-instance check grows with the database and sample data in B-03 and B-07 (2026-12-02)
 - [x] **B-01** Workspace repository: `apps/web` (Astro 7, server-rendered, with a health check), `apps/worker`, `packages/rules` (first rule: slugs, with tests), `packages/db` and `tools/seed` (stubs for B-07 and B-41); TypeScript 6, ESLint and Prettier; the AGPL-3.0 [LICENSE](LICENSE) and [CONTRIBUTING.md](CONTRIBUTING.md) (2026-12-02)
 - [x] Build defaults for the full implementation: server-rendered pages with CDN caching ([0031](docs/decisions/0031-server-rendered-pages-with-cdn.md)), one app with a shared rules package ([0032](docs/decisions/0032-one-app-and-code-layout.md)), instance packaging and operations ([0033](docs/decisions/0033-instance-packaging-and-operations.md)), settings and content in the database ([0034](docs/decisions/0034-settings-and-content-in-the-database.md)), addresses below the city ([0035](docs/decisions/0035-page-addresses-without-the-city.md)), and data, image, search, account, job and testing defaults ([0036](docs/decisions/0036-build-defaults.md)) (2026-12-02)

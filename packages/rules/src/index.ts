@@ -3,3 +3,4 @@
 // shopper prototype with tests (TODO B-12 to B-18).
 export { slugify } from './slug.ts';
 export * from './hours.ts';
+export * from './seed.ts';

@@ -87,7 +87,7 @@ Proofs of concept, stack choices and build setup. PoCs go in [poc/](poc/).
 **Repo and build**
 
 - [ ] **T-26** Make the platform easy to redeploy for another city [P1] ([decision 0029](docs/decisions/0029-one-community-per-instance.md)): a setup guide, sample settings and data files, nothing Portland-specific in code, a check that a fresh instance builds with only its own data, and links to other communities' sites (`otherCommunities` in the prototype's `instance.json`)
-- [ ] **T-12** Set up the production code folder, CI, contribution guidelines and the AGPL-3.0 LICENSE file when Phase 1 starts. Layout, checks and tooling are set in decisions [0032](docs/decisions/0032-one-app-and-code-layout.md) and [0036](docs/decisions/0036-build-defaults.md). Use the current Astro major version (the prototype uses Astro 5) [P1]
+- [ ] **T-12** Set up the production code folder, CI, contribution guidelines and the AGPL-3.0 LICENSE file when Phase 1 starts. The folder, LICENSE and [CONTRIBUTING.md](CONTRIBUTING.md) are in place (B-01) and CI is B-02; what's left is confirming the license before outside contributions. Layout, checks and tooling are set in decisions [0032](docs/decisions/0032-one-app-and-code-layout.md) and [0036](docs/decisions/0036-build-defaults.md). Use the current Astro major version (the prototype uses Astro 5) [P1]
 - [ ] **T-16** Street View as a fallback image for unclaimed pages [P1]. Default set in [decision 0036](docs/decisions/0036-build-defaults.md): off in the default build, an optional per-instance setting with the instance's own key. Still to review Google's terms before any instance turns it on:
   - Cost: Google charges per image. Terms: images load live and are never stored. Freshness: images are one to four years old.
   - Compare it against illustrations and volunteer photos (O-07) once the prototype has been tried with people (T-15).
@@ -101,8 +101,7 @@ The production codebase, in the layout from [0032](docs/decisions/0032-one-app-a
 
 **Foundation**
 
-- [ ] **B-01** Workspace repository: `apps/web`, `apps/worker`, `packages/rules`, `packages/db`, `tools/seed`; TypeScript, linting and formatting; the AGPL-3.0 LICENSE and contribution guidelines (T-12) [P1]
-- [ ] **B-02** CI: unit tests (Vitest), browser tests (Playwright), accessibility checks (axe), a page-size budget per page type, and a check that a fresh instance builds and starts with sample data only ([0036](docs/decisions/0036-build-defaults.md)) [P1]
+- [ ] **B-02** CI (workflow in [.github/workflows/ci.yml](.github/workflows/ci.yml); all checks pass locally; tick when the first run on GitHub passes): unit tests (Vitest), browser tests (Playwright), accessibility checks (axe), a page-size budget per page type, and a check that a fresh instance builds and starts with sample data only ([0036](docs/decisions/0036-build-defaults.md)) [P1]
 - [ ] **B-03** Container image running the web app and the worker, settings from environment variables, health checks ([0033](docs/decisions/0033-instance-packaging-and-operations.md)) [P1]
 - [ ] **B-04** One-click Render setup file, and docker-compose for self-hosting ([0033](docs/decisions/0033-instance-packaging-and-operations.md)) [P1]
 - [ ] **B-05** Releases: version numbers, release notes, security advisories, and migrations that run on start ([0033](docs/decisions/0033-instance-packaging-and-operations.md)) [P1]
@@ -203,6 +202,7 @@ Ported from the prototype, each with unit tests.
 
 **Completed**
 
+- [x] **B-01** Workspace repository: `apps/web` (Astro 7, server-rendered, with a health check), `apps/worker`, `packages/rules` (first rule: slugs, with tests), `packages/db` and `tools/seed` (stubs for B-07 and B-41); TypeScript 6, ESLint and Prettier; the AGPL-3.0 [LICENSE](LICENSE) and [CONTRIBUTING.md](CONTRIBUTING.md) (2026-12-02)
 - [x] Build defaults for the full implementation: server-rendered pages with CDN caching ([0031](docs/decisions/0031-server-rendered-pages-with-cdn.md)), one app with a shared rules package ([0032](docs/decisions/0032-one-app-and-code-layout.md)), instance packaging and operations ([0033](docs/decisions/0033-instance-packaging-and-operations.md)), settings and content in the database ([0034](docs/decisions/0034-settings-and-content-in-the-database.md)), addresses below the city ([0035](docs/decisions/0035-page-addresses-without-the-city.md)), and data, image, search, account, job and testing defaults ([0036](docs/decisions/0036-build-defaults.md)) (2026-12-02)
 - [x] Every neighborhood with a shop gets its own page (was five shops): [decision 0030](docs/decisions/0030-every-neighborhood-gets-a-page.md) (2026-12-02)
 - [x] Highlights replaced: Collections have their own section (one at a time, random on each visit), and Featured places is a carousel of eight; the wildcard shop and "Fresh from owners" list are gone: [decision 0028](docs/decisions/0028-featured-places-and-likes.md) (2026-11-30)

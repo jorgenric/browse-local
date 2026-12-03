@@ -1,0 +1,10 @@
+# Throwaway experiments and prose keep their own formatting.
+poc/
+docs/
+*.md
+package-lock.json
+**/dist/
+**/.astro/
+**/playwright-report/
+**/test-results/
+.claude/

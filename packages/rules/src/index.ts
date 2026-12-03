@@ -1,0 +1,4 @@
+// Browse Local's domain rules (decision 0032): plain TypeScript with no framework code, imported by the web app,
+// the worker and the command-line tools so each rule behaves the same everywhere. Rules are ported here from the
+// shopper prototype with tests (TODO B-12 to B-18).
+export { slugify } from './slug.ts';

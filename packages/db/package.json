@@ -1,0 +1,14 @@
+{
+  "name": "@browse-local/db",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Browse Local's database schema, migrations and queries (Drizzle ORM on Postgres with PostGIS; decisions 0034 and 0036).",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  }
+}

@@ -1,0 +1,27 @@
+---
+// The starting page. Placeholder until the region pages arrive (TODO B-20); it exists so the build, the browser
+// tests, the accessibility checks and the page-size budget have a real page to check from the first commit.
+import { slugify } from '@browse-local/rules';
+const community = 'Portland';
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Browse Local</title>
+    <meta name="description" content="A community-run guide to independent local shops." />
+  </head>
+  <body>
+    <main>
+      <h1>Browse Local</h1>
+      <p>The independent shops of {community}, before you order online. This is the start of the production build.</p>
+      <p><a href={`/${slugify(community)}-is-coming/`}>What's coming</a></p>
+    </main>
+    <style>
+      body { margin: 0; font-family: system-ui, sans-serif; background: #f7f2ea; color: #2a2621; }
+      main { max-width: 40rem; margin: 0 auto; padding: 2rem 1rem; }
+      a { color: #8a3b12; }
+    </style>
+  </body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "_note": "Largest allowed HTML size per page type, in kilobytes (decisions 0031 and 0036). The prototype's city page reached 7MB; pages load big lists on demand instead.",
+  "pages": {
+    "/": 60
+  }
+}

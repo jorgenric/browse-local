@@ -1,0 +1,25 @@
+{
+  "name": "@browse-local/web",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Browse Local's web app: public pages, the storefront builder and the admin pages, server-rendered (decisions 0031 and 0032).",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "start": "node dist/server/entry.mjs",
+    "typecheck": "astro check",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@astrojs/node": "^11.1.15",
+    "@browse-local/rules": "*",
+    "astro": "^7.4.14"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.65.2"
+  }
+}

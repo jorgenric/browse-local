@@ -22,3 +22,7 @@ __pycache__/
 
 # Data pulled for experiments
 poc/**/data/raw/
+
+# Test output
+playwright-report/
+test-results/

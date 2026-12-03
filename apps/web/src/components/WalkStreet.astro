@@ -24,9 +24,9 @@ const { scope, place, hint, id = 'browse' } = Astro.props;
       <span class="where" data-where aria-live="polite"></span>
     </div>
     <div class="walk-controls">
-      <button class="btn nav" type="button" data-step="-1" aria-label={t('walk.prev')}>←</button>
+      <button class="btn nav" type="button" data-step="-1"><span aria-hidden="true">←</span><span class="sr-only">{t('walk.prev')}</span></button>
       <p class="position muted" data-pos aria-live="polite"></p>
-      <button class="btn nav" type="button" data-step="1" aria-label={t('walk.next')}>→</button>
+      <button class="btn nav" type="button" data-step="1"><span aria-hidden="true">→</span><span class="sr-only">{t('walk.next')}</span></button>
     </div>
   </div>
   <p class="walk-key muted" data-key hidden>★ {t('walk.starKey')}</p>
@@ -77,7 +77,7 @@ const { scope, place, hint, id = 'browse' } = Astro.props;
             lastBlock = Math.floor(s.number / 100);
             parts.push(`<div class="cross" aria-hidden="true"><span class="cross-post"></span><span class="cross-sign">${esc(t('walk.block', { n: lastBlock * 100 }))}</span></div>`);
           }
-          parts.push(`<button type="button" class="front" data-i="${fronts.length}" aria-label="${esc(`${s.name}, ${s.address}`)}"><span class="visual"></span>${s.number != null ? `<span class="num">${s.number}</span>` : ''}</button>`);
+          parts.push(`<button type="button" class="front" data-i="${fronts.length}"><span class="visual"></span><span class="sr-only">${esc(`${s.name}, ${s.address}`)}</span>${s.number != null ? `<span class="num" aria-hidden="true">${s.number}</span>` : ''}</button>`);
           fronts.push({ el: null as unknown as HTMLButtonElement, shop: s, group: gi, section: g.section ?? '' });
         }
       });
@@ -128,7 +128,7 @@ const { scope, place, hint, id = 'browse' } = Astro.props;
         const g = walk.groups[f.group]!;
         where.textContent = [pick.value === 'all' && f.section ? f.section : '', pick.value === 'all' || pick.value.startsWith('sec:') ? g.short : '', f.shop.number != null && g.street ? t('walk.block', { n: Math.floor(f.shop.number / 100) * 100 }) : ''].filter(Boolean).join(', ');
         detail.hidden = false;
-        detail.innerHTML = `<div><p class="eyebrow" style="color:${esc(f.shop.color)}">${esc(f.shop.category)}</p><h3>${esc(f.shop.name)}</h3><p class="muted">${esc(f.shop.address)}${f.shop.hood ? ` · ${esc(f.shop.hood)}` : ''}</p></div><p><a class="btn btn-primary" href="/shop/${encodeURIComponent(f.shop.slug)}/">${esc(t('walk.see'))}</a></p>`;
+        detail.innerHTML = `<div><p class="eyebrow"><span class="cat-dot" style="background:${esc(f.shop.color)}"></span>${esc(f.shop.category)}</p><h3>${esc(f.shop.name)}</h3><p class="muted">${esc(f.shop.address)}${f.shop.hood ? ` · ${esc(f.shop.hood)}` : ''}</p></div><p><a class="btn btn-primary" href="/shop/${encodeURIComponent(f.shop.slug)}/">${esc(t('walk.see'))}</a></p>`;
       };
       // Scroll the street sideways only, so the page doesn't jump; ignore the scroll a jump causes.
       const centerOn = (el: HTMLElement, smooth: boolean) => {
@@ -359,7 +359,7 @@ const { scope, place, hint, id = 'browse' } = Astro.props;
     transform: translateX(-50%);
     font-size: 0.62rem;
     font-weight: 700;
-    color: #fff;
+    color: #1f1b17;
   }
   .strip :global(.street-sign),
   .strip :global(.hood-sign) {
@@ -476,7 +476,15 @@ const { scope, place, hint, id = 'browse' } = Astro.props;
   .detail :global(p) {
     margin: 0;
   }
+  .detail :global(.cat-dot) {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    margin-right: 0.4rem;
+  }
   .detail :global(.eyebrow) {
+    color: var(--ink-2);
     text-transform: uppercase;
     letter-spacing: 0.08em;
     font-size: 0.75rem;

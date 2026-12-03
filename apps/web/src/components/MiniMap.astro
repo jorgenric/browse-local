@@ -19,11 +19,14 @@ const drawn = hoods.filter((h) => h.boundary);
 const framed = focus.length ? drawn.filter((h) => focus.includes(h.slug)) : drawn;
 const p = project((framed.length ? framed : drawn).map((h) => h.boundary!));
 const onMap = shops.filter((s) => s.lat != null && s.lon != null);
+// With neighborhood links inside, the map is a group of links, not one image: an image's contents are hidden from
+// screen readers, links included.
+const linked = !!hrefFor && drawn.some((h) => h.shops.length && hrefFor(h.slug));
 ---
 {
   p ? (
     <figure class="minimap">
-      <svg viewBox={`0 0 ${p.width} ${p.height}`} role="img" aria-label={label}>
+      <svg viewBox={`0 0 ${p.width} ${p.height}`} role={linked ? 'group' : 'img'} aria-label={label}>
         {drawn.map((h) => {
           const isFocus = !focus.length || focus.includes(h.slug);
           const href = hrefFor?.(h.slug) ?? null;

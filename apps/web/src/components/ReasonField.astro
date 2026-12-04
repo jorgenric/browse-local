@@ -1,0 +1,9 @@
+---
+// The reason every admin edit needs (B-34, B-35), with its hint and an example.
+import { t } from '../i18n/index.ts';
+---
+<label>
+  {t('content.reason')}
+  <span class="hint">{t('admin.reasonHint')}</span>
+  <input name="reason" required minlength="3" maxlength="500" placeholder={t('content.reasonPlaceholder')} />
+</label>

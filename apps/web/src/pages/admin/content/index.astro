@@ -1,0 +1,492 @@
+---
+// Content editors (B-35, decision 0034): shop fixes, intro text, districts and neighborhoods, categories, shopping
+// blocks, collections, and stewards' proposals. Every form posts to /api/admin/content (or, for status and hiding,
+// to the action service) with a reason.
+import Base from '../../../layouts/Base.astro';
+import ReasonField from '../../../components/ReasonField.astro';
+import { t, type MessageKey } from '../../../i18n/index.ts';
+import { getSessionUser } from '../../../lib/auth.ts';
+import { currentAdmin } from '../../../lib/admin.ts';
+import { editorData, needsALook, shopForFix } from '../../../lib/content-admin.ts';
+import { getPlaces } from '../../../lib/places.ts';
+import { ACTIONS, type ActionId } from '@browse-local/rules';
+
+const who = await currentAdmin(Astro.cookies);
+if (!who) {
+  const user = await getSessionUser(Astro.cookies);
+  if (!user?.complete) return Astro.redirect(`/signin/?next=${encodeURIComponent('/admin/content/')}`, 303);
+  return Astro.rewrite('/404');
+}
+const q = Astro.url.searchParams;
+const tab = q.get('tab') ?? 'shops';
+const data = await editorData();
+const places = tab === 'blocks' ? await getPlaces() : null;
+const look = tab === 'shops' ? await needsALook() : [];
+const slug = q.get('slug') ?? '';
+const shop = tab === 'shops' && slug ? await shopForFix(slug) : null;
+const here = `/admin/content/?tab=${tab}${shop ? `&slug=${shop.slug}` : ''}`;
+const done = q.get('done');
+const error = q.get('error');
+const TABS = ['shops', 'intros', 'places', 'categories', 'blocks', 'collections', 'proposals'] as const;
+const SHOP_ACTIONS: ActionId[] = ['confirm-open', 'mark-closed', 'hide-listing', 'hide-all-photos', 'emergency-hide', 'emergency-freeze'];
+const districtName = (id: string | null) => data.districts.find((d) => d.id === id)?.name ?? '';
+---
+<Base title={t('content.title')}>
+  <div class="content">
+    <p class="small"><a href="/admin/">{t('admin.title')}</a></p>
+    <h1>{t('content.title')}</h1>
+    <p class="muted">{t('content.lede')}</p>
+    <nav class="tabs" aria-label={t('content.title')}>
+      {
+        TABS.map((k) => (
+          <a href={`/admin/content/?tab=${k}`} aria-current={tab === k ? 'page' : undefined}>
+            {k === 'proposals' ? t('content.tab.proposals', { n: data.proposals.length }) : t(`content.tab.${k}`)}
+          </a>
+        ))
+      }
+    </nav>
+    {done && <p class="card notice" role="status">{t(`content.done.${done}` as MessageKey, { what: q.get('what') ?? '' })}</p>}
+    {error && <p class="card notice form-error" role="alert">{t(`content.error.${error}` as MessageKey)}</p>}
+
+    {
+      tab === 'shops' && (
+        <>
+          <form class="card form find" method="get" action="/admin/content/">
+            <input type="hidden" name="tab" value="shops" />
+            <label>
+              {t('content.findShop')}
+              <span class="hint">{t('content.findShopHint')}</span>
+              <input name="slug" value={slug} placeholder={t('content.findShopPlaceholder')} />
+            </label>
+            <p><button class="btn" type="submit">{t('content.find')}</button></p>
+          </form>
+          {shop && (
+            <>
+              <h2>
+                <a href={`/shop/${shop.slug}/`}>{shop.name}</a>
+              </h2>
+              <form class="card form" method="post" action="/api/admin/content">
+                <input type="hidden" name="kind" value="shop-fix" />
+                <input type="hidden" name="slug" value={shop.slug} />
+                <input type="hidden" name="back" value={here} />
+                <label>
+                  {t('content.shopName')}
+                  <input name="name" value={shop.name} required />
+                </label>
+                <label>
+                  {t('content.category')}
+                  <select name="categoryId">
+                    {data.categories.map((c) => <option value={c.id} selected={c.id === shop.categoryId}>{c.label}</option>)}
+                  </select>
+                </label>
+                <label>
+                  {t('content.neighborhood')}
+                  <select name="neighborhoodId">
+                    <option value="">{t('content.none')}</option>
+                    {data.neighborhoods.map((h) => <option value={h.id} selected={h.id === shop.neighborhoodId}>{h.name}</option>)}
+                  </select>
+                </label>
+                <div class="row">
+                  <label>
+                    {t('content.number')}
+                    <input name="streetNumber" inputmode="numeric" value={shop.streetNumber ?? ''} placeholder={t('content.numberPlaceholder')} />
+                  </label>
+                  <label>
+                    {t('content.street')}
+                    <input name="street" value={shop.street ?? ''} placeholder={t('content.streetPlaceholder')} />
+                  </label>
+                </div>
+                <label>
+                  {t('content.place')}
+                  <input name="place" value={shop.place ?? ''} placeholder={t('content.placePlaceholder')} />
+                </label>
+                <div class="row">
+                  <label>
+                    {t('content.lat')}
+                    <input name="lat" inputmode="decimal" value={shop.lat ?? ''} placeholder={t('content.latPlaceholder')} />
+                  </label>
+                  <label>
+                    {t('content.lon')}
+                    <input name="lon" inputmode="decimal" value={shop.lon ?? ''} placeholder={t('content.lonPlaceholder')} />
+                  </label>
+                </div>
+                <p class="hint">{t('content.latLonHint')}</p>
+                <label>
+                  {t('content.phone')}
+                  <input name="phone" value={shop.phone ?? ''} placeholder={t('content.phonePlaceholder')} />
+                </label>
+                <label>
+                  {t('content.website')}
+                  <input name="website" value={shop.website ?? ''} placeholder={t('content.websitePlaceholder')} />
+                </label>
+                <ReasonField />
+                <p><button class="btn btn-primary" type="submit">{t('content.save')}</button></p>
+              </form>
+              <form class="card form" method="post" action="/api/admin/act">
+                <input type="hidden" name="slug" value={shop.slug} />
+                <input type="hidden" name="back" value={here} />
+                <fieldset>
+                  <legend>
+                    {t('content.shopActions')} <span class="hint">{t('content.shopActionsHint')}</span>
+                  </legend>
+                  {SHOP_ACTIONS.map((a, i) => (
+                    <label class="choice">
+                      <input type="radio" name="action" value={a} checked={i === 0} />
+                      {ACTIONS[a].label}
+                    </label>
+                  ))}
+                </fieldset>
+                <ReasonField />
+                <p><button class="btn" type="submit">{t('admin.submit')}</button></p>
+              </form>
+            </>
+          )}
+          <h2>{t('content.needsLook')}</h2>
+          <ul class="list">
+            {look.map((s) => (
+              <li>
+                <a href={`/admin/content/?tab=shops&slug=${s.slug}`}>{s.name}</a>{' '}
+                <span class="small muted">{s.why.map((w) => t(`content.why.${w}`)).join(' · ')}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )
+    }
+
+    {
+      tab === 'intros' && (
+        <>
+          {[
+            { target: 'city', id: '', name: t('content.intro.city'), text: data.cityIntro },
+            ...data.districts.map((d) => ({ target: 'district', id: d.id, name: d.name, text: d.intro ?? '' })),
+            ...data.neighborhoods.map((h) => ({ target: 'neighborhood', id: h.id, name: h.name, text: h.intro ?? '' })),
+          ].map((x) => (
+            <form class="card form" method="post" action="/api/admin/content">
+              <input type="hidden" name="kind" value="intro" />
+              <input type="hidden" name="target" value={x.target} />
+              <input type="hidden" name="id" value={x.id} />
+              <input type="hidden" name="back" value={here} />
+              <label>
+                {x.name}
+                <span class="hint">{t('content.introHint')}</span>
+                <textarea name="text" rows="2" maxlength="1200" placeholder={t('content.introPlaceholder')}>{x.text}</textarea>
+              </label>
+              <ReasonField />
+              <p><button class="btn" type="submit">{t('content.save')}</button></p>
+            </form>
+          ))}
+        </>
+      )
+    }
+
+    {
+      tab === 'places' && (
+        <>
+          <h2>{t('content.districts')}</h2>
+          {data.districts.map((d) => (
+            <form class="card form" method="post" action="/api/admin/content">
+              <input type="hidden" name="kind" value="district-rename" />
+              <input type="hidden" name="id" value={d.id} />
+              <input type="hidden" name="back" value={here} />
+              <label>
+                {t('content.districtName')} <span class="small muted">/{d.slug}/</span>
+                <span class="hint">{t('content.districtRenameHint')}</span>
+                <input name="name" value={d.name} required />
+              </label>
+              <ReasonField />
+              <p><button class="btn" type="submit">{t('content.save')}</button></p>
+            </form>
+          ))}
+          <form class="card form" method="post" action="/api/admin/content">
+            <input type="hidden" name="kind" value="district-add" />
+            <input type="hidden" name="back" value={here} />
+            <label>
+              {t('content.addDistrict')}
+              <input name="name" required placeholder={t('content.districtNamePlaceholder')} />
+            </label>
+            <ReasonField />
+            <p><button class="btn" type="submit">{t('content.addDistrict')}</button></p>
+          </form>
+
+          <h2>{t('content.neighborhoods')}</h2>
+          {data.neighborhoods.map((h) => (
+            <div class="card form">
+              <form method="post" action="/api/admin/content" class="form">
+                <input type="hidden" name="kind" value="neighborhood-rename" />
+                <input type="hidden" name="id" value={h.id} />
+                <input type="hidden" name="back" value={here} />
+                <label>
+                  {t('content.hoodName')} <span class="small muted">{districtName(h.districtId)}{h.aliases.length > 0 && <> · {h.aliases.join(', ')}</>}</span>
+                  <span class="hint">{t('content.hoodRenameHint')}</span>
+                  <input name="name" value={h.name} required />
+                </label>
+                <ReasonField />
+                <p><button class="btn" type="submit">{t('content.save')}</button></p>
+              </form>
+              <form method="post" action="/api/admin/content" class="form">
+                <input type="hidden" name="kind" value="neighborhood-move" />
+                <input type="hidden" name="id" value={h.id} />
+                <input type="hidden" name="back" value={here} />
+                <label>
+                  {t('content.move')}
+                  <select name="districtId">
+                    {data.districts.map((d) => <option value={d.id} selected={d.id === h.districtId}>{d.name}</option>)}
+                  </select>
+                </label>
+                <ReasonField />
+                <p><button class="btn" type="submit">{t('content.save')}</button></p>
+              </form>
+            </div>
+          ))}
+          <form class="card form" method="post" action="/api/admin/content">
+            <input type="hidden" name="kind" value="neighborhood-add" />
+            <input type="hidden" name="back" value={here} />
+            <label>
+              {t('content.addHood')}
+              <input name="name" required placeholder={t('content.hoodNamePlaceholder')} />
+            </label>
+            <label>
+              {t('content.district')}
+              <select name="districtId">{data.districts.map((d) => <option value={d.id}>{d.name}</option>)}</select>
+            </label>
+            <ReasonField />
+            <p><button class="btn" type="submit">{t('content.addHood')}</button></p>
+          </form>
+        </>
+      )
+    }
+
+    {
+      tab === 'categories' && (
+        <>
+          {[...data.categories.map((c) => ({ ...c, isNew: false })), { id: '', label: '', carries: '', color: '#777777', examples: [] as string[], glyphs: [] as string[], isNew: true }].map((c) => (
+            <form class="card form" method="post" action="/api/admin/content">
+              <input type="hidden" name="kind" value={c.isNew ? 'category-add' : 'category-update'} />
+              <input type="hidden" name="back" value={here} />
+              {c.isNew ? (
+                <>
+                  <h2>{t('content.addCategory')}</h2>
+                  <label>
+                    {t('content.catId')}
+                    <span class="hint">{t('content.catIdHint')}</span>
+                    <input name="id" pattern="[a-z0-9-]+" placeholder={t('content.catIdPlaceholder')} />
+                  </label>
+                </>
+              ) : (
+                <input type="hidden" name="id" value={c.id} />
+              )}
+              <div class="row">
+                <label>
+                  {t('content.catLabel')}
+                  <input name="label" value={c.label} required placeholder={t('content.catLabelPlaceholder')} />
+                </label>
+                <label>
+                  {t('content.catColor')}
+                  <input name="color" type="color" value={c.color} title={t('content.catColorHint')} />
+                </label>
+              </div>
+              <label>
+                {t('content.catCarries')}
+                <span class="hint">{t('content.catCarriesHint')}</span>
+                <input name="carries" value={c.carries} required placeholder={t('content.catCarriesPlaceholder')} />
+              </label>
+              <label>
+                {t('content.catExamples')}
+                <span class="hint">{t('content.catExamplesHint')}</span>
+                <textarea name="examples" rows="3" placeholder={t('content.catExamplesPlaceholder')}>{c.examples.join('\n')}</textarea>
+              </label>
+              <label>
+                {t('content.catGlyphs')}
+                <textarea name="glyphs" rows="2" placeholder={t('content.catGlyphsPlaceholder')}>{c.glyphs.join('\n')}</textarea>
+              </label>
+              <ReasonField />
+              <p><button class="btn" type="submit">{c.isNew ? t('content.addCategory') : t('content.save')}</button></p>
+            </form>
+          ))}
+        </>
+      )
+    }
+
+    {
+      tab === 'blocks' && (
+        <>
+          <p class="muted">{t('content.blocksLede')}</p>
+          {(places?.blocks ?? []).map((b) => (
+            <div class="card form">
+              <h2>
+                <a href={`/streets/${b.slug}/`}>{b.name}</a> <span class="small muted">{b.named ? t('content.blockNamed') : t('content.blockFound')}</span>
+              </h2>
+              <form method="post" action="/api/admin/content" class="form">
+                <input type="hidden" name="kind" value="block-name" />
+                <input type="hidden" name="street" value={b.street} />
+                <input type="hidden" name="back" value={here} />
+                <div class="row">
+                  <label>
+                    {t('content.blockFrom')}
+                    <input name="fromNumber" inputmode="numeric" value={b.from} required />
+                  </label>
+                  <label>
+                    {t('content.blockTo')}
+                    <input name="toNumber" inputmode="numeric" value={b.to} required />
+                  </label>
+                </div>
+                <label>
+                  {t('content.blockName')}
+                  <input name="name" value={b.named ? b.name : ''} required placeholder={t('content.blockNamePlaceholder')} />
+                </label>
+                <label>
+                  {t('content.blockShort')}
+                  <input name="shortName" value={b.named ? b.short : ''} placeholder={t('content.blockShortPlaceholder')} />
+                </label>
+                <label>
+                  {t('content.blockBlurb')}
+                  <textarea name="blurb" rows="2" placeholder={t('content.blockBlurbPlaceholder')}>{b.named ? b.blurb : ''}</textarea>
+                </label>
+                <ReasonField />
+                <p><button class="btn" type="submit">{t('content.nameIt')}</button></p>
+              </form>
+              <form method="post" action="/api/admin/content" class="form">
+                <input type="hidden" name="kind" value={b.named ? 'block-unname' : 'block-hide'} />
+                <input type="hidden" name="slug" value={b.slug} />
+                <input type="hidden" name="back" value={here} />
+                <ReasonField />
+                <p><button class="btn" type="submit">{b.named ? t('content.unname') : t('content.hide')}</button></p>
+              </form>
+            </div>
+          ))}
+          {data.hidden.length > 0 && <h2>{t('content.hiddenBlocks')}</h2>}
+          {data.hidden.map((s) => (
+            <form class="card form" method="post" action="/api/admin/content">
+              <input type="hidden" name="kind" value="block-unhide" />
+              <input type="hidden" name="slug" value={s} />
+              <input type="hidden" name="back" value={here} />
+              <p>{s}</p>
+              <ReasonField />
+              <p><button class="btn" type="submit">{t('content.unhide')}</button></p>
+            </form>
+          ))}
+        </>
+      )
+    }
+
+    {
+      tab === 'collections' && (
+        <>
+          {[...data.collections.map((c) => ({ ...c, isNew: false })), { id: '', title: '', note: '', neighborhoodId: null as string | null, live: true, categoryIds: [] as string[], isNew: true }].map((c) => (
+            <div class="card form">
+              <form method="post" action="/api/admin/content" class="form">
+                <input type="hidden" name="kind" value="collection-save" />
+                <input type="hidden" name="id" value={c.id} />
+                <input type="hidden" name="back" value={here} />
+                {c.isNew && <h2>{t('content.addCollection')}</h2>}
+                <label>
+                  {t('content.colTitle')}
+                  <input name="title" value={c.title} required placeholder={t('content.colTitlePlaceholder')} />
+                </label>
+                <label>
+                  {t('content.colNote')}
+                  <input name="note" value={c.note ?? ''} placeholder={t('content.colNotePlaceholder')} />
+                </label>
+                <label>
+                  {t('content.colWhere')}
+                  <select name="neighborhoodId">
+                    <option value="">{t('content.colWhereAll')}</option>
+                    {data.neighborhoods.map((h) => <option value={h.id} selected={h.id === c.neighborhoodId}>{h.name}</option>)}
+                  </select>
+                </label>
+                <fieldset>
+                  <legend>{t('content.colCats')}</legend>
+                  {data.categories.map((cat) => (
+                    <label class="choice">
+                      <input type="checkbox" name="categoryIds" value={cat.id} checked={c.categoryIds.includes(cat.id)} />
+                      {cat.label}
+                    </label>
+                  ))}
+                </fieldset>
+                <label class="choice">
+                  <input type="checkbox" name="live" checked={c.live} />
+                  {t('content.colLive')}
+                </label>
+                <ReasonField />
+                <p><button class="btn" type="submit">{c.isNew ? t('content.addCollection') : t('content.save')}</button></p>
+              </form>
+              {!c.isNew && (
+                <form method="post" action="/api/admin/content" class="form">
+                  <input type="hidden" name="kind" value="collection-delete" />
+                  <input type="hidden" name="id" value={c.id} />
+                  <input type="hidden" name="back" value={here} />
+                  <ReasonField />
+                  <p><button class="btn" type="submit">{t('content.delete')}</button></p>
+                </form>
+              )}
+            </div>
+          ))}
+        </>
+      )
+    }
+
+    {
+      tab === 'proposals' && (
+        <>
+          {data.proposals.length === 0 && <p class="muted">{t('content.proposalsEmpty')}</p>}
+          {data.proposals.map(({ p, by, byEmail }) => (
+            <form class="card form" method="post" action="/api/admin/content">
+              <input type="hidden" name="proposal" value={p.id} />
+              <input type="hidden" name="back" value={here} />
+              <h2>{p.summary}</h2>
+              <p class="small muted">{t('content.proposedBy', { name: by ?? byEmail ?? '', reason: p.reason })}</p>
+              <ReasonField />
+              <p class="buttons">
+                <button class="btn btn-primary" type="submit" name="decision" value="approve">{t('content.approve')}</button>
+                <button class="btn" type="submit" name="decision" value="reject">{t('content.reject')}</button>
+              </p>
+            </form>
+          ))}
+        </>
+      )
+    }
+  </div>
+</Base>
+<style>
+  .content {
+    max-width: 760px;
+  }
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1rem;
+    margin: 0.8rem 0 1rem;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 0.5rem;
+  }
+  .tabs a[aria-current='page'] {
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .notice {
+    padding: 0.8rem 1rem;
+  }
+  .card.form {
+    margin: 0.8rem 0;
+  }
+  .card.form .form {
+    padding: 0;
+  }
+  .row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 0.8rem;
+  }
+  h2 {
+    font-size: 1.15rem;
+  }
+  .list {
+    padding-left: 1.2rem;
+  }
+  .buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+</style>

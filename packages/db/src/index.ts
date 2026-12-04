@@ -5,3 +5,4 @@ export { runMigrations } from './migrate.ts';
 export * from './io.ts';
 export * from './log.ts';
 export * from './actions.ts';
+export * from './content.ts';

@@ -65,6 +65,7 @@ export const instanceSettings = pgTable(
     boundarySource: text('boundary_source'),
     geocoder: jsonb('geocoder').$type<GeocoderSetting>(),
     otherCommunities: jsonb('other_communities').$type<OtherCommunity[]>().notNull().default([]),
+    intro: text('intro'), // the city page's intro, edited by admins (B-35)
     createdAt: created(),
     updatedAt: updated(),
   },
@@ -507,6 +508,25 @@ export const governanceProposals = pgTable('governance_proposals', {
   objections: jsonb('objections').$type<{ by: string; note: string; at: string }[]>().notNull().default([]),
   createdAt: created(),
 });
+
+// Content edits (B-35): a steward's edit waits here for a different admin who isn't a steward (packages/rules
+// canApprove). `edit` is a ContentEdit from packages/db content.ts; the summary is how the queue shows it.
+export const proposalStatus = pgEnum('proposal_status', ['pending', 'approved', 'rejected']);
+export const contentProposals = pgTable(
+  'content_proposals',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    edit: jsonb('edit').$type<Record<string, unknown>>().notNull(),
+    summary: text('summary').notNull(),
+    reason: text('reason').notNull(),
+    proposedBy: uuid('proposed_by').references(() => users.id, { onDelete: 'set null' }),
+    status: proposalStatus('status').notNull().default('pending'),
+    decidedBy: uuid('decided_by').references(() => users.id, { onDelete: 'set null' }),
+    decidedAt: timestamp('decided_at', { withTimezone: true }),
+    createdAt: created(),
+  },
+  (t) => [index('content_proposals_status_idx').on(t.status, t.createdAt)],
+);
 
 export const scheduledStatus = pgEnum('scheduled_status', ['waiting', 'countered', 'applied', 'withdrawn']);
 // Drastic actions waiting 7 days for the owner or a shopper to counter (decision 0011). The worker applies them.

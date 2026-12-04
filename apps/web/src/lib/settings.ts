@@ -11,6 +11,8 @@ export interface SiteSettings {
   timeZone: string;
   region: string | null;
   country: string;
+  /** The city page's intro, written by admins (B-35). */
+  intro: string | null;
 }
 
 const FALLBACK: SiteSettings = {
@@ -21,6 +23,7 @@ const FALLBACK: SiteSettings = {
   timeZone: 'UTC',
   region: null,
   country: 'us',
+  intro: null,
 };
 const TTL_MS = 60_000;
 let cached: { at: number; value: SiteSettings } | null = null;
@@ -41,6 +44,7 @@ export async function getSettings(): Promise<SiteSettings> {
           timeZone: row.timeZone,
           region: row.regionCode ?? row.region,
           country: row.country,
+          intro: row.intro,
         };
     } catch {
       // A database problem shows on /health; pages fall back to the plain site name.
@@ -48,4 +52,9 @@ export async function getSettings(): Promise<SiteSettings> {
   }
   cached = { at: Date.now(), value };
   return value;
+}
+
+/** Forget the cached settings, after an admin edits them. */
+export function clearSettingsCache(): void {
+  cached = null;
 }

@@ -120,3 +120,34 @@ test('the log checks its own chain, and the public summary shows counts only', a
   await expect(shopper.getByText('Updated the hours after calling the shop')).toHaveCount(0);
   await anon.close();
 });
+
+test("content edits: a moderator's apply at once; a steward's wait for another admin", async ({ page }) => {
+  once();
+  await signIn(page, 'moderator@riverton.example', '/admin/');
+  await page.getByRole('link', { name: 'Edit content' }).click();
+  await page.getByRole('link', { name: 'Intro text' }).click();
+  const city = page.locator('form').filter({ hasText: 'The city page' });
+  await city.getByRole('textbox').first().fill('Riverton’s shops gather along Main St and around the market.');
+  await city.getByLabel(/Reason/).fill('First intro');
+  await city.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('status')).toContainText('Saved: Intro text for the city page');
+  await page.goto('/');
+  await expect(page.locator('.city-intro')).toHaveText('Riverton’s shops gather along Main St and around the market.');
+
+  await signIn(page, 'steward@riverton.example', '/admin/content/?tab=intros');
+  const hood = page.locator('form').filter({ hasText: 'Quiet Corner' }).first();
+  await hood.getByRole('textbox').first().fill('Frames, prints and a quiet lane.');
+  await hood.getByLabel(/Reason/).fill('Walked the lane');
+  await hood.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('status')).toContainText('Proposed: Intro text for a neighborhood');
+  await page.goto('/uptown/quiet-corner/');
+  await expect(page.getByText('Frames, prints and a quiet lane.')).toHaveCount(0);
+
+  await signIn(page, 'moderator@riverton.example', '/admin/content/?tab=proposals');
+  const proposal = page.locator('form').filter({ hasText: 'Intro text for a neighborhood' });
+  await proposal.getByLabel(/Reason/).fill('Reads well');
+  await proposal.getByRole('button', { name: 'Approve' }).click();
+  await expect(page.getByRole('status')).toContainText('Approved: Intro text for a neighborhood');
+  await page.goto('/uptown/quiet-corner/');
+  await expect(page.getByText('Frames, prints and a quiet lane.')).toBeVisible();
+});

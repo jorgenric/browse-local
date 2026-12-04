@@ -3,6 +3,7 @@
 // (or the neighborhoods, in a community without districts), then the shopping blocks.
 import BlockList from '../components/BlockList.astro';
 import Intro from '../components/Intro.astro';
+import { getSettings } from '../lib/settings.ts';
 import MiniMap from '../components/MiniMap.astro';
 import FindShop from '../components/FindShop.astro';
 import Collections from '../components/Collections.astro';
@@ -17,6 +18,7 @@ import { urls } from '../lib/urls.ts';
 interface Props {
   places: Places;
 }
+const settings = await getSettings();
 const { places } = Astro.props;
 const u = urls(places);
 const withShops = places.hoods.filter((h) => h.shops.length);
@@ -27,6 +29,7 @@ const districtsShown = places.districts.filter((d) => d.shops.length);
   <Fragment slot="eyebrow">{t('eyebrow.city')}</Fragment>
   <MiniMap slot="map" hoods={places.hoods} shops={places.shops} tints={places.shows('district') ? tints : undefined} hrefFor={(s) => u.hood(s)} label={t('map.city', { community: places.communityName })} />
 </Intro>
+{settings.intro && <p class="city-intro">{settings.intro}</p>}
 {
   places.shows('district') ? (
     <nav class="places" aria-label={t('city.districts')}>

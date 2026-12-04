@@ -239,6 +239,10 @@ export const shopContent = pgTable('shop_content', {
   moreItems: text('more_items').array().notNull().default([]),
   visit: jsonb('visit').$type<VisitDetails>().notNull().default({}),
   theme: jsonb('theme').$type<Record<string, string>>().notNull().default({}),
+  freeform: text('freeform'), // the owner's own section, rendered safely (B-30)
+  // The storefront builder autosaves here; publishing copies it to the columns above (B-30).
+  draft: jsonb('draft').$type<Record<string, unknown>>(),
+  draftSavedAt: timestamp('draft_saved_at', { withTimezone: true }),
   publishedAt: timestamp('published_at', { withTimezone: true }),
   createdAt: created(),
   updatedAt: updated(),

@@ -45,6 +45,7 @@ const STATUSES = ['open', 'temporarily-closed', 'closing', 'moved'] as const;
     <p class="muted">
       {owner ? t('owner.roleOwner') : t('owner.roleEditor')} {t('owner.lede')} <a href={`/shop/${shop.slug}/`}>{t('owner.viewPage')}</a>
     </p>
+    <p><a class="btn btn-primary" href={`/shop/${shop.slug}/build/`}>{t('build.link')}</a></p>
     {doneText && <p class="card notice" role="status">{doneText}</p>}
     {errorText && <p class="card notice form-error" role="alert">{errorText}</p>}
 

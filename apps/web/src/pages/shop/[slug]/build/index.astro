@@ -1,0 +1,433 @@
+---
+// The storefront builder (B-30): seven skippable steps in one form that autosaves, a progress meter, and a live preview
+// of the draft beside it (behind a link on phones). Works without scripts: "Save the draft" and "Publish" post the form.
+import Base from '../../../../layouts/Base.astro';
+import { DAY_NAMES, STEPS, THEMES, missing } from '@browse-local/rules';
+import { t, type MessageKey } from '../../../../i18n/index.ts';
+import { getSessionUser } from '../../../../lib/auth.ts';
+import { ITEM_TAGS, loadBuilder } from '../../../../lib/builder.ts';
+import { memberOf } from '../../../../lib/owner.ts';
+import { photoUrl, photosFor } from '../../../../lib/photos.ts';
+
+const slug = Astro.params.slug ?? '';
+const user = await getSessionUser(Astro.cookies);
+if (!user?.complete) return Astro.redirect(`/signin/?next=${encodeURIComponent(`/shop/${slug}/build/`)}`, 303);
+const m = await memberOf(user, slug);
+if (!m) return Astro.rewrite('/404');
+const { shop } = m;
+const { draft, items, unpublished } = await loadBuilder(m);
+const shopPhotos = await photosFor(shop.id);
+const has = (k: string) => shopPhotos.some((p) => p.kind === k);
+const todo = missing(draft, { storefront: has('storefront'), interior: has('interior'), owner: has('owner'), items: items.length });
+const done = Astro.url.searchParams.get('done');
+const error = Astro.url.searchParams.get('error');
+const DONE: Record<string, MessageKey> = { saved: 'build.saved', published: 'build.published', item: 'build.itemAdded', 'item-removed': 'build.itemRemoved' };
+const hours = draft.hours ?? Array.from({ length: 7 }, () => ({ open: '', close: '', closed: true }));
+const preview = `/shop/${shop.slug}/?preview=draft`;
+const photosOf = (kind: string) => shopPhotos.filter((p) => p.kind === kind);
+---
+<Base title={t('build.title', { shop: shop.name })}>
+  <div class="builder">
+    <div class="edit">
+      <h1>{t('build.title', { shop: shop.name })}</h1>
+      <p class="muted">{t('build.lede')}</p>
+      {done && DONE[done] && <p class="card notice" role="status">{t(DONE[done])}</p>}
+      {error && <p class="card notice form-error" role="alert">{t(`build.error.${error}` as MessageKey)}</p>}
+      {unpublished && !done && <p class="card notice">{t('build.unpublished')}</p>}
+
+      <nav class="card progress" aria-labelledby="progress-h">
+        <h2 id="progress-h">{todo.length ? t('build.progress') : t('build.progressDone')}</h2>
+        <meter min="0" max="9" value={9 - todo.length} aria-label={t('build.progress')}></meter>
+        {todo.length > 0 && <ul>{todo.map((x) => <li><a href={`#${x.step}`}>{t(`build.missing.${x.key}` as MessageKey)}</a></li>)}</ul>}
+        <p class="steps small">{STEPS.map((s) => <a href={`#${s}`}>{t(`build.step.${s}`)}</a>)}</p>
+      </nav>
+
+      <form id="draft" class="draft" method="post" action="/api/owner/draft">
+        <input type="hidden" name="slug" value={shop.slug} />
+
+        <fieldset id="basics" class="card form">
+          <legend><h2>{t('build.step.basics')}</h2></legend>
+          <label>
+            {t('build.tagline')}
+            <span class="hint">{t('build.taglineHint')}</span>
+            <input name="tagline" maxlength="120" value={draft.tagline} placeholder={t('build.taglinePlaceholder')} />
+          </label>
+          <fieldset class="hours">
+            <legend>{t('build.hours')} <span class="hint">{t('build.hoursHint')}</span></legend>
+            {
+              DAY_NAMES.map((day, i) => (
+                <div class="day" data-day={i}>
+                  <span class="dayname">{day}</span>
+                  <label class="inline">
+                    <span class="sr-only">{day} </span>{t('build.open')}
+                    <input type="time" name={`open${i}`} value={hours[i]!.open} />
+                  </label>
+                  <label class="inline">
+                    <span class="sr-only">{day} </span>{t('build.close')}
+                    <input type="time" name={`close${i}`} value={hours[i]!.close} />
+                  </label>
+                  <label class="choice">
+                    <input type="checkbox" name={`closed${i}`} checked={hours[i]!.closed} />
+                    <span><span class="sr-only">{day} </span>{t('build.closed')}</span>
+                  </label>
+                </div>
+              ))
+            }
+            <p class="copy" hidden>
+              <button class="btn" type="button" data-copy="weekdays">{t('build.copyWeekdays')}</button>
+              <button class="btn" type="button" data-copy="all">{t('build.copyAll')}</button>
+            </p>
+          </fieldset>
+        </fieldset>
+
+        {
+          (['front', 'inside'] as const).map((step) => (
+            <fieldset id={step} class="card form">
+              <legend><h2>{t(`build.step.${step}`)}</h2></legend>
+              <p class="hint">{t(step === 'front' ? 'build.frontHint' : 'build.insideHint')}</p>
+              <div class="thumbs">
+                {photosOf(step === 'front' ? 'storefront' : 'interior').map((p) => (
+                  <img src={photoUrl(p.storageKey, 480)} alt={p.caption ?? ''} width="160" height="120" loading="lazy" />
+                ))}
+              </div>
+              <p class="small">{t('build.photosHint')} <a href={`/shop/${shop.slug}/owner/#photos`}>{t('build.photosLink')}</a></p>
+            </fieldset>
+          ))
+        }
+
+        <fieldset id="who" class="card form">
+          <legend><h2>{t('build.step.who')}</h2></legend>
+          <label>
+            {t('build.story')}
+            <span class="hint">{t('build.storyHint')}</span>
+            <textarea name="story" rows="6" placeholder={t('build.storyPlaceholder')}>{draft.story.join('\n\n')}</textarea>
+          </label>
+          <label>
+            {t('build.ownerLine')}
+            <input name="ownerLine" maxlength="200" value={draft.ownerLine} placeholder={t('build.ownerLinePlaceholder')} />
+          </label>
+        </fieldset>
+
+        <fieldset id="carry" class="card form">
+          <legend><h2>{t('build.step.carry')}</h2></legend>
+          <label>
+            {t('build.knownFor')}
+            <span class="hint">{t('build.knownForHint')}</span>
+            <textarea name="knownFor" rows="4" placeholder={t('build.knownForPlaceholder')}>{draft.knownFor.join('\n')}</textarea>
+          </label>
+          <label>
+            {t('build.unexpected')}
+            <textarea name="unexpected" rows="3" placeholder={t('build.unexpectedPlaceholder')}>{draft.unexpected.join('\n')}</textarea>
+          </label>
+          <label>
+            {t('build.moreItems')}
+            <span class="hint">{t('build.moreItemsHint')}</span>
+            <textarea name="moreItems" rows="5" placeholder={t('build.moreItemsPlaceholder')}>{draft.moreItems.join('\n')}</textarea>
+          </label>
+        </fieldset>
+
+        <fieldset id="visit" class="card form">
+          <legend><h2>{t('build.step.visit')}</h2></legend>
+          {
+            (['parking', 'transit', 'access', 'calls'] as const).map((k) => (
+              <label>
+                {t(`build.${k}`)}
+                {k === 'access' && <span class="hint">{t('build.accessHint')}</span>}
+                <textarea name={k} rows="2" maxlength="300" placeholder={t(`build.${k}Placeholder`)}>{draft.visit[k]}</textarea>
+              </label>
+            ))
+          }
+        </fieldset>
+
+        <fieldset id="style" class="card form">
+          <legend><h2>{t('build.step.style')}</h2></legend>
+          <fieldset>
+            <legend>{t('build.theme')} <span class="hint">{t('build.themeHint')}</span></legend>
+            <div class="themes">
+              {
+                THEMES.map((th) => (
+                  <label class="choice theme">
+                    <input type="radio" name="theme" value={th.key} checked={draft.theme === th.key} />
+                    <span class="swatch" style={`background:${th.vars.bg};border-color:${th.vars.line}`} aria-hidden="true">
+                      <span style={`background:${th.vars.accent}`} />
+                    </span>
+                    <span>
+                      <strong>{th.name}</strong>
+                      <span class="hint">{th.note}</span>
+                    </span>
+                  </label>
+                ))
+              }
+            </div>
+          </fieldset>
+          <label>
+            {t('build.freeform')}
+            <span class="hint">{t('build.freeformHint')}</span>
+            <textarea name="freeform" rows="6" maxlength="3000" placeholder={t('build.freeformPlaceholder')}>{draft.freeform}</textarea>
+          </label>
+        </fieldset>
+
+        <div class="card bar">
+          <span class="saved small muted" aria-live="polite"></span>
+          <button class="btn" type="submit">{t('build.save')}</button>
+          <a class="btn preview-link" href={preview} target="_blank">{t('build.preview')}</a>
+          <button class="btn btn-primary" type="submit" formaction="/api/owner/publish">{t('build.publish')}</button>
+        </div>
+      </form>
+
+      <section class="items" aria-labelledby="items-h">
+        <h2 id="items-h">{t('build.items')}</h2>
+        <p class="muted">{t('build.itemsHint')}</p>
+        <ul class="rows">
+          {
+            items.map(({ item, photo }) => (
+              <li class="card">
+                {photo && <img src={photoUrl(photo.storageKey, 480)} alt="" width="64" height="48" />}
+                <span>
+                  {item.tag && <strong>{item.tag}: </strong>}
+                  {item.title}
+                  {item.caption && <span class="muted"> · {item.caption}</span>}
+                </span>
+                <form method="post" action="/api/owner/remove-item">
+                  <input type="hidden" name="slug" value={shop.slug} />
+                  <input type="hidden" name="id" value={item.id} />
+                  <button class="btn" type="submit">{t('owner.remove')}</button>
+                </form>
+              </li>
+            ))
+          }
+        </ul>
+        {
+          items.length < 12 && (
+            <form class="card form" method="post" action="/api/owner/add-item" enctype="multipart/form-data">
+              <input type="hidden" name="slug" value={shop.slug} />
+              <label>
+                {t('build.itemTitle')}
+                <input name="title" maxlength="80" required placeholder={t('build.itemTitlePlaceholder')} />
+              </label>
+              <label>
+                {t('build.itemCaption')}
+                <input name="caption" maxlength="160" placeholder={t('build.itemCaptionPlaceholder')} />
+              </label>
+              <label>
+                {t('build.itemTag')}
+                <select name="tag">
+                  <option value="">{t('build.itemTagNone')}</option>
+                  {ITEM_TAGS.map((tag) => <option>{tag}</option>)}
+                </select>
+              </label>
+              <label>
+                {t('build.itemPhoto')}
+                <span class="hint">{t('build.itemPhotoHint')}</span>
+                <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" />
+              </label>
+              <p><button class="btn btn-primary" type="submit">{t('build.addItem')}</button></p>
+            </form>
+          )
+        }
+      </section>
+    </div>
+    <aside class="preview" aria-label={t('build.previewTitle')}>
+      <iframe src={preview} title={t('build.previewTitle')} loading="lazy"></iframe>
+    </aside>
+  </div>
+</Base>
+<script is:inline define:vars={{ savedLabel: t('build.autosaved', { time: '{time}' }), savingLabel: t('build.saving'), failedLabel: t('build.saveFailed') }}>
+  // Autosave a moment after typing stops, refresh the preview, and offer "copy Monday" buttons for hours.
+  const form = document.getElementById('draft');
+  const status = form.querySelector('.saved');
+  const frame = document.querySelector('.preview iframe');
+  let timer;
+  const save = async () => {
+    status.textContent = savingLabel;
+    try {
+      const res = await fetch(form.action, { method: 'POST', body: new FormData(form), headers: { accept: 'application/json' } });
+      if (!res.ok) throw new Error(String(res.status));
+      status.textContent = savedLabel.replace('{time}', new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }));
+      if (frame && getComputedStyle(frame).display !== 'none') frame.contentWindow?.location.reload();
+    } catch {
+      status.textContent = failedLabel;
+    }
+  };
+  form.addEventListener('input', () => {
+    clearTimeout(timer);
+    timer = setTimeout(save, 1200);
+  });
+  const copy = form.querySelector('.copy');
+  copy.hidden = false;
+  copy.addEventListener('click', (e) => {
+    const which = e.target.closest('[data-copy]')?.dataset.copy;
+    if (!which) return;
+    const get = (i, k) => form.elements[`${k}${i}`];
+    for (let i = 1; i < (which === 'all' ? 7 : 5); i++) {
+      get(i, 'open').value = get(0, 'open').value;
+      get(i, 'close').value = get(0, 'close').value;
+      get(i, 'closed').checked = get(0, 'closed').checked;
+    }
+    form.dispatchEvent(new Event('input'));
+  });
+</script>
+<style>
+  .builder {
+    display: grid;
+    gap: 1.5rem;
+  }
+  @media (min-width: 1100px) {
+    .builder {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      max-width: none;
+    }
+    .preview-link {
+      display: none;
+    }
+  }
+  .preview {
+    display: none;
+  }
+  @media (min-width: 1100px) {
+    .preview {
+      display: block;
+      position: sticky;
+      top: 1rem;
+      height: calc(100vh - 2rem);
+    }
+  }
+  .preview iframe {
+    width: 100%;
+    height: 100%;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+  .notice,
+  .progress {
+    padding: 0.8rem 1rem;
+  }
+  .progress h2 {
+    font-size: 1.05rem;
+    margin: 0 0 0.4rem;
+  }
+  .progress meter {
+    width: 100%;
+  }
+  .progress ul {
+    margin: 0.5rem 0;
+    padding-left: 1.2rem;
+  }
+  .steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem 0.9rem;
+    margin: 0.4rem 0 0;
+  }
+  .draft {
+    display: grid;
+    gap: 1rem;
+    margin-top: 1rem;
+  }
+  .draft > fieldset {
+    border: 1px solid var(--line);
+  }
+  legend h2 {
+    margin: 0;
+    font-size: 1.2rem;
+  }
+  .day {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 0.8rem;
+  }
+  .dayname {
+    width: 6.5rem;
+    font-weight: 600;
+  }
+  .form label.inline {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-weight: 400;
+  }
+  .copy {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .thumbs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .thumbs img {
+    width: 160px;
+    height: 120px;
+    object-fit: cover;
+    border-radius: 8px;
+  }
+  .themes {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 0.6rem;
+  }
+  .theme {
+    align-items: flex-start !important;
+  }
+  .theme .hint {
+    display: block;
+  }
+  .swatch {
+    flex: none;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 8px;
+    border: 1px solid;
+    display: grid;
+    place-items: center;
+  }
+  .swatch span {
+    width: 0.9rem;
+    height: 0.9rem;
+    border-radius: 50%;
+  }
+  .bar {
+    position: sticky;
+    bottom: 0.5rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.6rem 0.8rem;
+    z-index: 2;
+  }
+  .bar .saved {
+    margin-right: auto;
+  }
+  .items {
+    margin-top: 1.8rem;
+  }
+  .rows {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: 0.5rem;
+  }
+  .rows li {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    padding: 0.5rem 0.8rem;
+  }
+  .rows li > span {
+    flex: 1;
+    overflow-wrap: anywhere;
+  }
+  .rows img {
+    width: 64px;
+    height: 48px;
+    object-fit: cover;
+    border-radius: 6px;
+  }
+  .rows form {
+    margin: 0;
+  }
+</style>

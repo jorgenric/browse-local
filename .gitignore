@@ -10,6 +10,8 @@
 node_modules/
 dist/
 build/
+# ...but not pages named "build" (the storefront builder)
+!apps/web/src/pages/**/build/
 .astro/
 .next/
 __pycache__/

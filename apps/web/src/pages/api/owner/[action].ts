@@ -15,6 +15,7 @@ import {
   setStatus,
   type StatusChoice,
 } from '../../../lib/owner.ts';
+import { addItem, draftInput, publish, removeItem, saveDraft } from '../../../lib/builder.ts';
 import { OWNER_KINDS, addPhoto, removePhoto, type OwnerKind } from '../../../lib/photos.ts';
 
 const CHOICES: StatusChoice[] = ['open', 'temporarily-closed', 'closing', 'moved'];
@@ -27,6 +28,7 @@ export const POST: APIRoute = async ({ params, request, cookies, redirect, url }
   const user = await getSessionUser(cookies);
   if (!user?.complete) return redirect(`/signin/?next=${encodeURIComponent(tools)}`, 303);
   const back = (q: string, hash = '') => redirect(`${tools}?${q}${hash}`, 303);
+  const build = (q: string, hash = '') => redirect(`/shop/${slug}/build/?${q}${hash}`, 303);
 
   if (params.action === 'accept') {
     const r = await acceptInvite(user, slug, field(form, 'token'));
@@ -80,6 +82,33 @@ export const POST: APIRoute = async ({ params, request, cookies, redirect, url }
       if (removed) await refresh(slug, removed);
       return back('done=photo-removed', '#photos');
     }
+    case 'draft': {
+      await saveDraft(m, draftInput(form));
+      if (request.headers.get('accept')?.includes('application/json'))
+        return new Response(JSON.stringify({ saved: new Date().toISOString() }), {
+          headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
+        });
+      return build('done=saved');
+    }
+    case 'publish': {
+      await saveDraft(m, draftInput(form));
+      const r = await publish(m);
+      return r === 'published' ? build('done=published') : build(`error=${r}`);
+    }
+    case 'add-item': {
+      const file = form.get('photo');
+      const photo = file instanceof File && file.size > 0 ? new Uint8Array(await file.arrayBuffer()) : null;
+      const err = await addItem(m, {
+        title: field(form, 'title'),
+        caption: field(form, 'caption'),
+        tag: field(form, 'tag'),
+        photo,
+      });
+      return err ? build(`error=${err}`, '#carry') : build('done=item', '#carry');
+    }
+    case 'remove-item':
+      await removeItem(m, field(form, 'id'));
+      return build('done=item-removed', '#carry');
     case 'invite': {
       const email = normalizeEmail(field(form, 'email'));
       if (!validEmail(email)) return back('error=email', '#editors');

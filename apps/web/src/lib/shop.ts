@@ -1,6 +1,6 @@
 // One shop's page data (B-22): its facts, the owner's content, featured items, recent visible updates, and neighbors on
 // the same street and more of the same kind nearby. Only listed shops that aren't hidden have pages.
-import { categories, featuredItems, neighborhoods, ownerUpdates, shopContent, shops } from '@browse-local/db';
+import { categories, featuredItems, neighborhoods, ownerUpdates, photos, shopContent, shops } from '@browse-local/db';
 import { and, desc, eq, ne } from 'drizzle-orm';
 import { getDb } from './db.ts';
 import { getPlaces, type ShopView } from './places.ts';
@@ -19,8 +19,15 @@ export async function getShopPage(slug: string) {
     .limit(1);
   if (!row) return null;
   const items = await db
-    .select()
+    .select({
+      id: featuredItems.id,
+      title: featuredItems.title,
+      caption: featuredItems.caption,
+      tag: featuredItems.tag,
+      photoKey: photos.storageKey,
+    })
     .from(featuredItems)
+    .leftJoin(photos, and(eq(photos.id, featuredItems.photoId), eq(photos.status, 'live')))
     .where(eq(featuredItems.shopId, row.shop.id))
     .orderBy(featuredItems.sortOrder, desc(featuredItems.addedAt));
   const updates = await db

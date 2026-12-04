@@ -4,7 +4,7 @@
 // public facts and what they likely carry.
 import Base from '../../../layouts/Base.astro';
 import ShopList from '../../../components/ShopList.astro';
-import { DAY_NAMES, closedNow, effectiveStatus, formatDay, parseHours, shortStreetName, todayIn } from '@browse-local/rules';
+import { type Draft, DAY_NAMES, draftHours, renderFreeform, themeStyle, closedNow, effectiveStatus, formatDay, parseHours, shortStreetName, todayIn } from '@browse-local/rules';
 import { t, type MessageKey } from '../../../i18n/index.ts';
 import { getShopPage } from '../../../lib/shop.ts';
 import { getSettings } from '../../../lib/settings.ts';
@@ -16,11 +16,24 @@ import { siteOrigin } from '../../../lib/site.ts';
 import { photoSrcset, photoUrl } from '../../../lib/photos.ts';
 import { getSessionUser } from '../../../lib/auth.ts';
 import { memberOf } from '../../../lib/owner.ts';
+import { loadBuilder } from '../../../lib/builder.ts';
 
 const page = await getShopPage(Astro.params.slug ?? '');
 if (!page) return Astro.rewrite('/404');
 const settings = await getSettings();
-const { shop, category, hood, content, items, updates, photos, nextDoor, nearby, places } = page;
+const { shop: storedShop, category, hood, content: stored, items, updates, photos, nextDoor, nearby, places } = page;
+// Signed-in visitors get a private, uncached page (middleware), so members can see their owner tools link.
+const sessionUser = Astro.cookies.has('bl_session') ? await getSessionUser(Astro.cookies) : null;
+const member = sessionUser?.complete ? await memberOf(sessionUser, storedShop.slug) : null;
+// Members can preview their builder draft (B-30); everyone else sees what's published.
+const previewing = !!member && Astro.url.searchParams.get('preview') === 'draft';
+const draft: Draft | null = previewing ? (await loadBuilder(member!)).draft : null;
+const content = draft
+  ? { ...draft, ownerLine: draft.ownerLine || null, freeform: draft.freeform || null, theme: { key: draft.theme } }
+  : stored?.publishedAt
+    ? stored
+    : null;
+const shop = draft ? { ...storedShop, hours: draftHours(draft) ?? storedShop.hours } : storedShop;
 const storefrontPhoto = photos.find((p) => p.kind === 'storefront');
 const logo = photos.find((p) => p.kind === 'logo');
 const gallery = photos.filter((p) => p.kind === 'interior' || p.kind === 'owner');
@@ -55,9 +68,6 @@ const statusText =
       : status === 'closed' || status === 'moved'
         ? t(`shop.status.${status}`)
         : null;
-// Signed-in visitors get a private, uncached page (middleware), so members can see their owner tools link.
-const sessionUser = Astro.cookies.has('bl_session') ? await getSessionUser(Astro.cookies) : null;
-const member = sessionUser?.complete ? await memberOf(sessionUser, shop.slug) : null;
 const streetShort = shop.street ? shortStreetName(shop.street) : null;
 const jsonLd = jsonLdText(
   storeJsonLd({
@@ -80,8 +90,10 @@ const jsonLd = jsonLdText(
 ---
 <Base title={shop.name} description={content?.tagline ?? `${shop.name}, ${hood?.name ?? ''}`}>
   <script slot="head" type="application/ld+json" set:html={jsonLd} />
+  <div class:list={['shop-page', { themed: !!(claimed && content) }]} style={claimed && content ? themeStyle((content.theme as { key?: string }).key) : undefined}>
   {claimMessage && <p class="card claimed-note" role="status">{claimMessage}</p>}
-  {member && <p class="card claimed-note"><a href={`/shop/${shop.slug}/owner/`}>{t('owner.link')}</a></p>}
+  {previewing && <p class="card claimed-note" role="note">{t('build.previewNote')}</p>}
+  {member && !previewing && <p class="card claimed-note"><a href={`/shop/${shop.slug}/owner/`}>{t('owner.link')}</a></p>}
   {
     statusText && (
       <section class:list={['card', 'status-banner', status]} role="note" aria-label={t('owner.status')}>
@@ -154,6 +166,9 @@ const jsonLd = jsonLdText(
             <ul class="items">
               {items.map((it) => (
                 <li class="card">
+                  {it.photoKey && (
+                    <img src={photoUrl(it.photoKey, 480)} srcset={photoSrcset(it.photoKey, 960)} sizes="(min-width: 760px) 240px, 50vw" alt="" loading="lazy" />
+                  )}
                   {it.tag && <span class="tag">{it.tag}</span>}
                   <strong>{it.title}</strong>
                   {it.caption && <span class="muted">{it.caption}</span>}
@@ -268,6 +283,15 @@ const jsonLd = jsonLdText(
   }
 
   {
+    claimed && content?.freeform && (
+      <section class="freeform" aria-labelledby="freeform-h">
+        <h2 id="freeform-h">{t('shop.freeform', { shop: shop.name })}</h2>
+        <div set:html={renderFreeform(content.freeform)} />
+      </section>
+    )
+  }
+
+  {
     shop.social.length > 0 && (
       <section class="touch card" aria-labelledby="touch-h">
         <h2 id="touch-h">{t('shop.touch', { shop: shop.name })}</h2>
@@ -330,6 +354,7 @@ const jsonLd = jsonLdText(
       </section>
     )
   }
+  </div>
 </Base>
 
 <script>
@@ -387,6 +412,26 @@ const jsonLd = jsonLdText(
   .back a {
     /* Darker than --accent: the accent alone is just under the contrast minimum for text on the page background. */
     color: color-mix(in srgb, var(--accent) 80%, #000);
+  }
+  .themed {
+    background: var(--bg);
+    color: var(--ink);
+    border-radius: var(--radius);
+    padding: 1rem;
+    margin: 0 -1rem;
+  }
+  .themed :is(h1, h2, h3) {
+    font-family: var(--op-heading, inherit);
+  }
+  .items img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: 8px;
+  }
+  .freeform :global(h3) {
+    margin: 1rem 0 0.3rem;
   }
   .status-banner {
     padding: 0.9rem 1.1rem;

@@ -13,3 +13,5 @@ export * from './admin.ts';
 export * from './log.ts';
 export * from './totp.ts';
 export * from './status.ts';
+export * from './themes.ts';
+export * from './content.ts';

@@ -101,7 +101,9 @@ test('photos: uploaded without location data, shown on the page, and reportable'
     ['The storefront, from the street', ''],
     ['Inside the shop', 'The yarn wall'],
   ] as const) {
-    await page.getByLabel(/^Photo/).setInputFiles({ name: 'shop.jpg', mimeType: 'image/jpeg', buffer: jpeg });
+    await page
+      .locator('#photos input[type=file]')
+      .setInputFiles({ name: 'shop.jpg', mimeType: 'image/jpeg', buffer: jpeg });
     await page.getByLabel('What it shows').selectOption({ label: kind });
     await page.getByLabel('Caption (optional)').fill(caption);
     await page.getByRole('button', { name: 'Add the photo' }).click();
@@ -120,4 +122,59 @@ test('photos: uploaded without location data, shown on the page, and reportable'
 
   await page.getByRole('button', { name: 'Report this photo' }).click();
   await expect(page.getByRole('status')).toContainText('An admin will look at that photo');
+});
+
+test('the storefront builder saves a draft, previews it, and publishes', async ({ page, browser }) => {
+  test.skip(test.info().project.name !== 'desktop', 'changes data: runs once');
+  await signIn(page, owner, TOOLS);
+  await page.getByRole('link', { name: 'Edit your storefront' }).click();
+  await expect(page.getByRole('heading', { name: 'Storefront builder for Harbor Yarn Co' })).toBeVisible();
+  await page.getByLabel(/One line about your shop/).fill('Hand-dyed yarn and a big table for knitting together');
+  await page.getByLabel('Monday Opens').fill('10:00');
+  await page.getByLabel('Monday Closes').fill('18:00');
+  await page.getByLabel('Monday Closed').uncheck();
+  await page.getByRole('button', { name: 'Copy Monday to weekdays' }).click();
+  await page.getByLabel(/^Known for/).fill('- Sock yarn\n- Hand-dyed wool\n- sock yarn');
+  await page.getByRole('radio', { name: /Harbor/ }).check();
+  await page.getByLabel(/Your own section/).fill('## Classes\n- **Mondays**: beginners\n<script>alert(1)</script>');
+  await page.getByRole('button', { name: 'Save the draft' }).click();
+  await expect(page.getByRole('status')).toContainText('Draft saved');
+
+  // Shoppers don't see the draft; the owner's preview does.
+  const anon = await browser.newContext({ baseURL: test.info().project.use.baseURL });
+  const shopper = await anon.newPage();
+  await shopper.goto(`${SHOP}?preview=draft`);
+  await expect(shopper.getByText('Hand-dyed yarn and a big table')).toHaveCount(0);
+  await page.goto(`${SHOP}?preview=draft`);
+  await expect(page.getByText('Preview: only you see this draft')).toBeVisible();
+  await expect(page.locator('.tagline')).toHaveText('Hand-dyed yarn and a big table for knitting together');
+
+  // Publish, then add a featured item with a photo.
+  await page.goto(`${SHOP}build/`);
+  await expect(page.getByLabel('Wednesday Opens')).toHaveValue('10:00');
+  await expect(page.getByLabel('Saturday Closed')).toBeChecked();
+  await page.getByRole('button', { name: 'Publish' }).click();
+  await expect(page.getByRole('status')).toContainText('Published');
+  const jpeg = await sharp({ create: { width: 900, height: 700, channels: 3, background: '#2b5d8a' } })
+    .jpeg()
+    .toBuffer();
+  await page.getByLabel(/^Item/).fill('Harbor Fog sock yarn');
+  await page.getByLabel('Label (optional)').selectOption('Local maker');
+  await page
+    .locator('.items input[type=file]')
+    .setInputFiles({ name: 'item.jpg', mimeType: 'image/jpeg', buffer: jpeg });
+  await page.getByRole('button', { name: 'Add the item' }).click();
+  await expect(page.getByRole('status')).toContainText('Item added');
+
+  await shopper.goto(SHOP);
+  await expect(shopper.locator('.tagline')).toHaveText('Hand-dyed yarn and a big table for knitting together');
+  await expect(shopper.locator('.pills li')).toHaveText(['Sock yarn', 'Hand-dyed wool']);
+  await expect(shopper.getByRole('heading', { name: 'Classes' })).toBeVisible();
+  await expect(shopper.locator('.freeform strong')).toHaveText('Mondays');
+  await expect(shopper.locator('.freeform script')).toHaveCount(0);
+  await expect(shopper.locator('.shop-page.themed')).toHaveAttribute('style', /--accent:#1f4e79/);
+  await expect(shopper.locator('.hours')).toContainText('Friday');
+  await expect(shopper.locator('ul.items li')).toContainText('Harbor Fog sock yarn');
+  await expect(shopper.locator('ul.items img')).toHaveCount(1);
+  await anon.close();
 });

@@ -8,6 +8,7 @@ const catalogs: Record<string, Record<MessageKey, string>> = { en };
 
 /** The message for a key, with {name} placeholders filled in. Unknown placeholders are left as written. */
 export function t(key: MessageKey, vars: Record<string, string | number> = {}, locale = 'en'): string {
-  const text = (catalogs[locale] ?? en)[key] ?? en[key];
+  // Keys are checked when the app is built; one built from a query string can still miss, so show the key, not an error.
+  const text: string = (catalogs[locale] ?? en)[key] ?? en[key] ?? key;
   return text.replace(/\{(\w+)\}/g, (m, name: string) => (name in vars ? String(vars[name]) : m));
 }

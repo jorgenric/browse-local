@@ -6,7 +6,7 @@ import Base from '../../../layouts/Base.astro';
 import ReasonField from '../../../components/ReasonField.astro';
 import { t, type MessageKey } from '../../../i18n/index.ts';
 import { getSessionUser } from '../../../lib/auth.ts';
-import { currentAdmin } from '../../../lib/admin.ts';
+import { actionLabel, currentAdmin } from '../../../lib/admin.ts';
 import { editorData, needsALook, shopForFix } from '../../../lib/content-admin.ts';
 import { getPlaces } from '../../../lib/places.ts';
 import { ACTIONS, type ActionId } from '@browse-local/rules';
@@ -26,7 +26,17 @@ const look = tab === 'shops' ? await needsALook() : [];
 const slug = q.get('slug') ?? '';
 const shop = tab === 'shops' && slug ? await shopForFix(slug) : null;
 const here = `/admin/content/?tab=${tab}${shop ? `&slug=${shop.slug}` : ''}`;
+const CONTENT_ERRORS = ['reason', 'role', 'input', 'missing', 'taken', 'not-admin'];
 const done = q.get('done');
+// Results come from the content service (applied, proposed…) or, for status and hiding, the action service.
+const actionVars = { action: actionLabel(q.get('action') ?? ''), shop: q.get('shop') ?? '', date: q.get('date') ?? '', why: q.get('why') ?? '', to: q.get('to') ?? '' };
+const doneText = !done
+  ? null
+  : done === 'blocked'
+    ? t(actionVars.to ? 'admin.done.blockedTo' : 'admin.done.blocked', actionVars)
+    : done === 'done' || done === 'scheduled'
+      ? t(`admin.done.${done}`, actionVars)
+      : t(`content.done.${done}` as MessageKey, { what: q.get('what') ?? '' });
 const error = q.get('error');
 const TABS = ['shops', 'intros', 'places', 'categories', 'blocks', 'collections', 'proposals'] as const;
 const SHOP_ACTIONS: ActionId[] = ['confirm-open', 'mark-closed', 'hide-listing', 'hide-all-photos', 'emergency-hide', 'emergency-freeze'];
@@ -46,8 +56,8 @@ const districtName = (id: string | null) => data.districts.find((d) => d.id === 
         ))
       }
     </nav>
-    {done && <p class="card notice" role="status">{t(`content.done.${done}` as MessageKey, { what: q.get('what') ?? '' })}</p>}
-    {error && <p class="card notice form-error" role="alert">{t(`content.error.${error}` as MessageKey)}</p>}
+    {done && <p class="card notice" role="status">{doneText}</p>}
+    {error && <p class="card notice form-error" role="alert">{t((CONTENT_ERRORS.includes(error) ? `content.error.${error}` : `admin.error.${error}`) as MessageKey)}</p>}
 
     {
       tab === 'shops' && (

@@ -12,6 +12,8 @@ const shop = (slug: string, hoodSlug: string) => ({
   glyphs: [],
   claimed: false,
   status: 'open' as const,
+  tagline: null,
+  photoKey: null,
   kind: null,
   number: 1,
   street: 'Main Street',

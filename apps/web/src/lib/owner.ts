@@ -11,6 +11,7 @@ import { getDb } from './db.ts';
 import { sendMail } from './mail.ts';
 import { maskPhone, sendText } from './phone.ts';
 import { clearPlacesCache, getPlaces } from './places.ts';
+import { clearSearchIndex } from './search-index.ts';
 
 export const MAX_EDITORS = 5;
 export const UPDATE_TAGS = ['New stock', 'Event', 'Hours', 'Sale', 'Seasonal'] as const;
@@ -39,7 +40,10 @@ export async function memberOf(user: { id: string; email: string }, slug: string
 /** Clear a shop's pages, and any other paths (such as a removed photo's), from the CDN and the local cache. */
 export async function refresh(slug: string, extra: string[] = []) {
   const places = await getPlaces();
-  await purge([...(places ? pagesFor({ kind: 'shop', slug }, places) : []), ...extra], [clearPlacesCache]);
+  await purge(
+    [...(places ? pagesFor({ kind: 'shop', slug }, places) : []), ...extra],
+    [clearPlacesCache, clearSearchIndex],
+  );
 }
 
 // ---- Store updates ------------------------------------------------------------------------------------------------

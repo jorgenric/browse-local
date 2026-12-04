@@ -178,3 +178,13 @@ test('the storefront builder saves a draft, previews it, and publishes', async (
   await expect(shopper.locator('ul.items img')).toHaveCount(1);
   await anon.close();
 });
+
+test('published owner content reaches lists, search and the street walk', async ({ page }) => {
+  test.skip(test.info().project.name !== 'desktop', 'runs after the builder test');
+  const hood = await page.request.get('/api/walk?scope=city');
+  const walk = (await hood.json()) as { groups: { shops: { slug: string; photo: string | null }[] }[] };
+  const yarn = walk.groups.flatMap((g) => g.shops).find((s) => s.slug === 'harbor-yarn-co');
+  expect(yarn?.photo).toMatch(/^\/media\/photos\/.+-480\.webp$/);
+  await page.goto('/search/?q=sock+yarn');
+  await expect(page.locator('.results')).toContainText('Harbor Yarn Co');
+});

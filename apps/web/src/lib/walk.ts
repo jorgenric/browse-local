@@ -4,6 +4,7 @@
 // starred (decision 0028). Sent to the browser as compact JSON, loaded when the street view opens (decision 0031).
 import { shortStreetName } from '@browse-local/rules';
 import type { Places, ShopView } from './places.ts';
+import { photoUrl } from './photos.ts';
 
 export interface WalkShop {
   slug: string;
@@ -18,6 +19,8 @@ export interface WalkShop {
   glyphs: string[];
   lit: boolean;
   seed: string;
+  /** The owner's storefront photo, shown in place of the drawing (B-30a). */
+  photo: string | null;
 }
 
 export interface WalkGroup {
@@ -56,6 +59,7 @@ function toWalkShop(s: ShopView, hoodName: (slug: string | null) => string, noAd
     glyphs: s.glyphs,
     lit: s.claimed,
     seed: s.id,
+    photo: s.photoKey ? photoUrl(s.photoKey, 480) : null,
   };
 }
 

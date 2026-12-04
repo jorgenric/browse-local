@@ -12,6 +12,8 @@ const shop = (id: string, street: string | null, number: number | null): ShopVie
   glyphs: [],
   claimed: false,
   status: 'open' as const,
+  tagline: null,
+  photoKey: null,
   kind: null,
   number,
   street,

@@ -18,6 +18,7 @@ const address = (s: ShopView) => (s.number != null && s.street ? `${s.number} ${
         <span class="muted">
           {s.categoryLabel} · {address(s)}
         </span>
+        {s.tagline && <span class="tagline">{s.tagline}</span>}
       </li>
     ))
   }
@@ -35,6 +36,10 @@ const address = (s: ShopView) => (s.number != null && s.street ? `${s.number} ${
     grid-template-columns: auto 1fr;
     column-gap: 0.55rem;
     align-items: baseline;
+  }
+  .shop-row .tagline {
+    grid-column: 2;
+    font-size: 0.92rem;
   }
   .shop-row .muted {
     grid-column: 2;

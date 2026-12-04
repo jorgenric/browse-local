@@ -92,7 +92,14 @@ const { scope, place, hint, id = 'browse' } = Astro.props;
           for (const e of entries) {
             if (!e.isIntersecting) continue;
             const f = fronts[Number((e.target as HTMLElement).dataset.i)]!;
-            f.el.querySelector('.visual')!.innerHTML = storefrontSvg({ seed: f.shop.seed, name: f.shop.name, color: f.shop.color, glyphs: f.shop.glyphs, lit: f.shop.lit });
+            const visual = f.el.querySelector('.visual')!;
+            if (f.shop.photo) {
+              const img = document.createElement('img');
+              img.src = f.shop.photo;
+              img.alt = '';
+              img.className = 'front-photo';
+              visual.replaceChildren(img);
+            } else visual.innerHTML = storefrontSvg({ seed: f.shop.seed, name: f.shop.name, color: f.shop.color, glyphs: f.shop.glyphs, lit: f.shop.lit });
             io.unobserve(e.target);
           }
         },
@@ -346,6 +353,13 @@ const { scope, place, hint, id = 'browse' } = Astro.props;
   .strip :global(.visual) {
     display: block;
     aspect-ratio: 200 / 230;
+  }
+  .strip :global(.front-photo) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 6px 6px 0 0;
   }
   .strip :global(.visual svg) {
     display: block;

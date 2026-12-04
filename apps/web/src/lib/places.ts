@@ -42,6 +42,9 @@ export interface ShopView {
   lat: number | null;
   lon: number | null;
   hoodSlug: string | null;
+  /** The owner's published one-liner and storefront photo (B-30a), for cards and the street walk. */
+  tagline: string | null;
+  photoKey: string | null;
 }
 
 export interface Boundary {
@@ -142,6 +145,12 @@ async function loadPlaces(): Promise<Places | null> {
       neighborhoodId: shops.neighborhoodId,
       storedStatus: shops.status,
       statusUntil: shops.statusUntil,
+      tagline: sql<
+        string | null
+      >`(SELECT c.tagline FROM shop_content c WHERE c.shop_id = ${shops.id} AND c.published_at IS NOT NULL)`,
+      photoKey: sql<
+        string | null
+      >`(SELECT p.storage_key FROM photos p WHERE p.shop_id = ${shops.id} AND p.kind = 'storefront' AND p.status = 'live' ORDER BY p.created_at DESC LIMIT 1)`,
     })
     .from(shops)
     .innerJoin(categories, eq(categories.id, shops.categoryId))

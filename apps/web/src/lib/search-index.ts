@@ -29,6 +29,11 @@ export interface IndexedShop extends IndexEntry {
 const TTL_MS = 30_000;
 let cached: { at: number; value: IndexedShop[] } | null = null;
 
+/** Forget the cached index, after an owner publishes or a shop changes. */
+export const clearSearchIndex = (): void => {
+  cached = null;
+};
+
 export async function getSearchIndex(): Promise<IndexedShop[]> {
   if (cached && Date.now() - cached.at < TTL_MS) return cached.value;
   const db = getDb();
@@ -44,28 +49,32 @@ export async function getSearchIndex(): Promise<IndexedShop[]> {
     .from(featuredItems);
   const places = await getPlaces();
   const hoodOf = new Map((places?.shops ?? []).map((s) => [s.id, s.hoodSlug]));
-  const value: IndexedShop[] = rows.map(({ shop, category, content }) => ({
-    id: shop.id,
-    slug: shop.slug,
-    name: shop.name,
-    category: category.id,
-    categoryLabel: category.label,
-    kinds: kindsFor(shop.kind, category.id),
-    kind: shop.kind ?? category.label.toLowerCase(),
-    categoryIds: [category.id],
-    categoryWords: [...category.examples, ...exampleWords(category.carries)],
-    categoryWordsAlways: category.addedByAdmins,
-    known: content?.knownFor ?? [],
-    unexpected: content?.unexpected ?? [],
-    shelf: items.filter((i) => i.shopId === shop.id).flatMap((i) => [i.title, i.caption ?? ''].filter(Boolean)),
-    more: content?.moreItems ?? [],
-    tagline: content?.tagline ?? '',
-    site: [],
-    hoodSlug: hoodOf.get(shop.id) ?? null,
-    number: shop.streetNumber,
-    street: shop.street,
-    color: category.color,
-  }));
+  const value: IndexedShop[] = rows.map(({ shop, category, content: stored }) => {
+    // Only what the owner has published counts (B-30a); a builder draft never reaches search.
+    const content = stored?.publishedAt ? stored : null;
+    return {
+      id: shop.id,
+      slug: shop.slug,
+      name: shop.name,
+      category: category.id,
+      categoryLabel: category.label,
+      kinds: kindsFor(shop.kind, category.id),
+      kind: shop.kind ?? category.label.toLowerCase(),
+      categoryIds: [category.id],
+      categoryWords: [...category.examples, ...exampleWords(category.carries)],
+      categoryWordsAlways: category.addedByAdmins,
+      known: content?.knownFor ?? [],
+      unexpected: content?.unexpected ?? [],
+      shelf: items.filter((i) => i.shopId === shop.id).flatMap((i) => [i.title, i.caption ?? ''].filter(Boolean)),
+      more: content?.moreItems ?? [],
+      tagline: content?.tagline ?? '',
+      site: [],
+      hoodSlug: hoodOf.get(shop.id) ?? null,
+      number: shop.streetNumber,
+      street: shop.street,
+      color: category.color,
+    };
+  });
   cached = { at: Date.now(), value };
   return value;
 }

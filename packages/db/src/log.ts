@@ -33,7 +33,13 @@ export async function appendLog(
     .from(adminLog)
     .orderBy(desc(adminLog.seq))
     .limit(1);
-  const seq = (last?.seq ?? 0) + 1;
+  // The number comes from the column's own sequence, so it's part of the hash and the sequence never falls behind
+  // (a rolled-back entry leaves a gap, which the chain doesn't mind: it links by hash). An older database whose
+  // sequence lags still gets the next free number.
+  const [{ n }] = (await tx.execute(
+    sql`SELECT nextval(pg_get_serial_sequence('admin_log', 'seq'))::int AS n`,
+  )) as unknown as [{ n: number }];
+  const seq = Math.max(Number(n), (last?.seq ?? 0) + 1);
   const prevHash = last?.hash ?? GENESIS_HASH;
   const at = new Date();
   const fields = {

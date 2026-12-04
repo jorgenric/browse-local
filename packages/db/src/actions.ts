@@ -366,7 +366,8 @@ export async function takeAction(db: Db, req: ActionRequest, now = new Date()): 
   if (reason.length < 3) return { status: 'invalid', reason: 'reason' };
   const effect = EFFECTS[req.action];
   if (!effect) return { status: 'invalid', reason: 'unsupported' };
-  const admin = await loadAdminUser(db, req.adminUserId, now);
+  // Roles are checked against the real time; `now` only sets when a scheduled action takes effect.
+  const admin = await loadAdminUser(db, req.adminUserId);
   if (!admin) return { status: 'invalid', reason: 'not-admin' };
   const [shop] = await db.select().from(shops).where(eq(shops.slug, req.shopSlug));
   if (!shop) return { status: 'invalid', reason: 'shop' };
@@ -380,7 +381,7 @@ export async function takeAction(db: Db, req: ActionRequest, now = new Date()): 
     lat: shop.lat ?? 0,
     lon: shop.lon ?? 0,
   };
-  const admins = await loadAdmins(db, now);
+  const admins = await loadAdmins(db, new Date());
   const decision = decide(admin, req.action, ref, { shops: refs, admins, now });
   const def = ACTIONS[req.action];
   const base = {

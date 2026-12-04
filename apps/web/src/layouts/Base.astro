@@ -81,6 +81,7 @@ const fullTitle = title ? `${title} · ${settings.siteName}` : settings.siteName
           </p>
         )
       }
+      <p><a href="/add/">{t('add.link')}</a> · <a href="/suggest/">{t('suggest.link')}</a></p>
       <p class="muted">
         {settings.boundarySource ? t('footer.attribution', { boundarySource: settings.boundarySource }) : t('footer.attributionNoBoundaries')}
       </p>

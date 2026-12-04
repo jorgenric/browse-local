@@ -11,6 +11,9 @@ export const LIMITS = {
   reportsPerNetwork: { max: 10, windowSeconds: 3600 },
   likesPerNetwork: { max: 120, windowSeconds: 3600 },
   codesPerUser: { max: 10, windowSeconds: 900 },
+  locatePerNetwork: { max: 30, windowSeconds: 3600 },
+  suggestionsPerNetwork: { max: 5, windowSeconds: 86400 },
+  addsPerUser: { max: 3, windowSeconds: 86400 },
 } as const;
 
 /** Counts one more use of `key`; false when that would go over the limit for the current window. */

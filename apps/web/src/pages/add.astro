@@ -1,0 +1,180 @@
+---
+// Add your shop (decision 0013, 0022, 0023; B-25). Signed-in owners only. The shop is saved, then confirmed like a
+// claim; once confirmed it's listed and the owner goes to the storefront builder to set up the page.
+import Base from '../layouts/Base.astro';
+import NeighborhoodField from '../components/NeighborhoodField.astro';
+import { CASE_BY_CASE, DOESNT_FIT } from '@browse-local/rules';
+import { t, type MessageKey } from '../i18n/index.ts';
+import { getSessionUser } from '../lib/auth.ts';
+import { OTHER_WAYS, PRESENCES, addShop, formOptions, type AddInput, type Duplicate, type Presence } from '../lib/add.ts';
+import { allow } from '../lib/rate-limit.ts';
+
+const user = await getSessionUser(Astro.cookies);
+if (!user?.complete) return Astro.redirect(`/signin/?next=${encodeURIComponent('/add/')}`, 303);
+const options = await formOptions();
+const v: Record<string, string> = {};
+let error: string | null = null;
+let duplicates: Duplicate[] = [];
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  for (const [k, val] of form) if (typeof val === 'string') v[k] = val;
+  const presence = (PRESENCES as readonly string[]).includes(v.presence ?? '') ? (v.presence as Presence) : 'storefront';
+  const method = v.method === 'domain-email' || OTHER_WAYS.includes(v.method as never) ? (v.method as AddInput['method']) : 'domain-email';
+  if (![0, 1, 2, 3].every((i) => v[`agree${i}`])) error = 'agree';
+  else if (!(await allow('addsPerUser', user.id))) error = 'limit';
+  else {
+    const r = await addShop(
+      user,
+      {
+        name: v.name ?? '',
+        presence,
+        address: v.address ?? '',
+        neighborhoodId: v.neighborhoodId ?? '',
+        categoryId: v.categoryId ?? '',
+        kind: v.kind ?? '',
+        phone: v.phone ?? '',
+        website: v.website ?? '',
+        notSure: v.notSure === 'on',
+        method,
+        localPart: v.localPart ?? '',
+      },
+      { allowDuplicate: v.allowDuplicate === '1' },
+    );
+    if (r.ok) return Astro.redirect(r.code ? `/shop/${r.slug}/claim/code/?claim=${r.claimId}` : '/add/?done=requested', 303);
+    error = r.error;
+    duplicates = r.duplicates ?? [];
+  }
+}
+const done = Astro.url.searchParams.get('done');
+const presence = v.presence ?? 'storefront';
+const method = v.method ?? 'domain-email';
+---
+<Base title={t('add.title')}>
+  <div class="add">
+    <h1>{t('add.title')}</h1>
+    {
+      done ? (
+        <p class="card notice" role="status">{t(`add.done.${done}` as MessageKey)}</p>
+      ) : (
+        <>
+          <p>{t('add.lede')}</p>
+          <details class="card fit">
+            <summary>{t('add.fit')}</summary>
+            <p>{t('add.fitLede')}</p>
+            <h2>{t('add.fitOut')}</h2>
+            <ul>{DOESNT_FIT.map(([k, note]) => <li><strong>{k}</strong>{note && <>: {note}</>}</li>)}</ul>
+            <h2>{t('add.fitCase')}</h2>
+            <ul>{CASE_BY_CASE.map((k) => <li>{k}</li>)}</ul>
+          </details>
+          {error && error !== 'duplicate' && <p class="card notice form-error" role="alert">{t(`add.error.${error}` as MessageKey)}</p>}
+          {duplicates.length > 0 && (
+            <div class="card notice" role="alert">
+              <p><strong>{t('add.duplicates')}</strong></p>
+              <ul>
+                {duplicates.map((d) => (
+                  <li>
+                    {d.name}
+                    {d.listed && <> · <a href={`/shop/${d.slug}/claim/`}>{t('add.claimIt')}</a></>}
+                  </li>
+                ))}
+              </ul>
+              <p class="small">{t('add.duplicatesHint')}</p>
+            </div>
+          )}
+          <form class="card form" method="post" data-locate>
+            <label>
+              {t('add.name')}
+              <input name="name" required maxlength="100" value={v.name ?? ''} placeholder={t('add.namePlaceholder')} />
+            </label>
+            <fieldset>
+              <legend>{t('add.presence')} <span class="hint">{t('add.presenceHint')}</span></legend>
+              {PRESENCES.map((p) => (
+                <label class="choice">
+                  <input type="radio" name="presence" value={p} checked={presence === p} />
+                  {t(`add.presence.${p}`)}
+                </label>
+              ))}
+            </fieldset>
+            <label>
+              {t('add.address')}
+              <span class="hint">{t('add.addressHint')}</span>
+              <input name="address" required maxlength="200" value={v.address ?? ''} placeholder={t('add.addressPlaceholder')} data-locate-address autocomplete="street-address" />
+            </label>
+            <NeighborhoodField neighborhoods={options.neighborhoods} value={v.neighborhoodId ?? ''} />
+            <label>
+              {t('add.category')}
+              <span class="hint">{t('add.categoryHint')}</span>
+              <select name="categoryId" required>
+                {options.categories.map((c) => <option value={c.id} selected={c.id === v.categoryId}>{c.label}</option>)}
+              </select>
+            </label>
+            <label>
+              {t('add.kind')}
+              <input name="kind" maxlength="60" value={v.kind ?? ''} placeholder={t('add.kindPlaceholder')} />
+            </label>
+            <label>
+              {t('add.phone')}
+              <input name="phone" type="tel" maxlength="30" value={v.phone ?? ''} placeholder={t('add.phonePlaceholder')} />
+            </label>
+            <label>
+              {t('add.website')}
+              <span class="hint">{t('add.websiteHint')}</span>
+              <input name="website" maxlength="200" value={v.website ?? ''} placeholder={t('add.websitePlaceholder')} inputmode="url" />
+            </label>
+            <fieldset>
+              <legend>{t('add.agree')}</legend>
+              {(['agreeRuns', 'agreeIndependent', 'agreeGoods', 'agreeTerms'] as const).map((k, i) => (
+                <label class="choice">
+                  <input type="checkbox" name={`agree${i}`} checked={!!v[`agree${i}`]} />
+                  {t(`add.${k}`)}
+                </label>
+              ))}
+              <label class="choice">
+                <input type="checkbox" name="notSure" checked={v.notSure === 'on'} />
+                {t('add.notSure')}
+              </label>
+            </fieldset>
+            <fieldset>
+              <legend>{t('add.method')}</legend>
+              <label class="choice">
+                <input type="radio" name="method" value="domain-email" checked={method === 'domain-email'} />
+                {t('add.methodEmail')}
+              </label>
+              <label class="indent">
+                {t('add.localPart')}
+                <span class="hint">{t('add.methodEmailHint')}</span>
+                <input name="localPart" maxlength="64" value={v.localPart ?? ''} placeholder={t('add.localPartPlaceholder')} autocomplete="off" />
+              </label>
+              {OTHER_WAYS.map((o) => (
+                <label class="choice">
+                  <input type="radio" name="method" value={o} checked={method === o} />
+                  {t(`add.other.${o as 'vouch'}`)}
+                </label>
+              ))}
+              <span class="hint">{t('add.otherHint')}</span>
+            </fieldset>
+            {duplicates.length > 0 && <input type="hidden" name="allowDuplicate" value="1" />}
+            <p><button class="btn btn-primary" type="submit">{duplicates.length ? t('add.addAnyway') : t('add.submit')}</button></p>
+          </form>
+        </>
+      )
+    }
+  </div>
+</Base>
+<style>
+  .add {
+    max-width: 680px;
+  }
+  .notice,
+  .fit {
+    padding: 0.8rem 1rem;
+    margin: 1rem 0;
+  }
+  .fit h2 {
+    font-size: 1rem;
+    margin: 0.8rem 0 0.2rem;
+  }
+  .indent {
+    margin-left: 1.6rem;
+  }
+</style>

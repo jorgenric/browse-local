@@ -5,9 +5,9 @@ import { t, type MessageKey } from '../../../../i18n/index.ts';
 import { getSessionUser } from '../../../../lib/auth.ts';
 import { loadClaimShop, methodsFor, ownersOf } from '../../../../lib/claims.ts';
 
-const shop = await loadClaimShop(Astro.params.slug ?? '');
-if (!shop) return Astro.rewrite('/404');
 const user = await getSessionUser(Astro.cookies);
+const shop = await loadClaimShop(Astro.params.slug ?? '', user?.id);
+if (!shop) return Astro.rewrite('/404');
 if (!user?.complete) return Astro.redirect(`/signin/?next=${encodeURIComponent(Astro.url.pathname)}`, 303);
 const owners = await ownersOf(shop.id);
 const isOwner = owners.some((o) => o.userId === user.id);

@@ -20,6 +20,7 @@ export const POST: APIRoute = async ({ request, cookies, redirect }) => {
       303,
     );
   }
+  if (r.added) return redirect(r.listed ? `/shop/${slug}/build/?done=added` : '/add/?done=review', 303);
   if (r.intent === 'new') {
     const places = await getPlaces();
     if (places) await purge(pagesFor({ kind: 'shop', slug }, places), [clearPlacesCache]);

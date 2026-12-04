@@ -8,10 +8,10 @@ const OTHER = ['vouch', 'steward', 'postcard', 'registry'];
 
 export const POST: APIRoute = async ({ request, cookies, redirect }) => {
   const form = await request.formData();
-  const shop = await loadClaimShop(String(form.get('slug') ?? ''));
+  const user = await getSessionUser(cookies);
+  const shop = await loadClaimShop(String(form.get('slug') ?? ''), user?.id);
   if (!shop) return new Response('Not found', { status: 404 });
   const back = (q: string) => redirect(`/shop/${shop.slug}/claim/?${q}`, 303);
-  const user = await getSessionUser(cookies);
   if (!user?.complete) return redirect(`/signin/?next=${encodeURIComponent(`/shop/${shop.slug}/claim/`)}`, 303);
   if (![0, 1, 2, 3].every((i) => form.get(`agree${i}`))) return back('error=agree');
   const intent: Intent =

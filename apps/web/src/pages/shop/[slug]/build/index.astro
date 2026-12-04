@@ -21,7 +21,7 @@ const has = (k: string) => shopPhotos.some((p) => p.kind === k);
 const todo = missing(draft, { storefront: has('storefront'), interior: has('interior'), owner: has('owner'), items: items.length });
 const done = Astro.url.searchParams.get('done');
 const error = Astro.url.searchParams.get('error');
-const DONE: Record<string, MessageKey> = { saved: 'build.saved', published: 'build.published', item: 'build.itemAdded', 'item-removed': 'build.itemRemoved' };
+const DONE: Record<string, MessageKey> = { added: 'build.added', saved: 'build.saved', published: 'build.published', item: 'build.itemAdded', 'item-removed': 'build.itemRemoved' };
 const hours = draft.hours ?? Array.from({ length: 7 }, () => ({ open: '', close: '', closed: true }));
 const preview = `/shop/${shop.slug}/?preview=draft`;
 const photosOf = (kind: string) => shopPhotos.filter((p) => p.kind === kind);

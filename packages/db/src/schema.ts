@@ -602,6 +602,29 @@ export const reports = pgTable(
   (t) => [index('reports_status_idx').on(t.status, t.createdAt)],
 );
 
+// "Know a shop we're missing?" (decision 0013): a shopper's suggestion waits here until a steward or admin confirms it
+// with a second source or a visit; confirming creates an unclaimed shop. The suggester is stored only as a salted hash.
+export const suggestionStatus = pgEnum('suggestion_status', ['open', 'listed', 'dismissed']);
+export const suggestions = pgTable(
+  'suggestions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    name: text('name').notNull(),
+    where: text('where').notNull(), // an address, cross streets or "the Saturday market"
+    neighborhoodId: uuid('neighborhood_id').references(() => neighborhoods.id, { onDelete: 'set null' }),
+    lat: doublePrecision('lat'),
+    lon: doublePrecision('lon'),
+    sells: text('sells'),
+    howKnown: text('how_known'),
+    website: text('website'),
+    reporterHash: text('reporter_hash'),
+    status: suggestionStatus('status').notNull().default('open'),
+    shopId: uuid('shop_id').references(() => shops.id, { onDelete: 'set null' }), // once listed
+    createdAt: created(),
+  },
+  (t) => [index('suggestions_status_idx').on(t.status, t.createdAt)],
+);
+
 // Region digest sign-ups (no account needed), double opt-in. Scope: the whole city, a district or a neighborhood.
 export const digestSignups = pgTable(
   'digest_signups',

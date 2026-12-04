@@ -8,8 +8,8 @@ import { getSessionUser } from '../../../../lib/auth.ts';
 import { loadClaimShop } from '../../../../lib/claims.ts';
 import { getDb } from '../../../../lib/db.ts';
 
-const shop = await loadClaimShop(Astro.params.slug ?? '');
 const user = await getSessionUser(Astro.cookies);
+const shop = await loadClaimShop(Astro.params.slug ?? '', user?.id);
 if (!shop) return Astro.rewrite('/404');
 if (!user?.complete) return Astro.redirect(`/signin/?next=${encodeURIComponent(`/shop/${shop.slug}/claim/`)}`, 303);
 const claimId = Astro.url.searchParams.get('claim') ?? '';

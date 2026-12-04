@@ -49,9 +49,29 @@ export function methodsFor(shop: ClaimShop): { phone: string | null; domain: str
   return { phone: shop.phone ? maskPhone(shop.phone) : null, domain: shopDomain(shop.website) };
 }
 
-export async function loadClaimShop(slug: string): Promise<ClaimShop | null> {
+/**
+ * A listed shop, or a shop its owner just added (still unconfirmed) when this account has a claim on it, so the owner
+ * can enter their code.
+ */
+export async function loadClaimShop(slug: string, userId?: string): Promise<ClaimShop | null> {
   const db = getDb();
   if (!db) return null;
+  if (userId) {
+    const [added] = await db
+      .select({
+        id: shops.id,
+        slug: shops.slug,
+        name: shops.name,
+        phone: shops.phone,
+        website: shops.website,
+        pageStatus: shops.pageStatus,
+      })
+      .from(shops)
+      .innerJoin(claims, and(eq(claims.shopId, shops.id), eq(claims.userId, userId)))
+      .where(and(eq(shops.slug, slug), eq(shops.source, 'owner'), eq(shops.reviewStatus, 'unconfirmed')))
+      .limit(1);
+    if (added) return added;
+  }
   const [row] = await db
     .select({
       id: shops.id,
@@ -151,7 +171,7 @@ export async function startClaim(
 }
 
 export type VerifyResult =
-  | { ok: true; intent: Intent; transferEndsAt?: Date }
+  | { ok: true; intent: Intent; transferEndsAt?: Date; added?: boolean; listed?: boolean }
   | { ok: false; reason: 'code' | 'expired' | 'attempts' | 'missing' };
 
 export async function verifyClaim(
@@ -185,7 +205,12 @@ export async function verifyClaim(
           target: [shopMembers.shopId, shopMembers.userId],
           set: { role: 'owner', status: 'active', claimMethod: claim.method, verifiedBy: method },
         });
-      await tx.update(shops).set({ pageStatus: 'claimed' }).where(eq(shops.id, shop!.id));
+      // A shop its owner just added is listed now, unless they weren't sure it fits (decision 0013).
+      const added = shop!.source === 'owner' && shop!.reviewStatus === 'unconfirmed';
+      await tx
+        .update(shops)
+        .set({ pageStatus: 'claimed', ...(added && shop!.fit !== 'review' ? { reviewStatus: 'listed' as const } : {}) })
+        .where(eq(shops.id, shop!.id));
       await appendLog(tx, {
         actorId: user.id,
         actorName: user.email,
@@ -197,7 +222,7 @@ export async function verifyClaim(
         after: 'Claimed: independence to confirm',
         reason: `Verified by ${method}`,
       });
-      return { ok: true, intent: 'new' as const };
+      return { ok: true, intent: 'new' as const, added, listed: added ? shop!.fit !== 'review' : true };
     }
     if (claim.intent === 'dispute') {
       await tx.update(claims).set({ status: 'disputed', verifiedAt: new Date() }).where(eq(claims.id, claim.id));

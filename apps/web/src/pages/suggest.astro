@@ -1,0 +1,84 @@
+---
+// Suggest a shop (decision 0013, B-25): no account needed. Suggestions wait for a steward or admin to confirm them.
+import Base from '../layouts/Base.astro';
+import NeighborhoodField from '../components/NeighborhoodField.astro';
+import { t, type MessageKey } from '../i18n/index.ts';
+import { formOptions, suggestShop, type Duplicate } from '../lib/add.ts';
+import { saltedHash } from '../lib/hashing.ts';
+import { allow } from '../lib/rate-limit.ts';
+
+const options = await formOptions();
+const v: Record<string, string> = {};
+let error: string | null = null;
+let duplicates: Duplicate[] = [];
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  for (const [k, val] of form) if (typeof val === 'string') v[k] = val;
+  if (!(await allow('suggestionsPerNetwork', Astro.clientAddress))) error = 'limit';
+  else {
+    const r = await suggestShop(
+      { name: v.name ?? '', where: v.where ?? '', neighborhoodId: v.neighborhoodId ?? '', sells: v.sells ?? '', howKnown: v.howKnown ?? '', website: v.website ?? '' },
+      saltedHash(`${Astro.clientAddress}|${Astro.request.headers.get('user-agent') ?? ''}`),
+    );
+    if (r.ok) return Astro.redirect('/suggest/?done=1', 303);
+    error = r.error;
+    duplicates = r.duplicates ?? [];
+  }
+}
+const done = Astro.url.searchParams.get('done') === '1';
+---
+<Base title={t('suggest.title')}>
+  <div class="suggest">
+    <h1>{t('suggest.title')}</h1>
+    {
+      done ? (
+        <p class="card notice" role="status">{t('suggest.thanks')}</p>
+      ) : (
+        <>
+          <p>{t('suggest.lede')}</p>
+          {error && error !== 'duplicate' && <p class="card notice form-error" role="alert">{t(`suggest.error.${error}` as MessageKey)}</p>}
+          {duplicates.length > 0 && (
+            <div class="card notice" role="alert">
+              <p><strong>{t('suggest.duplicates')}</strong></p>
+              <ul>{duplicates.map((d) => <li><a href={`/shop/${d.slug}/`}>{d.name}</a></li>)}</ul>
+            </div>
+          )}
+          <form class="card form" method="post" data-locate>
+            <label>
+              {t('suggest.name')}
+              <input name="name" required maxlength="100" value={v.name ?? ''} placeholder={t('suggest.namePlaceholder')} />
+            </label>
+            <label>
+              {t('suggest.where')}
+              <span class="hint">{t('suggest.whereHint')}</span>
+              <input name="where" required maxlength="200" value={v.where ?? ''} placeholder={t('suggest.wherePlaceholder')} data-locate-address />
+            </label>
+            <NeighborhoodField neighborhoods={options.neighborhoods} value={v.neighborhoodId ?? ''} />
+            <label>
+              {t('suggest.sells')}
+              <input name="sells" maxlength="300" value={v.sells ?? ''} placeholder={t('suggest.sellsPlaceholder')} />
+            </label>
+            <label>
+              {t('suggest.howKnown')}
+              <input name="howKnown" maxlength="300" value={v.howKnown ?? ''} placeholder={t('suggest.howKnownPlaceholder')} />
+            </label>
+            <label>
+              {t('suggest.website')}
+              <input name="website" maxlength="200" value={v.website ?? ''} placeholder={t('suggest.websitePlaceholder')} inputmode="url" />
+            </label>
+            <p><button class="btn btn-primary" type="submit">{t('suggest.submit')}</button></p>
+          </form>
+        </>
+      )
+    }
+  </div>
+</Base>
+<style>
+  .suggest {
+    max-width: 640px;
+  }
+  .notice {
+    padding: 0.8rem 1rem;
+    margin: 1rem 0;
+  }
+</style>

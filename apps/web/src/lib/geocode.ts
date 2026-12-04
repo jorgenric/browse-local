@@ -53,7 +53,7 @@ export async function neighborhoodAt(lat: number, lon: number): Promise<{ id: st
     .select({ id: neighborhoods.id, name: neighborhoods.name })
     .from(neighborhoods)
     .where(
-      sql`${neighborhoods.boundary} IS NOT NULL AND ST_Contains(${neighborhoods.boundary}, ST_SetSRID(ST_MakePoint(${lon}, ${lat}), 4326))`,
+      sql`${neighborhoods.boundary} IS NOT NULL AND ST_Contains(${neighborhoods.boundary}, ST_SetSRID(ST_MakePoint(${lon}::double precision, ${lat}::double precision), 4326))`,
     )
     .limit(1);
   return row ?? null;

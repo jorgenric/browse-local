@@ -25,6 +25,8 @@ export default defineConfig({
       HOST: '127.0.0.1',
       ...(process.env.DATABASE_URL ? { DATABASE_URL: process.env.DATABASE_URL } : {}),
     },
+    // Server errors show in the CI log next to the failing test.
+    stderr: 'pipe',
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
   },

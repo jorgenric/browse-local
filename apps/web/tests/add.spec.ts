@@ -15,7 +15,10 @@ test('a shopper suggests a shop without an account, and the address picks the ne
   await page.getByLabel('Shop name').fill('Tidewater Kites');
   const where = page.getByLabel(/Where is it/);
   await where.fill('88 Harbor Hill Rd');
+  const lookup = page.waitForResponse((r) => r.url().includes('/api/locate'));
   await where.blur();
+  const located = await (await lookup).json();
+  expect(located).toMatchObject({ found: true, neighborhood: { name: 'Harbor Hill' } });
   await expect(page.getByText('Looks like Harbor Hill, from the address')).toBeVisible();
   await expect(page.getByLabel('Neighborhood')).toHaveValue(/[0-9a-f-]{36}/);
   await page.getByLabel(/What does it sell/).fill('Kites and wind toys');

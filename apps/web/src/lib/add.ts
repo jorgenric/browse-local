@@ -80,7 +80,8 @@ export interface AddInput {
   localPart: string;
 }
 
-export type AddError = 'name' | 'address' | 'category' | 'website' | 'method' | 'local-part' | 'limit' | 'duplicate';
+export type AddError =
+  'name' | 'address' | 'category' | 'website' | 'method' | 'local-part' | 'limit' | 'duplicate' | 'full';
 
 const cleanUrl = (u: string): string | null => {
   const v = u.trim();

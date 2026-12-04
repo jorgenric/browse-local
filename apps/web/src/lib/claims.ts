@@ -2,7 +2,7 @@
 // record before the claim: its phone, or an address at its website's own domain. A verified claim on an unclaimed page
 // goes live at once; an admin confirms independence afterward. A claim on a claimed page is a change of hands (14 days,
 // the current owner told) or a dispute (two admins decide). Every step that changes who can edit is logged.
-import { appendLog, claims, shopMembers, shops, users } from '@browse-local/db';
+import { addPendingOwner, appendLog, claims, hasOwnerPlace, shopMembers, shops, users } from '@browse-local/db';
 import { and, eq, gt, inArray, sql } from 'drizzle-orm';
 import { createHash, randomInt } from 'node:crypto';
 import { t } from '../i18n/index.ts';
@@ -17,7 +17,6 @@ export type Intent = 'new' | 'transfer' | 'dispute';
 const PHONE_MINUTES = 15;
 const EMAIL_DAYS = 7;
 const MAX_ATTEMPTS = 5;
-const TRANSFER_DAYS = 14;
 // Website hosts that aren't the shop's own domain: an address there proves nothing about the shop.
 const PLATFORMS =
   /(^|\.)(facebook|instagram|etsy|square\.site|squareup|wixsite|weebly|godaddysites|shopify|myshopify|linktr\.ee|google|yelp|blogspot|wordpress\.com|tiktok|x|twitter)\./i;
@@ -97,7 +96,8 @@ export async function ownersOf(shopId: string) {
 }
 
 type StartResult =
-  { ok: true; claimId: string; target: string | null } | { ok: false; reason: 'limit' | 'method' | 'local-part' };
+  | { ok: true; claimId: string; target: string | null }
+  | { ok: false; reason: 'limit' | 'method' | 'local-part' | 'full' };
 
 /** Limits (claim-flow.md): three claims per account per shop in 30 days, and three open claims at once. */
 async function withinLimits(userId: string, shopId: string): Promise<boolean> {
@@ -123,6 +123,8 @@ export async function startClaim(
 ): Promise<StartResult> {
   const db = getDb()!;
   if (!(await withinLimits(user.id, shop.id))) return { ok: false, reason: 'limit' };
+  // Up to three owners, counting pending ones (decision 0037).
+  if (intent === 'transfer' && !(await hasOwnerPlace(getDb()!, shop.id))) return { ok: false, reason: 'full' };
   const { domain } = methodsFor(shop);
   let target: string | null = null;
   if (method === 'phone') {
@@ -171,7 +173,7 @@ export async function startClaim(
 }
 
 export type VerifyResult =
-  | { ok: true; intent: Intent; transferEndsAt?: Date; added?: boolean; listed?: boolean }
+  | { ok: true; intent: Intent; pendingUntil?: Date; added?: boolean; listed?: boolean }
   | { ok: false; reason: 'code' | 'expired' | 'attempts' | 'missing' };
 
 export async function verifyClaim(
@@ -239,23 +241,10 @@ export async function verifyClaim(
       });
       return { ok: true, intent: 'dispute' as const };
     }
-    const transferEndsAt = new Date(Date.now() + TRANSFER_DAYS * 864e5);
-    await tx
-      .update(claims)
-      .set({ status: 'waiting-transfer', verifiedAt: new Date(), transferEndsAt })
-      .where(eq(claims.id, claim.id));
-    await appendLog(tx, {
-      actorId: user.id,
-      actorName: user.email,
-      role: 'Owner',
-      action: 'Change of hands started',
-      target: shop!.slug,
-      targetName: shop!.name,
-      before: 'Claimed',
-      after: `Transfers ${transferEndsAt.toISOString().slice(0, 10)} unless the owner objects`,
-      reason: `Verified by ${method}`,
-    });
-    return { ok: true, intent: 'transfer' as const, transferEndsAt };
+    // Decision 0037: someone verifying on a page that has owners joins as a pending owner for 14 days.
+    await tx.update(claims).set({ status: 'verified', verifiedAt: new Date() }).where(eq(claims.id, claim.id));
+    const pendingUntil = await addPendingOwner(tx, shop!.id, user, { method: claim.method, verifiedBy: method });
+    return { ok: true, intent: 'transfer' as const, pendingUntil };
   });
 }
 

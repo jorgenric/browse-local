@@ -1,6 +1,6 @@
 // The worker's jobs (B-38, decision 0036). Each runs on a schedule through pg-boss, or once with WORKER_ONCE=1. They
 // call the same services the web app uses, so a scheduled change behaves exactly like one made on the admin pages.
-import { applyDueActions, applyDueChanges, completeTransfers, lapseInactiveRoles, type Db } from '@browse-local/db';
+import { applyDueActions, applyDueChanges, lapseInactiveRoles, settleDueMemberships, type Db } from '@browse-local/db';
 import { exportLog, exportTarget } from './export.ts';
 
 export interface Job {
@@ -30,15 +30,16 @@ export async function purgeAll(env: NodeJS.ProcessEnv = process.env): Promise<vo
 
 export const JOBS: Job[] = [
   {
-    // Drastic actions and governance changes after their 7 days (decision 0011), and changes of hands after 14 (0024).
+    // Drastic actions and governance changes after their 7 days (decision 0011), and pending owners and removals
+    // after 14 (decision 0037).
     name: 'apply-due',
     cron: '*/15 * * * *',
     async run(db) {
       const actions = await applyDueActions(db);
       const changes = await applyDueChanges(db);
-      const transfers = await completeTransfers(db);
-      if (actions.length || changes.length || transfers.length) await purgeAll();
-      return `apply-due: ${actions.length} actions, ${changes.length} governance changes, ${transfers.length} changes of hands`;
+      const owners = await settleDueMemberships(db);
+      if (actions.length || changes.length || owners.length) await purgeAll();
+      return `apply-due: ${actions.length} actions, ${changes.length} governance changes, ${owners.length} owner changes`;
     },
   },
   {

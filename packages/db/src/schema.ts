@@ -411,7 +411,17 @@ export const claimMethod = pgEnum('claim_method', [
   'postcard',
   'registry',
 ]);
-export const memberStatus = pgEnum('member_status', ['active', 'transfer-pending', 'disputed', 'revoked']);
+// Decision 0037: up to three equal owners. A newcomer on a claimed page is "pending" for 14 days; removing another owner
+// is "removal-pending" for 14 days; an objection to either makes it "disputed" for admins. ("transfer-pending" is from
+// the earlier single-owner design and is no longer set.)
+export const memberStatus = pgEnum('member_status', [
+  'active',
+  'transfer-pending',
+  'disputed',
+  'revoked',
+  'pending',
+  'removal-pending',
+]);
 
 // Who can edit a shop's page: one primary owner and up to five editors (decision 0024).
 export const shopMembers = pgTable(
@@ -427,13 +437,17 @@ export const shopMembers = pgTable(
     status: memberStatus('status').notNull().default('active'),
     claimMethod: claimMethod('claim_method'),
     verifiedBy: text('verified_by'), // what or who verified: "phone code", a steward's name
+    // When a pending owner joins, or a removal takes effect, unless someone objects first (decision 0037).
+    pendingUntil: timestamp('pending_until', { withTimezone: true }),
+    removalBy: uuid('removal_by').references(() => users.id, { onDelete: 'set null' }),
+    // For a disputed membership: what was objected to, a newcomer joining or an owner's removal, and the objection.
+    disputeKind: text('dispute_kind'), // 'join' | 'removal'
+    disputeNote: text('dispute_note'),
     createdAt: created(),
   },
   (t) => [
     primaryKey({ columns: [t.shopId, t.userId] }),
-    uniqueIndex('shop_members_one_owner')
-      .on(t.shopId)
-      .where(sql`role = 'owner' AND status = 'active'`),
+    index('shop_members_pending_idx').on(t.status, t.pendingUntil),
   ],
 );
 

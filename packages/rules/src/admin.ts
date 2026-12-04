@@ -182,10 +182,11 @@ export const ACTIONS: Record<ActionId, { label: string; roles: Role[]; drastic: 
     after: 'Appeal decided: action reversed',
   },
   'decide-dispute': {
-    label: 'Transfer to new claimant',
+    // Side with the claimant: the page goes to them, a disputed newcomer joins, or a disputed removal goes ahead (0037).
+    label: 'Decide for the claimant',
     roles: ['Moderator', 'Region admin'],
     drastic: true,
-    after: 'Transferred',
+    after: 'Decided for the claimant',
   },
   'approve-eligibility': {
     label: 'Approve as eligible',

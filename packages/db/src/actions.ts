@@ -14,9 +14,10 @@ import {
   type Role,
   type ShopRef,
 } from '@browse-local/rules';
-import { and, eq, gt, inArray, isNull, lte, or, sql } from 'drizzle-orm';
+import { and, eq, gt, inArray, isNull, lte, ne, or, sql } from 'drizzle-orm';
 import type { Db } from './client.ts';
 import { appendLog } from './log.ts';
+import { addPendingOwner, hasOwnerPlace } from './owners.ts';
 import {
   adminRoles,
   affiliations,
@@ -45,6 +46,8 @@ export interface ActionParams {
   claimId?: string;
   /** For deciding an objection to a scheduled action (keep or reverse it). */
   scheduledId?: string;
+  /** For deciding a disputed membership (decision 0037). */
+  memberUserId?: string;
   /** For reversing an immediate action, or deciding an appeal of one. */
   undoId?: string;
   /** Emergency actions' reason category (decision 0026). */
@@ -232,6 +235,17 @@ const EFFECTS: Partial<Record<ActionId, Effect>> = {
   },
   // Dismissing closes a report, or turns down a dispute or a request to verify another way.
   dismiss: async (tx, shop, p) => {
+    // A disputed membership: keep things as they were (decision 0037).
+    if (uuid(p.memberUserId)) {
+      const m = await disputedMember(tx, shop, p.memberUserId);
+      if (!m) return 'params';
+      const join = m.disputeKind === 'join';
+      await tx
+        .update(shopMembers)
+        .set({ status: join ? 'revoked' : 'active', pendingUntil: null, removalBy: null, disputeKind: null })
+        .where(and(eq(shopMembers.shopId, shop.id), eq(shopMembers.userId, m.userId)));
+      return { before: `Disputed: ${m.disputeNote ?? ''}`, after: join ? 'Newcomer not added' : 'Owner kept' };
+    }
     // A shop that was never listed (an import or seed waiting to be checked) is simply set aside.
     if (!p.reportId && !p.claimId && shop.reviewStatus === 'unconfirmed') {
       await tx.update(shops).set({ reviewStatus: 'dismissed' }).where(eq(shops.id, shop.id));
@@ -333,12 +347,23 @@ const EFFECTS: Partial<Record<ActionId, Effect>> = {
   'revoke-claim': async (tx, shop) => {
     await tx
       .update(shopMembers)
-      .set({ status: 'revoked' })
-      .where(and(eq(shopMembers.shopId, shop.id), eq(shopMembers.status, 'active')));
+      .set({ status: 'revoked', pendingUntil: null })
+      .where(and(eq(shopMembers.shopId, shop.id), ne(shopMembers.status, 'revoked')));
     await tx.update(shops).set({ pageStatus: 'stub' }).where(eq(shops.id, shop.id));
     return { before: 'Claimed', after: 'Unclaimed' };
   },
   'decide-dispute': async (tx, shop, p) => {
+    // A disputed membership (decision 0037): apply what was objected to, the newcomer joining or the owner's removal.
+    if (uuid(p.memberUserId)) {
+      const m = await disputedMember(tx, shop, p.memberUserId);
+      if (!m) return 'params';
+      const join = m.disputeKind === 'join';
+      await tx
+        .update(shopMembers)
+        .set({ status: join ? 'active' : 'revoked', pendingUntil: null, removalBy: null, disputeKind: null })
+        .where(and(eq(shopMembers.shopId, shop.id), eq(shopMembers.userId, m.userId)));
+      return { before: `Disputed: ${m.disputeNote ?? ''}`, after: join ? 'Newcomer is an owner' : 'Owner removed' };
+    }
     if (!uuid(p.claimId)) return 'params';
     const [claim] = await tx
       .select()
@@ -406,11 +431,17 @@ const EFFECTS: Partial<Record<ActionId, Effect>> = {
     if (!claim) return 'params';
     const how = `${claim.method}: ${reason}`;
     if (shop.pageStatus === 'claimed' && claim.intent !== 'new') {
-      await tx
-        .update(claims)
-        .set({ status: 'waiting-transfer', verifiedAt: new Date(), transferEndsAt: new Date(Date.now() + 14 * 864e5) })
-        .where(eq(claims.id, claim.id));
-      return { before: 'Claimed', after: 'Change of hands in 14 days unless the owner objects' };
+      // Decision 0037: a newcomer on a claimed page is a pending owner for 14 days.
+      if (!(await hasOwnerPlace(tx, shop.id))) return 'params';
+      await tx.update(claims).set({ status: 'verified', verifiedAt: new Date() }).where(eq(claims.id, claim.id));
+      const [u] = await tx.select({ email: users.email }).from(users).where(eq(users.id, claim.userId));
+      const until = await addPendingOwner(
+        tx,
+        shop.id,
+        { id: claim.userId, email: u!.email },
+        { method: claim.method, verifiedBy: how },
+      );
+      return { before: 'Claimed', after: `Pending owner until ${until.toISOString().slice(0, 10)}` };
     }
     await tx.update(claims).set({ status: 'verified', verifiedAt: new Date() }).where(eq(claims.id, claim.id));
     await tx
@@ -595,6 +626,15 @@ export async function appealAction(
     });
     return true;
   });
+}
+
+async function disputedMember(tx: Tx, shop: Shop, userId: string) {
+  const [m] = await tx
+    .select()
+    .from(shopMembers)
+    .where(and(eq(shopMembers.shopId, shop.id), eq(shopMembers.userId, userId), eq(shopMembers.status, 'disputed')))
+    .for('update');
+  return m ?? null;
 }
 
 async function countered(tx: Tx, shop: Shop, p: ActionParams) {
@@ -856,61 +896,6 @@ export async function applyDueActions(
       return true;
     });
     if (ok) done.push({ id: s.id, shopSlug: shop.slug, action });
-  }
-  return done;
-}
-
-/**
- * Finishes changes of hands whose 14 days passed (decision 0024): the claimant becomes the primary owner and the
- * previous owners lose access. A disputed claim isn't touched; two admins decide those. Run by the worker.
- */
-export async function completeTransfers(db: Db, now = new Date()): Promise<string[]> {
-  const due = await db
-    .select({ c: claims, slug: shops.slug, name: shops.name, email: users.email })
-    .from(claims)
-    .innerJoin(shops, eq(shops.id, claims.shopId))
-    .innerJoin(users, eq(users.id, claims.userId))
-    .where(and(eq(claims.status, 'waiting-transfer'), lte(claims.transferEndsAt, now)));
-  const done: string[] = [];
-  for (const row of due) {
-    await db.transaction(async (tx) => {
-      const [still] = await tx
-        .select({ status: claims.status })
-        .from(claims)
-        .where(eq(claims.id, row.c.id))
-        .for('update');
-      if (still?.status !== 'waiting-transfer') return;
-      await tx
-        .update(shopMembers)
-        .set({ status: 'revoked' })
-        .where(and(eq(shopMembers.shopId, row.c.shopId), eq(shopMembers.status, 'active')));
-      await tx
-        .insert(shopMembers)
-        .values({
-          shopId: row.c.shopId,
-          userId: row.c.userId,
-          role: 'owner',
-          claimMethod: row.c.method,
-          verifiedBy: 'change of hands after 14 days',
-        })
-        .onConflictDoUpdate({
-          target: [shopMembers.shopId, shopMembers.userId],
-          set: { role: 'owner', status: 'active', verifiedBy: 'change of hands after 14 days' },
-        });
-      await tx.update(claims).set({ status: 'verified' }).where(eq(claims.id, row.c.id));
-      await appendLog(tx, {
-        actorId: row.c.userId,
-        actorName: 'Change of hands',
-        role: 'System',
-        action: 'Change of hands completed',
-        target: row.slug,
-        targetName: row.name,
-        before: 'Previous owner',
-        after: row.email,
-        reason: '14 days passed without the previous owner objecting (decision 0024)',
-      });
-      done.push(row.slug);
-    });
   }
   return done;
 }

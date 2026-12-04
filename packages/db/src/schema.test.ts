@@ -141,7 +141,7 @@ describe.skipIf(!url)('database schema', () => {
     await expect(db.execute(sql`TRUNCATE admin_log`)).rejects.toThrow();
   });
 
-  it('allows one active owner per shop', async () => {
+  it('allows several owners per shop, each person once (decision 0037)', async () => {
     const [s] = await db
       .insert(shops)
       .values({ slug: 'owned-shop', name: 'Owned Shop', source: 'seed', categoryId: 'tools' })
@@ -151,8 +151,8 @@ describe.skipIf(!url)('database schema', () => {
       .values([{ email: 'a@example.com' }, { email: 'b@example.com' }])
       .returning();
     await db.insert(shopMembers).values({ shopId: s!.id, userId: a!.id, role: 'owner' });
-    await expect(db.insert(shopMembers).values({ shopId: s!.id, userId: b!.id, role: 'owner' })).rejects.toThrow();
-    await db.insert(shopMembers).values({ shopId: s!.id, userId: b!.id, role: 'editor' });
+    await db.insert(shopMembers).values({ shopId: s!.id, userId: b!.id, role: 'owner' });
+    await expect(db.insert(shopMembers).values({ shopId: s!.id, userId: b!.id, role: 'editor' })).rejects.toThrow();
   });
 
   it('appends log entries in an unbroken hash chain', async () => {

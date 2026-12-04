@@ -7,3 +7,4 @@ export * from './log.ts';
 export * from './actions.ts';
 export * from './content.ts';
 export * from './governance.ts';
+export * from './owners.ts';

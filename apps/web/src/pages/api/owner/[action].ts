@@ -1,7 +1,18 @@
 // Owner tool actions (B-31): post or take down an update, set status, confirm closing, and manage editors. Every action
 // needs a signed-in member of the shop; the page they came from shows the result.
 import type { APIRoute } from 'astro';
-import { appealAction, objectToScheduled } from '@browse-local/db';
+import {
+  appealAction,
+  approveOwner,
+  leaveAsOwner,
+  objectToOwner,
+  objectToRemoval,
+  objectToScheduled,
+  releasePage,
+  startRemoval,
+} from '@browse-local/db';
+import { t } from '../../../i18n/index.ts';
+import { sendMail } from '../../../lib/mail.ts';
 import { getDb } from '../../../lib/db.ts';
 import { getSessionUser, normalizeEmail, validEmail } from '../../../lib/auth.ts';
 import { siteOrigin } from '../../../lib/site.ts';
@@ -39,6 +50,8 @@ export const POST: APIRoute = async ({ params, request, cookies, redirect, url }
 
   const m = await memberOf(user, slug);
   if (!m) return new Response('Not found', { status: 404 });
+  // A pending owner can draft in the builder; everything else waits until they join (decision 0037).
+  if (m.pending && params.action !== 'draft') return back('error=pending');
   // An emergency freeze (T-21) pauses every owner change, except editors leaving and objecting (their appeal).
   if (
     m.shop.editingFrozenAt &&
@@ -119,6 +132,49 @@ export const POST: APIRoute = async ({ params, request, cookies, redirect, url }
     case 'remove-item':
       await removeItem(m, field(form, 'id'));
       return build('done=item-removed', '#carry');
+    // ---- Owners (decision 0037) ----
+    case 'approve-owner': {
+      const r = await approveOwner(getDb()!, { id: m.userId, email: m.email }, m.shop.id, field(form, 'userId'));
+      if (r === 'ok') await refresh(slug);
+      return back(r === 'ok' ? 'done=owner-approved' : `error=owners-${r}`, '#owners');
+    }
+    case 'object-owner': {
+      const r = await objectToOwner(
+        getDb()!,
+        { id: m.userId, email: m.email },
+        m.shop.id,
+        field(form, 'userId'),
+        field(form, 'note'),
+      );
+      return back(r === 'ok' ? 'done=owner-objected' : `error=owners-${r}`, '#owners');
+    }
+    case 'remove-owner': {
+      const r = await startRemoval(getDb()!, { id: m.userId, email: m.email }, m.shop.id, field(form, 'userId'));
+      if (r.result === 'ok')
+        await sendMail({
+          to: r.email!,
+          subject: t('owners.removalSubject', { shop: m.shop.name }),
+          text: t('owners.removalText', {
+            shop: m.shop.name,
+            date: r.until!.toISOString().slice(0, 10),
+            link: `${siteOrigin(url)}/shop/${slug}/owner/#owners`,
+          }),
+        });
+      return back(r.result === 'ok' ? 'done=owner-removal' : `error=owners-${r.result}`, '#owners');
+    }
+    case 'object-removal': {
+      const r = await objectToRemoval(getDb()!, { id: m.userId, email: m.email }, m.shop.id, field(form, 'note'));
+      return back(r === 'ok' ? 'done=owner-objected' : `error=owners-${r}`, '#owners');
+    }
+    case 'leave-owner': {
+      const r = await leaveAsOwner(getDb()!, { id: m.userId, email: m.email }, m.shop.id);
+      return r === 'ok' ? redirect(`/shop/${slug}/?left=1`, 303) : back(`error=owners-${r}`, '#owners');
+    }
+    case 'release': {
+      const r = await releasePage(getDb()!, { id: m.userId, email: m.email }, m.shop.id);
+      if (r === 'ok') await refresh(slug);
+      return r === 'ok' ? redirect(`/shop/${slug}/?released=1`, 303) : back(`error=owners-${r}`, '#owners');
+    }
     case 'appeal': {
       const ok = await appealAction(
         getDb()!,

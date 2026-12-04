@@ -2,6 +2,7 @@
 // queue of the admin whose home area covers them (decision 0011), with "All open" one click away; any admin can act
 // anywhere, and the action service decides what each action does for who's taking it.
 import {
+  shopMembers,
   APPEAL_DAYS,
   actionUndos,
   claims,
@@ -184,6 +185,27 @@ export async function loadQueue(): Promise<QueueItem[]> {
       params: { claimId: row.c.id },
     });
   }
+
+  // Owners' disputes (decision 0037): an owner objected to a newcomer, or an owner objected to being removed.
+  const memberDisputes = await db
+    .select({ m: shopMembers, ...shopCols, email: users.email })
+    .from(shopMembers)
+    .innerJoin(shops, eq(shops.id, shopMembers.shopId))
+    .innerJoin(users, eq(users.id, shopMembers.userId))
+    .leftJoin(neighborhoods, eq(neighborhoods.id, shops.neighborhoodId))
+    .where(eq(shopMembers.status, 'disputed'));
+  for (const row of memberDisputes)
+    items.push({
+      key: `member:${row.id}:${row.m.userId}`,
+      kind: 'dispute',
+      shop: { slug: row.slug, name: row.name },
+      hood: hoodOf(row),
+      title: row.m.disputeKind === 'removal' ? 'removal' : 'join',
+      detail: `${row.email}: ${row.m.disputeNote ?? ''}`,
+      at: row.m.createdAt,
+      actions: ['decide-dispute', 'dismiss', 'revoke-claim'],
+      params: { memberUserId: row.m.userId },
+    });
 
   const objections = await db
     .select({ s: scheduledActions, ...shopCols })

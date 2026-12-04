@@ -45,7 +45,9 @@ const titleOf = (i: QueueItem) =>
     ? `${t('admin.kind.report')}: ${reportLabel(i.title)}`
     : i.kind === 'objection' || i.kind === 'appeal'
       ? `${t(`admin.kind.${i.kind}`)}: ${actionLabel(i.title)}`
-      : i.kind === 'suggestion'
+      : i.kind === 'dispute' && (i.title === 'join' || i.title === 'removal')
+        ? t(`admin.kind.dispute-${i.title}`)
+        : i.kind === 'suggestion'
         ? `${t('admin.kind.suggestion')}: ${i.title}`
         : t(`admin.kind.${i.kind}` as MessageKey);
 const TABS = ['mine', 'all', 'scheduled', 'flagged', 'log'] as const;

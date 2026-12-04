@@ -46,11 +46,14 @@ test('claim by a texted code to the shop’s phone', async ({ page }) => {
   await expect(page.getByRole('status')).toContainText('You run this page now');
 });
 
-test('a claim on a claimed page is a change of hands, and the current owner is told', async ({ page }) => {
+test('a claim on a claimed page makes a pending owner, whom the current owner approves (decision 0037)', async ({
+  page,
+}) => {
   test.skip(test.info().project.name !== 'desktop', 'changes data: runs once');
-  await signIn(page, `newowner-${Date.now()}@example.org`, '/shop/seedling-garden-supply/claim/');
+  const newcomer = `newowner-${Date.now()}@example.org`;
+  await signIn(page, newcomer, '/shop/seedling-garden-supply/claim/');
   for (const box of await page.getByRole('checkbox').all()) await box.check();
-  await expect(page.getByLabel(/I bought this shop or took it over/)).toBeChecked();
+  await expect(page.getByLabel(/Add me as an owner/)).toBeChecked();
   await page.getByLabel(/A code by email/).check();
   await page.getByPlaceholder('e.g. hello').fill('orders');
   await page.getByRole('button', { name: 'Send the code' }).click();
@@ -59,5 +62,19 @@ test('a claim on a claimed page is a change of hands, and the current owner is t
     .getByLabel(/Code/)
     .fill(codeIn((await lastMessage(page, 'orders@seedlinggardensupply.example.org'))!.text));
   await page.getByRole('button', { name: 'Confirm' }).click();
-  await expect(page.getByRole('status')).toContainText('The page moves to you on');
+  await expect(page.getByRole('status')).toContainText("You're a pending owner");
+  expect((await lastMessage(page, firstOwner))!.text).toContain(
+    `${newcomer} verified as an owner of Seedling Garden Supply`,
+  );
+  // Pending owners can draft, not change the page.
+  await page.goto('/shop/seedling-garden-supply/owner/');
+  await expect(page.getByText(/You're a pending owner until/)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Store updates' })).toHaveCount(0);
+
+  await signIn(page, firstOwner, '/shop/seedling-garden-supply/owner/');
+  const row = page.locator('#owners li').filter({ hasText: newcomer });
+  await expect(row).toContainText('Pending owner until');
+  await row.getByRole('button', { name: 'Approve' }).click();
+  await expect(page.getByRole('status')).toContainText("Approved: they're an owner now");
+  await expect(page.locator('#owners li').filter({ hasText: newcomer })).not.toContainText('Pending');
 });

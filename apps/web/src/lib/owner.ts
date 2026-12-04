@@ -23,18 +23,42 @@ export interface Member {
   email: string;
   role: 'owner' | 'editor';
   shop: typeof shops.$inferSelect;
+  /** A pending owner (decision 0037): they can draft in the builder, nothing more, until they join. */
+  pending: boolean;
+  /** Another owner has started removing them; they keep access meanwhile and can object. */
+  removal: { until: Date | null; disputed: boolean } | null;
 }
 
 export async function memberOf(user: { id: string; email: string }, slug: string): Promise<Member | null> {
   const db = getDb();
   if (!db) return null;
   const [row] = await db
-    .select({ shop: shops, role: shopMembers.role })
+    .select({
+      shop: shops,
+      role: shopMembers.role,
+      status: shopMembers.status,
+      until: shopMembers.pendingUntil,
+      kind: shopMembers.disputeKind,
+    })
     .from(shopMembers)
     .innerJoin(shops, eq(shops.id, shopMembers.shopId))
-    .where(and(eq(shops.slug, slug), eq(shopMembers.userId, user.id), eq(shopMembers.status, 'active')))
+    .where(and(eq(shops.slug, slug), eq(shopMembers.userId, user.id)))
     .limit(1);
-  return row ? { userId: user.id, email: user.email, role: row.role, shop: row.shop } : null;
+  if (!row) return null;
+  // Access by status (decision 0037): active owners and editors; owners being removed until it takes effect (or while
+  // admins decide their objection); pending owners for drafting only. A newcomer someone objected to has no access.
+  const removalDisputed = row.status === 'disputed' && row.kind === 'removal';
+  const ok = row.status === 'active' || row.status === 'removal-pending' || row.status === 'pending' || removalDisputed;
+  if (!ok) return null;
+  return {
+    userId: user.id,
+    email: user.email,
+    role: row.role,
+    shop: row.shop,
+    pending: row.status === 'pending',
+    removal:
+      row.status === 'removal-pending' || removalDisputed ? { until: row.until, disputed: removalDisputed } : null,
+  };
 }
 
 /** Clear a shop's pages, and any other paths (such as a removed photo's), from the CDN and the local cache. */

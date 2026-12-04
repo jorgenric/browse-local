@@ -78,6 +78,13 @@
       "when": 1796395082095,
       "tag": "0010_content_review",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796396432444,
+      "tag": "0011_admin_actions",
+      "breakpoints": true
     }
   ]
 }

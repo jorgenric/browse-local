@@ -542,5 +542,8 @@
   "build.sendForReview": "Send to a local admin",
   "build.submitted": "Sent to a local admin. Your details show on your page once they've looked them over, usually within a few days. You can keep editing meanwhile.",
   "build.pending": "Your details are with a local admin. You can keep editing; send again to replace what they see.",
-  "build.returned": "A local admin sent your details back: {reason} Change them and send again."
+  "build.returned": "A local admin sent your details back: {reason} Change them and send again.",
+  "admin.noticeSubject": "An admin plans a change to your shop's page on Browse Local",
+  "admin.noticeText": "A local admin plans to {action} on {date}.\n\nTheir reason: {reason}\n\nIf that's wrong, sign in to your owner tools before then and say why: nothing happens while you're objecting, and someone else decides. {link}",
+  "owner.error.frozen": "Editing is paused for this page while an admin looks into a problem. You'll get an email when it's lifted."
 }

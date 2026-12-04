@@ -37,6 +37,8 @@ export const POST: APIRoute = async ({ params, request, cookies, redirect, url }
 
   const m = await memberOf(user, slug);
   if (!m) return new Response('Not found', { status: 404 });
+  // An emergency freeze (T-21) pauses every owner change, editors leaving excepted.
+  if (m.shop.editingFrozenAt && params.action !== 'remove-editor') return back('error=frozen');
   switch (params.action) {
     case 'update':
       return (await postUpdate(m, field(form, 'text'), field(form, 'tag')))

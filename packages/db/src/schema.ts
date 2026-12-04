@@ -208,6 +208,8 @@ export const shops = pgTable(
     // A permanent closure waits for a code sent through a second channel (decision 0012).
     closingCodeHash: text('closing_code_hash'),
     closingCodeExpiresAt: timestamp('closing_code_expires_at', { withTimezone: true }),
+    // An emergency freeze (T-21): the page stays as it is and owners can't edit until it's lifted.
+    editingFrozenAt: timestamp('editing_frozen_at', { withTimezone: true }),
     createdAt: created(),
     updatedAt: updated(),
   },
@@ -516,6 +518,8 @@ export const scheduledActions = pgTable(
       .references(() => shops.id, { onDelete: 'cascade' }),
     byUserId: uuid('by_user_id').references(() => users.id, { onDelete: 'set null' }),
     reason: text('reason').notNull(),
+    params: jsonb('params').$type<Record<string, string>>().notNull().default({}), // e.g. which photo
+    flags: text('flags').array().notNull().default([]),
     effectiveAt: timestamp('effective_at', { withTimezone: true }).notNull(),
     status: scheduledStatus('status').notNull().default('waiting'),
     counterNote: text('counter_note'),

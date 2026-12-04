@@ -7,10 +7,14 @@
   "type": "module",
   "scripts": {
     "start": "tsx src/index.ts",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
   },
   "dependencies": {
+    "@browse-local/db": "*",
     "@browse-local/rules": "*",
+    "aws4fetch": "1.0.20",
+    "pg-boss": "12.38.2",
     "tsx": "^4.23.15"
   }
 }

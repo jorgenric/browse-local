@@ -49,6 +49,13 @@ services:
         condition: service_healthy # the web process has applied migrations
     environment:
       DATABASE_URL: postgres://browse_local:${POSTGRES_PASSWORD:-browse_local}@db:5432/browse_local
+      CDN_PURGE_URL: ${CDN_PURGE_URL:-}
+      CDN_PURGE_TOKEN: ${CDN_PURGE_TOKEN:-}
+      # The daily admin log export goes to the home organization's bucket (see .env.example).
+      LOG_EXPORT_ENDPOINT: ${LOG_EXPORT_ENDPOINT:-}
+      LOG_EXPORT_BUCKET: ${LOG_EXPORT_BUCKET:-}
+      LOG_EXPORT_ACCESS_KEY_ID: ${LOG_EXPORT_ACCESS_KEY_ID:-}
+      LOG_EXPORT_SECRET_ACCESS_KEY: ${LOG_EXPORT_SECRET_ACCESS_KEY:-}
 
   # Nightly database backups kept 30 days (decision 0033), written to ./backups on the host. Copy them off the server
   # too; see docs/operations/running-an-instance.md for restoring.

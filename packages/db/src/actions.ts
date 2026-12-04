@@ -859,3 +859,58 @@ export async function applyDueActions(
   }
   return done;
 }
+
+/**
+ * Finishes changes of hands whose 14 days passed (decision 0024): the claimant becomes the primary owner and the
+ * previous owners lose access. A disputed claim isn't touched; two admins decide those. Run by the worker.
+ */
+export async function completeTransfers(db: Db, now = new Date()): Promise<string[]> {
+  const due = await db
+    .select({ c: claims, slug: shops.slug, name: shops.name, email: users.email })
+    .from(claims)
+    .innerJoin(shops, eq(shops.id, claims.shopId))
+    .innerJoin(users, eq(users.id, claims.userId))
+    .where(and(eq(claims.status, 'waiting-transfer'), lte(claims.transferEndsAt, now)));
+  const done: string[] = [];
+  for (const row of due) {
+    await db.transaction(async (tx) => {
+      const [still] = await tx
+        .select({ status: claims.status })
+        .from(claims)
+        .where(eq(claims.id, row.c.id))
+        .for('update');
+      if (still?.status !== 'waiting-transfer') return;
+      await tx
+        .update(shopMembers)
+        .set({ status: 'revoked' })
+        .where(and(eq(shopMembers.shopId, row.c.shopId), eq(shopMembers.status, 'active')));
+      await tx
+        .insert(shopMembers)
+        .values({
+          shopId: row.c.shopId,
+          userId: row.c.userId,
+          role: 'owner',
+          claimMethod: row.c.method,
+          verifiedBy: 'change of hands after 14 days',
+        })
+        .onConflictDoUpdate({
+          target: [shopMembers.shopId, shopMembers.userId],
+          set: { role: 'owner', status: 'active', verifiedBy: 'change of hands after 14 days' },
+        });
+      await tx.update(claims).set({ status: 'verified' }).where(eq(claims.id, row.c.id));
+      await appendLog(tx, {
+        actorId: row.c.userId,
+        actorName: 'Change of hands',
+        role: 'System',
+        action: 'Change of hands completed',
+        target: row.slug,
+        targetName: row.name,
+        before: 'Previous owner',
+        after: row.email,
+        reason: '14 days passed without the previous owner objecting (decision 0024)',
+      });
+      done.push(row.slug);
+    });
+  }
+  return done;
+}

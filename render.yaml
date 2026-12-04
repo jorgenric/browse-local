@@ -31,6 +31,14 @@ services:
         fromDatabase:
           name: browse-local-db
           property: connectionString
+      - key: LOG_EXPORT_ENDPOINT
+        sync: false
+      - key: LOG_EXPORT_BUCKET
+        sync: false
+      - key: LOG_EXPORT_ACCESS_KEY_ID
+        sync: false
+      - key: LOG_EXPORT_SECRET_ACCESS_KEY
+        sync: false
 
 databases:
   - name: browse-local-db

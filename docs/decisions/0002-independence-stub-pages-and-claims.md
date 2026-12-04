@@ -36,7 +36,7 @@ Phase 1 needs working rules for three related questions: which shops count as in
   4. A vouch from an approved business association or market organizer
   5. Meeting a steward in person at the shop or a storefront day
 - Each claim allows five code attempts. Every verified claim is recorded in the admin action log.
-- **Several people:** each page has one primary owner, who can invite up to five editors. Editors can edit content but can't transfer ownership or delete the page.
+- **Several people:** each page has one primary owner, who can invite up to five editors. Editors can edit content but can't transfer ownership or delete the page. *Superseded by [decision 0037](0037-multiple-owners.md): up to three equal owners, plus editors; owners join and are removed with notice.*
 - **Disputed claims:** a competing claim on a claimed page locks the page to its current content. Both parties verify again with a different method, and two unconflicted admins decide within 14 days.
 - **Change of hands:** a new owner claims as usual. The previous owner is emailed, and ownership transfers if they don't object within 14 days.
 - **Home-based sellers** verify by vouch, market organizer, or an Oregon business registry record plus a video call with a steward. No street address is ever stored.

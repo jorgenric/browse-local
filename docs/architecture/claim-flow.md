@@ -29,8 +29,8 @@ The new choices here are recorded in [decision 0024](../decisions/0024-claim-flo
 1. **Sign in.** Enter an email and get a magic link (the architecture's only login). The claim belongs to this account. The account email doesn't need to be at the shop's domain.
 2. **Confirm the shop.** Name, address and photo placeholder, plus "Not your shop? Search again."
 3. **Say what's going on (only if the page is already claimed).** Pick one:
-   - "I'm the new owner" → **transfer** (see [Change of hands](#change-of-hands))
-   - "I already help run this shop" → "Ask the owner to add you as an editor." This sends the primary owner a request; it starts no claim.
+   - "Add me as an owner" (a new or co-owner) → **pending owner** (see [Joining and leaving](#joining-and-leaving))
+   - "I already help run this shop" → "Ask an owner to add you as an editor." This sends the owners a request; it starts no claim.
    - "Someone else claimed my shop" → **dispute** (see [Disputes](#disputes))
 4. **Attest.** Three checkboxes: I own or manage this shop; it's independently owned, not a chain or franchise, with five or fewer locations ([0021](../decisions/0021-no-regional-ownership-rule.md)); it sells goods people might otherwise buy online ([0001](../decisions/0001-eligibility-online-substitutable-goods.md)). "Not sure we fit" stays available, as in Add your shop, and sends the claim to an admin before the page goes live.
 5. **Choose a method.** Show only the methods that work for this shop (see the table below), with the fastest one first. Below them: "None of these work? Request another way" (see [Alternate verification](#alternate-verification)).
@@ -76,9 +76,11 @@ started ──► awaiting code ──► verified ──► (owner)
    ├──► awaiting vouch / visit ──► verified
    └──► withdrawn (by the claimant)
 
-transfer: verified ──► waiting 14 days ──► owner
-                            └─► objection ──► dispute
-dispute:  both verified again ──► admin decision ──► 7-day wait (0011) ──► kept / transferred / released
+joining a claimed page: verified ──► pending owner ──► owner (an owner approves, or 14 days pass)
+                                         └─► an owner objects ──► dispute
+removing an owner:      started ──► removal pending ──► removed (14 days without objection)
+                                         └─► they object ──► dispute
+dispute:  both verified again ──► admin decision ──► 7-day wait (0011) ──► kept / applied / released
 ```
 
 `failed`, `expired` and `withdrawn` end the claim. The shop's page doesn't change.
@@ -104,28 +106,31 @@ dispute:  both verified again ──► admin decision ──► 7-day wait (001
 
 ## Owners and editors
 
-- **One primary owner, up to five editors** (0002). Editors edit content, post updates and set shop status. They can't add or remove people, transfer the page, release it or delete it.
-- **Inviting:** the primary enters an email address. The invite link lasts 7 days and needs a sign-in with that email. An editor needs no verification of their own; the primary vouches for them.
-- **Removing:** the primary removes an editor at any time, and an editor can leave at any time. Both are logged and emailed to the person.
-- **Handing over within the team:** the primary can make an editor the primary owner. It takes effect right away, with no 14-day wait, because the current primary is the one doing it. The old primary becomes an editor unless they choose to leave.
-- **Leaving as primary:** name a successor from the editors, or **release** the page. A released page goes back to a stub. The owner's content is kept but hidden (as with closures in [0012](../decisions/0012-owners-set-shop-status.md)), and it comes back if the same person claims again.
-- **Lost access:** if the primary loses their email account, they claim again by any method. That's handled as a change of hands, so the old address gets the 14-day notice, which protects against someone pretending to have lost access.
+Decision [0037](../decisions/0037-multiple-owners.md) replaced the single primary owner with up to three equal owners.
 
-## Change of hands
+- **Up to three owners and five editors.** Owners edit the page, set its status, post updates, manage editors, approve or object to a pending owner, and start removing another owner. Editors edit content, post updates and set shop status; they can't change who's an owner, release or delete the page.
+- **Inviting editors:** any owner enters an email address. The invite link lasts 7 days and needs a sign-in with that email. An editor needs no verification of their own; the owner vouches for them.
+- **Removing editors:** any owner removes an editor at any time, and an editor can leave at any time. Both are logged and emailed to the person.
+- **Releasing:** the last owner can release the page. It goes back to a stub. The owner's content is kept but hidden (as with closures in [0012](../decisions/0012-owners-set-shop-status.md)), and it comes back if the same person claims again.
+- **Lost access:** claim again by any method. On a page with owners you're a pending owner like anyone else, so the other owners, or your old address, get the notice. Once in, remove the old address.
 
-- The new owner claims and verifies as usual, choosing "I'm the new owner."
-- The primary owner and editors are emailed: "{name} says they now own {shop}. If that's wrong, object by {date}." The email has a one-tap objection link.
-- **The page stays with the current owner for those 14 days.** The new owner can't edit yet, but can start drafting in the builder, and the draft goes live when the transfer completes.
-- With no objection after 14 days, ownership transfers. The old primary and editors lose access, and the old owner's story, owner photo and stay-in-touch links are hidden from the page, since they describe someone else. Hours, carries and storefront photos stay for the new owner to review.
-- An objection turns the transfer into a dispute.
-- If the old owner has already set "Closing for good" (0012), the transfer can't be objected to on grounds of still owning the shop, but the notice still goes out.
+## Joining and leaving
+
+- **Joining a claimed page:** the newcomer claims and verifies as usual, choosing "Add me as an owner", and becomes a **pending owner**. They can draft in the builder but can't publish or change what shoppers see.
+  - The owners are emailed at once ("{name} has verified as an owner of {shop}. Approve them, or object by {date}.") and see the request in Owner tools.
+  - Any owner can **approve** (they're an owner at once) or **object** (it becomes a dispute). With neither after 14 days, they become an owner.
+  - Pending owners count toward the three.
+- **Leaving:** an owner can leave at any time, at once, unless they're the last owner (who releases instead).
+- **Removing another owner:** the owner being removed is emailed and sees it in Owner tools. They can object within 14 days, which makes it a dispute; otherwise they're removed. This finishes a sale when the old owner doesn't leave on their own.
+- **A sale:** the new owner joins as pending; the old owner approves them or lets 14 days pass; then the old owner leaves, or the new owner starts a removal the old owner doesn't object to. The old owner's story and photo are ordinary content the owners edit.
+- If an owner has set "Closing for good" (0012), joining still goes ahead with notice.
 
 ## Disputes
 
-- A dispute starts when someone chooses "Someone else claimed my shop," or when the current owner objects to a transfer.
+- A dispute starts when someone chooses "Someone else claimed my shop," when an owner objects to a pending owner, or when an owner objects to being removed.
 - **The page is locked:** no content edits by anyone. Shop status changes (0012) are still allowed for the current owner, so a real closure can still be announced.
 - **Both sides verify again with a different method** from the one they used before. Vouch and steward are always available, so this is always possible.
-- **Two unconflicted admins decide within 14 days** (0002). Possible outcomes: keep the current owner, transfer to the claimant, or release the page to a stub when neither side holds up. Transferring or releasing is drastic, so the 7-day wait applies (0011).
+- **Two unconflicted admins decide within 14 days** (0002). Possible outcomes: keep things as they were, apply the change (add the pending owner, or remove the owner), or release the page to a stub when neither side holds up. Applying or releasing is drastic, so the 7-day wait applies (0011).
 - If no decision is made in 14 days, the item escalates to the home organization. The page stays locked, with the current owner, until then.
 - Each side sees the status and deadline, never the other side's personal details.
 
@@ -142,16 +147,17 @@ dispute:  both verified again ──► admin decision ──► 7-day wait (001
 | Event | Who hears | How |
 | --- | --- | --- |
 | Code sent, claim verified, claim failed or expired | Claimant | Email |
-| Any new claim on a claimed page | Primary owner and editors | Email, right away |
-| Transfer started, 3 days left, completed | Old and new owners | Email |
+| A pending owner on a claimed page | Owners and editors | Email, right away, and Owner tools |
+| Pending owner approved, objected to, or added after 14 days (3 days left, done) | The pending owner and the owners | Email |
+| Removal started, 3 days left, done | The owner being removed and the other owners | Email, and Owner tools |
 | Dispute opened, decided, waiting period ending | Both sides | Email |
-| Editor invited, removed, left | That person and the primary | Email |
-| Independence not confirmed, hide scheduled, hidden, restored | Primary owner and editors | Owner-only notice on the page and in Owner tools, plus email |
+| Editor invited, removed, left | That person and the owners | Email |
+| Independence not confirmed, hide scheduled, hidden, restored | Owners and editors | Owner-only notice on the page and in Owner tools, plus email |
 | Claim verified (independence to confirm), alternate verification requested, dispute assigned | Home-area admins | Admin queue |
 
 ## Logged actions
 
-`claim-verified` (method, who verified for vouch and steward), `alternate-verification-arranged`, `independence-confirmed` (how), `independence-not-confirmed` (note and follow-up contact), `shop-hidden`, `shop-restored`, `claim-revoked`, `editor-added`, `editor-removed`, `primary-handed-over`, `page-released`, `transfer-started`, `transfer-objected`, `transfer-completed`, `dispute-opened`, `dispute-decided`, `draft-handed-over`. Failed and expired claims are kept in the claim table, not the public log summary.
+`claim-verified` (method, who verified for vouch and steward), `alternate-verification-arranged`, `independence-confirmed` (how), `independence-not-confirmed` (note and follow-up contact), `shop-hidden`, `shop-restored`, `claim-revoked`, `editor-added`, `editor-removed`, `page-released`, `owner-pending`, `owner-approved`, `owner-objected`, `owner-joined`, `owner-left`, `owner-removal-started`, `owner-removal-objected`, `owner-removed`, `dispute-opened`, `dispute-decided`, `draft-handed-over`. Failed and expired claims are kept in the claim table, not the public log summary.
 
 ## Data model changes
 
@@ -160,7 +166,7 @@ This splits the architecture sketch's single "Owner claim" entity into a claim (
 | Entity | Key fields |
 | --- | --- |
 | Claim | id, shop, user, intent (new, transfer, dispute), method, target snapshot (address, phone or domain as it was when the claim started), code hash, sent at, expires at, attempts, status, verified by (user or organization), verified at, attestation answers |
-| Ownership | shop, user, role (primary, editor), from claim, invited by, since, until |
+| Ownership | shop, user, role (owner, editor), status (active, pending, removal pending, revoked), from claim, invited by, since, pending until |
 | Vouching organization | name, regions covered, members, approved by (a governance action) |
 | Draft | shop, author, sections, photo consents, created, hidden at |
 | Alternate verification request | claim, reason, contact preference, handled by, method arranged |
@@ -182,6 +188,6 @@ Built for T-17 (`poc/shopper-prototype`, saved in the browser; codes are shown o
 - **Claimed pages:** "Bought this shop, or think this page is wrong?" opens the three-way question. A transfer shows the 14-day wait (with a button to let it pass) and then clears the old owner's story, photo and links; a dispute goes to the admin queue.
 - **Admin queue:** *Independence to confirm* (Independence confirmed, or Not confirmed with an owner note and follow-up contact; the hide waits 7 days), *Owner asked for another way to confirm* (postcard, registry check and video call, or steward visit, which switches the owner's claim to that method), *Disputed claim*, and *Revoke claim* reached from a report. "Approve claim" is gone.
 - **Owner-only notice** on the shop page and in Owner tools when independence couldn't be confirmed, with who to follow up with.
-- **Owner tools › Editors:** invite up to five editors, remove them, or make one the primary owner.
+- **Owner tools › Owners:** approve or object to pending owners, leave, remove another owner with notice, or release the page as the last owner. **Owner tools › Editors:** invite up to five editors and remove them. (Prototype: this section still shows the earlier single-owner design.)
 - **Terms of use** at `/terms/`, read from `docs/policy/terms-of-use.md`; Add your shop and the claim step record the version agreed to.
 - **Add your shop:** postcards and the registry check are behind "Another way," arranged by an admin.

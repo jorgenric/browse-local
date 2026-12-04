@@ -29,6 +29,8 @@ Decision 0002 set the verification methods and the rules for editors, disputes a
 
 **Owners, transfers and disputes**
 
+*The first two points are superseded by [decision 0037](0037-multiple-owners.md): there's no primary owner and no swap; a new owner joins as a pending owner for 14 days, and owners leave or are removed with notice.*
+
 - The primary owner can make an editor the primary at once, with no 14-day wait.
 - After a change of hands, the old owner's story, owner photo and stay-in-touch links are hidden. Hours, carries and storefront photos stay for the new owner to review.
 - During a dispute the page's content is locked, but the current owner can still change the shop's status (decision 0012). With no admin decision in 14 days, the dispute goes to the home organization.

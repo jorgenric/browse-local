@@ -129,6 +129,7 @@ Ported from the prototype, each with unit tests.
 
 **Worker (`apps/worker`)**
 
+- [ ] **B-29a** Several owners ([0037](docs/decisions/0037-multiple-owners.md)): up to three equal owners; a claim on a claimed page makes a pending owner, approved by any owner or after 14 days, or objected to (a dispute); owners leave at once, and removing another owner gives 14 days to object; the last owner can release the page; the worker approves pending owners and finishes uncontested removals [P1]
 - [ ] **B-39** Email behind a small interface (Postmark by default): sign-in links, claim codes and owner nudges [P1]; region digests with double opt-in [P2]
 - [ ] **B-40** Regular website checks for listed shops, flagging dead or taken-over sites [P2]
 
@@ -208,6 +209,7 @@ Ported from the prototype, each with unit tests.
 - [x] **B-02** CI in [.github/workflows/ci.yml](.github/workflows/ci.yml): lint, formatting, types and unit tests; building and starting the app, browser tests on desktop and phone with axe accessibility checks and a page-size budget per page type. The fresh-instance check grows with the database and sample data in B-03 and B-07 (2026-12-02)
 - [x] **B-01** Workspace repository: `apps/web` (Astro 7, server-rendered, with a health check), `apps/worker`, `packages/rules` (first rule: slugs, with tests), `packages/db` and `tools/seed` (stubs for B-07 and B-41); TypeScript 6, ESLint and Prettier; the AGPL-3.0 [LICENSE](LICENSE) and [CONTRIBUTING.md](CONTRIBUTING.md) (2026-12-02)
 - [x] Build defaults for the full implementation: server-rendered pages with CDN caching ([0031](docs/decisions/0031-server-rendered-pages-with-cdn.md)), one app with a shared rules package ([0032](docs/decisions/0032-one-app-and-code-layout.md)), instance packaging and operations ([0033](docs/decisions/0033-instance-packaging-and-operations.md)), settings and content in the database ([0034](docs/decisions/0034-settings-and-content-in-the-database.md)), addresses below the city ([0035](docs/decisions/0035-page-addresses-without-the-city.md)), and data, image, search, account, job and testing defaults ([0036](docs/decisions/0036-build-defaults.md)) (2026-12-02)
+- [x] Several owners per page instead of one primary and a change-of-hands swap: pending owners for 14 days, removals with notice ([0037](docs/decisions/0037-multiple-owners.md)) (2026-12-04)
 - [x] Every neighborhood with a shop gets its own page (was five shops): [decision 0030](docs/decisions/0030-every-neighborhood-gets-a-page.md) (2026-12-02)
 - [x] Highlights replaced: Collections have their own section (one at a time, random on each visit), and Featured places is a carousel of eight; the wildcard shop and "Fresh from owners" list are gone: [decision 0028](docs/decisions/0028-featured-places-and-likes.md) (2026-11-30)
 - [x] "Featured streets" renamed **shopping blocks**; the admin editor lists every block (found in the shop data or named by an admin), with Name it and Hide (logged, undoable) on found ones, in place of suggested stretches: [decision 0028](docs/decisions/0028-featured-places-and-likes.md) (2026-11-30)

@@ -9,6 +9,7 @@ import { loadAdminUser } from './actions.ts';
 import type { Db } from './client.ts';
 import { appendLog } from './log.ts';
 import {
+  adminLog,
   adminRoles,
   affiliations,
   districts,
@@ -417,4 +418,40 @@ export async function removeAffiliation(db: Db, adminUserId: string, id: string)
     }),
   );
   return true;
+}
+
+/** Six months without an admin action ends a role (decision 0004). Run daily by the worker (B-38). */
+export const LAPSE_DAYS = 183;
+export async function lapseInactiveRoles(db: Db, now = new Date()): Promise<string[]> {
+  const cutoff = new Date(now.getTime() - LAPSE_DAYS * 864e5);
+  const roles = await db
+    .select({ id: adminRoles.id, userId: adminRoles.userId, role: adminRoles.role, email: users.email })
+    .from(adminRoles)
+    .innerJoin(users, eq(users.id, adminRoles.userId))
+    .where(and(lte(adminRoles.startsAt, cutoff), or(isNull(adminRoles.endsAt), gt(adminRoles.endsAt, now))));
+  const lapsed: string[] = [];
+  for (const r of roles) {
+    const [recent] = await db
+      .select({ seq: adminLog.seq })
+      .from(adminLog)
+      .where(and(eq(adminLog.actorId, r.userId), gt(adminLog.at, cutoff)))
+      .limit(1);
+    if (recent) continue;
+    await db.transaction(async (tx) => {
+      await tx.update(adminRoles).set({ endsAt: now }).where(eq(adminRoles.id, r.id));
+      await appendLog(tx, {
+        actorId: null,
+        actorName: 'Role check',
+        role: 'System',
+        action: 'Role lapsed',
+        target: r.userId,
+        targetName: r.email,
+        before: r.role,
+        after: 'Not an admin',
+        reason: `No admin actions in ${LAPSE_DAYS} days (decision 0004)`,
+      });
+    });
+    lapsed.push(r.userId);
+  }
+  return lapsed;
 }

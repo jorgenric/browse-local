@@ -10,6 +10,7 @@ import { currentAdmin } from '../../../lib/admin.ts';
 import { editorData, needsALook, shopForFix } from '../../../lib/content-admin.ts';
 import { getPlaces } from '../../../lib/places.ts';
 import { ACTIONS, type ActionId } from '@browse-local/rules';
+import { EMERGENCY_CATEGORIES } from '@browse-local/db';
 
 const who = await currentAdmin(Astro.cookies);
 if (!who) {
@@ -136,6 +137,13 @@ const districtName = (id: string | null) => data.districts.find((d) => d.id === 
                     </label>
                   ))}
                 </fieldset>
+                <label>
+                  {t('admin.category')}
+                  <span class="hint">{t('admin.categoryHint')}</span>
+                  <select name="category">
+                    {EMERGENCY_CATEGORIES.map((c) => <option value={c}>{t(`admin.category.${c}`)}</option>)}
+                  </select>
+                </label>
                 <ReasonField />
                 <p><button class="btn" type="submit">{t('admin.submit')}</button></p>
               </form>

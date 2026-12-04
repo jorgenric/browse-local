@@ -12,7 +12,20 @@ export async function act(req: ActionRequest, origin: string): Promise<ActionOut
   const db = getDb();
   if (!db) return { status: 'invalid', reason: 'shop' };
   const outcome = await takeAction(db, req);
-  if (outcome.status === 'done') await refresh(req.shopSlug);
+  if (outcome.status === 'done') {
+    await refresh(req.shopSlug);
+    // Emergency actions and super admins' actions apply at once; the owner hears right away (decision 0026).
+    for (const to of outcome.ownerEmails)
+      await sendMail({
+        to,
+        subject: t('admin.immediateSubject'),
+        text: t('admin.immediateText', {
+          action: ACTIONS[req.action].label.toLowerCase(),
+          reason: req.reason.trim(),
+          link: `${origin}/shop/${req.shopSlug}/owner/`,
+        }),
+      });
+  }
   if (outcome.status === 'scheduled') {
     const date = outcome.effectiveAt.toISOString().slice(0, 10);
     for (const to of outcome.ownerEmails)

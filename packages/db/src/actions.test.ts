@@ -2,7 +2,7 @@
 import { FLAG_RIVAL, FLAG_SUPER, WAIT_DAYS } from '@browse-local/rules';
 import { and, desc, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { applyDueActions, objectToScheduled, takeAction } from './actions.ts';
+import { appealAction, applyDueActions, objectToScheduled, takeAction } from './actions.ts';
 import { createDb, type Db } from './client.ts';
 import { runMigrations } from './migrate.ts';
 import {
@@ -63,6 +63,7 @@ describe.skipIf(!url)('admin action service', () => {
     await shop('rival');
     await shop('added', { source: 'owner', pageStatus: 'claimed' });
     await shop('appealed');
+    await shop('emergency');
     const user = async (name: string, role?: 'Super admin' | 'Moderator' | 'Steward') => {
       const [u] = await db
         .insert(users)
@@ -257,5 +258,83 @@ describe.skipIf(!url)('admin action service', () => {
     await objectToScheduled(db, owner, ids.appealed!, second, 'Still open');
     expect(await decide(ids.super!, 'uphold-appeal', second)).toMatchObject({ status: 'done' });
     expect((await db.select().from(shops).where(eq(shops.id, ids.appealed!)))[0]!.status).toBe('closing');
+  });
+
+  it('takes emergency actions at once with a reason category, tells the owner, and lets the owner appeal', async () => {
+    await db.insert(shopMembers).values({ shopId: ids.emergency!, userId: ids.owner!, role: 'owner' });
+    const req = {
+      adminUserId: ids.moderator!,
+      action: 'emergency-hide' as const,
+      shopSlug: slug('emergency'),
+      reason: 'Phishing link on the page',
+    };
+    expect(await takeAction(db, req)).toEqual({ status: 'invalid', reason: 'params' }); // no category
+    const r = await takeAction(db, { ...req, params: { category: 'scam-or-fraud' } });
+    expect(r).toMatchObject({ status: 'done', reversible: true });
+    if (r.status !== 'done') return;
+    expect(r.ownerEmails).toEqual([`owner-${run}@example.org`]);
+    expect((await db.select().from(shops).where(eq(shops.id, ids.emergency!)))[0]!.pageStatus).toBe('hidden');
+    expect((await lastLog(slug('emergency')))[0]!.reason).toBe('[Scam or fraud] Phishing link on the page');
+
+    const owner = { id: ids.owner!, email: `owner-${run}@example.org` };
+    expect(await appealAction(db, owner, ids.emergency!, r.undoId!, 'Our account was hacked; we removed it')).toBe(
+      true,
+    );
+    const decide = (adminUserId: string, action: 'uphold-appeal' | 'reverse-action') =>
+      takeAction(db, {
+        adminUserId,
+        action,
+        shopSlug: slug('emergency'),
+        reason: 'Checked the page',
+        params: { undoId: r.undoId! },
+      });
+    expect((await decide(ids.moderator!, 'reverse-action')).status).toBe('blocked'); // they acted
+    expect(await decide(ids.super!, 'reverse-action')).toMatchObject({
+      status: 'done',
+      after: 'Reversed: the shop is as it was before',
+    });
+    expect((await db.select().from(shops).where(eq(shops.id, ids.emergency!)))[0]!.pageStatus).toBe('stub');
+  });
+
+  it("reverses an emergency freeze in one step, and a super admin's action only by a super admin", async () => {
+    const freeze = await takeAction(db, {
+      adminUserId: ids.moderator!,
+      action: 'emergency-freeze',
+      shopSlug: slug('emergency'),
+      reason: 'Owner account taken over',
+      params: { category: 'account-takeover' },
+    });
+    if (freeze.status !== 'done') throw new Error(freeze.status);
+    expect((await db.select().from(shops).where(eq(shops.id, ids.emergency!)))[0]!.editingFrozenAt).not.toBeNull();
+    expect(
+      await takeAction(db, {
+        adminUserId: ids.moderator!,
+        action: 'reverse-action',
+        shopSlug: slug('emergency'),
+        reason: 'Owner back in control',
+        params: { undoId: freeze.undoId! },
+      }),
+    ).toMatchObject({ status: 'done' });
+    expect((await db.select().from(shops).where(eq(shops.id, ids.emergency!)))[0]!.editingFrozenAt).toBeNull();
+
+    const closed = await takeAction(db, {
+      adminUserId: ids.super!,
+      action: 'mark-closed',
+      shopSlug: slug('emergency'),
+      reason: 'Owner said so',
+    });
+    if (closed.status !== 'done') throw new Error(closed.status);
+    const reverse = (adminUserId: string) =>
+      takeAction(db, {
+        adminUserId,
+        action: 'reverse-action',
+        shopSlug: slug('emergency'),
+        reason: 'Wrong shop',
+        params: { undoId: closed.undoId! },
+      });
+    expect((await reverse(ids.moderator!)).status).toBe('blocked');
+    expect(await reverse(ids.super!)).toMatchObject({ status: 'done' });
+    expect((await db.select().from(shops).where(eq(shops.id, ids.emergency!)))[0]!.status).toBe('open');
+    expect((await reverse(ids.super!)).status).toBe('invalid'); // already reversed
   });
 });

@@ -25,6 +25,7 @@ import {
   districts,
   neighborhoods,
   ownerUpdates,
+  actionUndos,
   photos,
   reports,
   scheduledActions,
@@ -32,6 +33,7 @@ import {
   shopMembers,
   shops,
   users,
+  type UndoSnapshot,
 } from './schema.ts';
 
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
@@ -43,7 +45,21 @@ export interface ActionParams {
   claimId?: string;
   /** For deciding an objection to a scheduled action (keep or reverse it). */
   scheduledId?: string;
+  /** For reversing an immediate action, or deciding an appeal of one. */
+  undoId?: string;
+  /** Emergency actions' reason category (decision 0026). */
+  category?: string;
 }
+
+export const EMERGENCY_CATEGORIES = ['account-takeover', 'harmful-content', 'scam-or-fraud', 'legal-request'] as const;
+export const CATEGORY_LABELS: Record<(typeof EMERGENCY_CATEGORIES)[number], string> = {
+  'account-takeover': 'Account takeover',
+  'harmful-content': 'Harmful content',
+  'scam-or-fraud': 'Scam or fraud',
+  'legal-request': 'Legal request',
+};
+/** How long an owner's appeal of an immediate action may wait for a decision (decision 0026). */
+export const APPEAL_DAYS = 3;
 
 export interface ActionRequest {
   adminUserId: string;
@@ -54,7 +70,16 @@ export interface ActionRequest {
 }
 
 export type ActionOutcome =
-  | { status: 'done'; flags: string[]; reversible: boolean; before: string; after: string }
+  | {
+      status: 'done';
+      flags: string[];
+      reversible: boolean;
+      before: string;
+      after: string;
+      /** Owners to tell at once, for emergency actions and super admins' actions (decision 0026). */
+      ownerEmails: string[];
+      undoId: string | null;
+    }
   | { status: 'scheduled'; flags: string[]; effectiveAt: Date; scheduledId: string; ownerEmails: string[] }
   | { status: 'blocked'; reason: string; routedTo: { id: string; name: string } | null }
   | { status: 'invalid'; reason: 'reason' | 'not-admin' | 'shop' | 'params' | 'unsupported' };
@@ -174,6 +199,7 @@ type Effect = (
   p: ActionParams,
   reason: string,
   now: Date,
+  by?: string | null,
 ) => Promise<{ before: string; after: string } | 'params'>;
 
 const uuid = (v: string | undefined): v is string => !!v && /^[0-9a-f-]{36}$/.test(v);
@@ -398,6 +424,15 @@ const EFFECTS: Partial<Record<ActionId, Effect>> = {
   },
   // An owner objected to a scheduled action (decision 0011); someone other than the admin who scheduled it decides.
   'uphold-appeal': async (tx, shop, p, reason, now) => {
+    if (p.undoId) {
+      const u = await openUndo(tx, shop, p.undoId);
+      if (!u?.appealNote || u.appealDecidedAt) return 'params';
+      await tx.update(actionUndos).set({ appealDecidedAt: new Date() }).where(eq(actionUndos.id, u.id));
+      return {
+        before: `Appealed: ${u.appealNote}`,
+        after: `Appeal decided: ${ACTIONS[u.action as ActionId]?.label ?? u.action} kept`,
+      };
+    }
     const s = await countered(tx, shop, p);
     if (!s) return 'params';
     const effect = EFFECTS[s.action as ActionId];
@@ -408,7 +443,24 @@ const EFFECTS: Partial<Record<ActionId, Effect>> = {
       after: r === 'params' ? 'Kept, but its target is gone' : `Kept: ${r.after}`,
     };
   },
-  'reverse-action': async (tx, shop, p) => {
+  'reverse-action': async (tx, shop, p, _reason, _now, by) => {
+    if (p.undoId) {
+      const u = await openUndo(tx, shop, p.undoId);
+      if (!u) return 'params';
+      await restore(tx, shop.id, u.snapshot);
+      await tx
+        .update(actionUndos)
+        .set({
+          reversedAt: new Date(),
+          reversedBy: by ?? null,
+          ...(u.appealNote ? { appealDecidedAt: new Date() } : {}),
+        })
+        .where(eq(actionUndos.id, u.id));
+      return {
+        before: ACTIONS[u.action as ActionId]?.after ?? u.action,
+        after: 'Reversed: the shop is as it was before',
+      };
+    }
     const s = await countered(tx, shop, p);
     if (!s) return 'params';
     await tx.update(scheduledActions).set({ status: 'withdrawn' }).where(eq(scheduledActions.id, s.id));
@@ -418,6 +470,127 @@ const EFFECTS: Partial<Record<ActionId, Effect>> = {
     };
   },
 };
+
+// ---- One-step reversal (decision 0026) --------------------------------------------------------------------------------
+
+const SHOP_FIELDS = [
+  'pageStatus',
+  'reviewStatus',
+  'status',
+  'statusUntil',
+  'statusNote',
+  'statusNext',
+  'fit',
+  'fitReason',
+  'independent',
+  'independenceConfirmedAt',
+  'editingFrozenAt',
+  'confirmedAt',
+  'hours',
+] as const;
+const TIMESTAMPS = new Set(['independenceConfirmedAt', 'editingFrozenAt', 'confirmedAt']);
+
+async function snapshot(tx: Tx, shop: Shop): Promise<UndoSnapshot> {
+  const ps = await tx.select({ id: photos.id, status: photos.status }).from(photos).where(eq(photos.shopId, shop.id));
+  const ms = await tx
+    .select({ userId: shopMembers.userId, role: shopMembers.role, status: shopMembers.status })
+    .from(shopMembers)
+    .where(eq(shopMembers.shopId, shop.id));
+  const [c] = await tx
+    .select({ review: shopContent.review, reviewNote: shopContent.reviewNote })
+    .from(shopContent)
+    .where(eq(shopContent.shopId, shop.id));
+  return {
+    shop: { ...Object.fromEntries(SHOP_FIELDS.map((k) => [k, shop[k]])), content: c ?? null },
+    photos: ps,
+    members: ms,
+  };
+}
+
+async function restore(tx: Tx, shopId: string, s: UndoSnapshot) {
+  const set = Object.fromEntries(
+    SHOP_FIELDS.map((k) => {
+      const v = s.shop[k];
+      return [k, TIMESTAMPS.has(k) && v ? new Date(v as string) : v];
+    }),
+  ) as Partial<typeof shops.$inferInsert>;
+  await tx.update(shops).set(set).where(eq(shops.id, shopId));
+  for (const p of s.photos)
+    await tx
+      .update(photos)
+      .set({ status: p.status as 'live' | 'hidden' })
+      .where(and(eq(photos.id, p.id), eq(photos.shopId, shopId)));
+  // Members as they were; anyone added since (a transfer) loses access again.
+  const now = await tx.select({ userId: shopMembers.userId }).from(shopMembers).where(eq(shopMembers.shopId, shopId));
+  for (const m of now)
+    if (!s.members.some((x) => x.userId === m.userId))
+      await tx
+        .update(shopMembers)
+        .set({ status: 'revoked' })
+        .where(and(eq(shopMembers.shopId, shopId), eq(shopMembers.userId, m.userId)));
+  for (const m of s.members)
+    await tx
+      .update(shopMembers)
+      .set({ role: m.role as 'owner' | 'editor', status: m.status as 'active' })
+      .where(and(eq(shopMembers.shopId, shopId), eq(shopMembers.userId, m.userId)));
+  const content = s.shop.content as { review: string | null; reviewNote: string | null } | null;
+  if (content)
+    await tx
+      .update(shopContent)
+      .set({ review: content.review as 'pending' | null, reviewNote: content.reviewNote })
+      .where(eq(shopContent.shopId, shopId));
+}
+
+async function openUndo(tx: Tx, shop: Shop, id: string) {
+  if (!uuid(id)) return null;
+  const [u] = await tx
+    .select()
+    .from(actionUndos)
+    .where(and(eq(actionUndos.id, id), eq(actionUndos.shopId, shop.id), isNull(actionUndos.reversedAt)))
+    .for('update');
+  return u ?? null;
+}
+
+/** An owner appeals an immediate action on their shop: someone other than the admin who acted decides, within 3 days. */
+export async function appealAction(
+  db: Db,
+  owner: { id: string; email: string },
+  shopId: string,
+  undoId: string,
+  note: string,
+): Promise<boolean> {
+  const clean = note.trim().slice(0, 1000);
+  if (clean.length < 3 || !uuid(undoId)) return false;
+  return db.transaction(async (tx) => {
+    const [u] = await tx
+      .update(actionUndos)
+      .set({ appealNote: clean, appealedAt: new Date() })
+      .where(
+        and(
+          eq(actionUndos.id, undoId),
+          eq(actionUndos.shopId, shopId),
+          isNull(actionUndos.reversedAt),
+          isNull(actionUndos.appealedAt),
+        ),
+      )
+      .returning();
+    if (!u) return false;
+    const [shop] = await tx.select({ slug: shops.slug, name: shops.name }).from(shops).where(eq(shops.id, shopId));
+    await appendLog(tx, {
+      actorId: owner.id,
+      actorName: owner.email,
+      role: 'Owner',
+      action: `Appealed: ${ACTIONS[u.action as ActionId]?.label ?? u.action}`,
+      target: shop!.slug,
+      targetName: shop!.name,
+      before: ACTIONS[u.action as ActionId]?.after ?? '',
+      after: `Waiting for another admin, within ${APPEAL_DAYS} days`,
+      reason: clean,
+      kind: 'notice',
+    });
+    return true;
+  });
+}
 
 async function countered(tx: Tx, shop: Shop, p: ActionParams) {
   if (!uuid(p.scheduledId)) return null;
@@ -484,6 +657,11 @@ export async function takeAction(db: Db, req: ActionRequest, now = new Date()): 
   if (reason.length < 3) return { status: 'invalid', reason: 'reason' };
   const effect = EFFECTS[req.action];
   if (!effect) return { status: 'invalid', reason: 'unsupported' };
+  const emergency = req.action.startsWith('emergency-');
+  const category = req.params?.category as (typeof EMERGENCY_CATEGORIES)[number] | undefined;
+  if (emergency && (!category || !EMERGENCY_CATEGORIES.includes(category)))
+    return { status: 'invalid', reason: 'params' };
+  const logReason = emergency ? `[${CATEGORY_LABELS[category!]}] ${reason}` : reason;
   // Roles are checked against the real time; `now` only sets when a scheduled action takes effect.
   const admin = await loadAdminUser(db, req.adminUserId);
   if (!admin) return { status: 'invalid', reason: 'not-admin' };
@@ -502,7 +680,22 @@ export async function takeAction(db: Db, req: ActionRequest, now = new Date()): 
   const admins = await loadAdmins(db, new Date());
   // Deciding an objection: the rules need to know who scheduled the action, so they can hand it to someone else.
   let appeal: { actedBy: string; bySuperAdmin: boolean } | undefined;
-  if (req.action === 'uphold-appeal' || req.action === 'reverse-action') {
+  if ((req.action === 'uphold-appeal' || req.action === 'reverse-action') && req.params?.undoId) {
+    if (!uuid(req.params.undoId)) return { status: 'invalid', reason: 'params' };
+    const [u] = await db.select().from(actionUndos).where(eq(actionUndos.id, req.params.undoId));
+    if (!u || u.reversedAt) return { status: 'invalid', reason: 'params' };
+    const appealed = !!u.appealNote && !u.appealDecidedAt;
+    if (req.action === 'uphold-appeal' && !appealed) return { status: 'invalid', reason: 'params' };
+    if (appealed) appeal = { actedBy: u.byUserId ?? '', bySuperAdmin: u.bySuperAdmin };
+    // Outside an appeal, emergency actions can be reversed by any moderator or above (the rules check the role); a
+    // super admin's other actions, by a super admin.
+    else if (u.bySuperAdmin && !u.action.startsWith('emergency-') && admin.role !== 'Super admin')
+      return {
+        status: 'blocked',
+        reason: "Only a super admin can reverse a super admin's action, unless the owner appeals.",
+        routedTo: null,
+      };
+  } else if (req.action === 'uphold-appeal' || req.action === 'reverse-action') {
     if (!uuid(req.params?.scheduledId)) return { status: 'invalid', reason: 'params' };
     const [s] = await db.select().from(scheduledActions).where(eq(scheduledActions.id, req.params.scheduledId));
     if (!s) return { status: 'invalid', reason: 'params' };
@@ -572,19 +765,49 @@ export async function takeAction(db: Db, req: ActionRequest, now = new Date()): 
     };
   }
 
+  const reversible =
+    (decision.type === 'immediate' || decision.reversible) &&
+    req.action !== 'reverse-action' &&
+    req.action !== 'uphold-appeal';
   const applied = await db.transaction(async (tx) => {
-    const r = await effect(tx, shop, req.params ?? {}, reason, now);
+    const before = reversible ? await snapshot(tx, shop) : null;
+    const r = await effect(tx, shop, req.params ?? {}, reason, now, admin.id);
     if (r === 'params') return r;
-    await appendLog(tx, { ...base, before: r.before, after: r.after, reason, kind: 'action', flags: decision.flags });
-    return r;
+    const { seq } = await appendLog(tx, {
+      ...base,
+      before: r.before,
+      after: r.after,
+      reason: logReason,
+      kind: 'action',
+      flags: decision.flags,
+    });
+    let undoId: string | null = null;
+    if (before) {
+      const [u] = await tx
+        .insert(actionUndos)
+        .values({
+          logSeq: seq,
+          shopId: shop.id,
+          action: req.action,
+          byUserId: admin.id,
+          bySuperAdmin: admin.role === 'Super admin',
+          category: category ?? null,
+          snapshot: before,
+        })
+        .returning({ id: actionUndos.id });
+      undoId = u!.id;
+    }
+    return { ...r, undoId };
   });
   if (applied === 'params') return { status: 'invalid', reason: 'params' };
   return {
     status: 'done',
     flags: decision.flags,
-    reversible: decision.type === 'immediate' || decision.reversible,
+    reversible,
     before: applied.before,
     after: applied.after,
+    ownerEmails: reversible ? await ownerEmails(db, shop.id) : [],
+    undoId: applied.undoId,
   };
 }
 

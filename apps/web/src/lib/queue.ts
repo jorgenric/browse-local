@@ -2,6 +2,8 @@
 // queue of the admin whose home area covers them (decision 0011), with "All open" one click away; any admin can act
 // anywhere, and the action service decides what each action does for who's taking it.
 import {
+  APPEAL_DAYS,
+  actionUndos,
   claims,
   neighborhoods,
   photos,
@@ -18,7 +20,7 @@ import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { getDb } from './db.ts';
 
 export type QueueKind =
-  'report' | 'content' | 'independence' | 'eligibility' | 'request' | 'dispute' | 'objection' | 'suggestion';
+  'report' | 'content' | 'independence' | 'eligibility' | 'request' | 'dispute' | 'objection' | 'appeal' | 'suggestion';
 
 export interface QueueItem {
   key: string;
@@ -34,6 +36,8 @@ export interface QueueItem {
   params: ActionParams;
   /** For a suggestion: its id. */
   suggestionId?: string;
+  /** For an appeal: when it must be decided by (decision 0026). */
+  due?: Date;
 }
 
 const REPORT_ACTIONS: Record<string, ActionId[]> = {
@@ -189,6 +193,28 @@ export async function loadQueue(): Promise<QueueItem[]> {
       at: row.s.createdAt,
       actions: ['uphold-appeal', 'reverse-action'],
       params: { scheduledId: row.s.id },
+    });
+
+  const appeals = await db
+    .select({ u: actionUndos, ...shopCols })
+    .from(actionUndos)
+    .innerJoin(shops, eq(shops.id, actionUndos.shopId))
+    .leftJoin(neighborhoods, eq(neighborhoods.id, shops.neighborhoodId))
+    .where(
+      sql`${actionUndos.appealedAt} IS NOT NULL AND ${actionUndos.appealDecidedAt} IS NULL AND ${actionUndos.reversedAt} IS NULL`,
+    );
+  for (const row of appeals)
+    items.push({
+      key: `appeal:${row.u.id}`,
+      kind: 'appeal',
+      shop: { slug: row.slug, name: row.name },
+      hood: hoodOf(row),
+      title: row.u.action,
+      detail: row.u.appealNote,
+      at: row.u.appealedAt!,
+      actions: ['reverse-action', 'uphold-appeal'],
+      params: { undoId: row.u.id },
+      due: new Date(row.u.appealedAt!.getTime() + APPEAL_DAYS * 864e5),
     });
 
   const sugg = await db

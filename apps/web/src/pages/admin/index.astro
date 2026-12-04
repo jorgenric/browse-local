@@ -5,7 +5,7 @@ import Base from '../../layouts/Base.astro';
 import { ACTIONS, headsUp, outsideHome, type ActionId } from '@browse-local/rules';
 import { t, type MessageKey } from '../../i18n/index.ts';
 import { getSessionUser } from '../../lib/auth.ts';
-import { actionLabel, categoryOptions, currentAdmin, headsUpRefs, scheduledList } from '../../lib/admin.ts';
+import { actionLabel, undosForLog, categoryOptions, currentAdmin, headsUpRefs, scheduledList } from '../../lib/admin.ts';
 import { inHomeArea, loadQueue, type QueueItem } from '../../lib/queue.ts';
 import { LOG_PAGE, checkChain, flaggedEntries, logPage } from '../../lib/log-view.ts';
 
@@ -23,6 +23,7 @@ const shown = tab === 'mine' ? queue.filter((i) => inHomeArea(admin, i)) : queue
 const scheduled = tab === 'scheduled' ? await scheduledList() : [];
 const page = Math.max(0, Number(q.get('page') ?? 0) || 0);
 const log = tab === 'log' ? await logPage(page) : [];
+const undos = await undosForLog(log.map((e) => e.seq));
 const chain = tab === 'log' && q.get('verify') === '1' ? await checkChain() : null;
 const flagged = tab === 'flagged' ? await flaggedEntries() : null;
 const refs = shown.length ? await headsUpRefs() : [];
@@ -42,8 +43,8 @@ const reportLabel = (k: string) => t(`shop.reportKinds.${k}` as MessageKey);
 const titleOf = (i: QueueItem) =>
   i.kind === 'report'
     ? `${t('admin.kind.report')}: ${reportLabel(i.title)}`
-    : i.kind === 'objection'
-      ? `${t('admin.kind.objection')}: ${actionLabel(i.title)}`
+    : i.kind === 'objection' || i.kind === 'appeal'
+      ? `${t(`admin.kind.${i.kind}`)}: ${actionLabel(i.title)}`
       : i.kind === 'suggestion'
         ? `${t('admin.kind.suggestion')}: ${i.title}`
         : t(`admin.kind.${i.kind}` as MessageKey);
@@ -81,6 +82,7 @@ const TABS = ['mine', 'all', 'scheduled', 'flagged', 'log'] as const;
                     {item.hood && <> · {item.hood.name}</>} · {item.at.toISOString().slice(0, 10)}
                   </p>
                   {item.detail && <p class="detail">{item.detail}</p>}
+                  {item.due && <p class="warn small">{t('admin.appealDue', { date: item.due.toISOString().slice(0, 10) })}</p>}
                   {warn && <p class="warn">{t('admin.headsUp', { text: warn })}</p>}
                   {outside && <p class="small muted">{t('admin.outside', { home: admin.homeLabel })}</p>}
                   {item.kind === 'suggestion' ? (
@@ -213,6 +215,19 @@ const TABS = ['mine', 'all', 'scheduled', 'flagged', 'log'] as const;
                 </span>
                 <span class="small muted">{e.reason}</span>
                 {e.flags.length > 0 && <span class="small">{e.flags.join(' · ')}</span>}
+                {undos.get(e.seq) &&
+                  (undos.get(e.seq)!.reversed ? (
+                    <span class="small muted">{t('admin.reversed')}</span>
+                  ) : (
+                    <form method="post" action="/api/admin/act" class="reverse">
+                      <input type="hidden" name="action" value="reverse-action" />
+                      <input type="hidden" name="slug" value={e.target} />
+                      <input type="hidden" name="undoId" value={undos.get(e.seq)!.id} />
+                      <input type="hidden" name="back" value="/admin/?tab=log" />
+                      <input name="reason" required minlength="3" aria-label={t('content.reason')} placeholder={t('content.reasonPlaceholder')} />
+                      <button class="btn" type="submit">{t('admin.reverse')}</button>
+                    </form>
+                  ))}
               </li>
             ))}
           </ol>
@@ -280,6 +295,21 @@ const TABS = ['mine', 'all', 'scheduled', 'flagged', 'log'] as const;
     border-bottom: 1px solid var(--line);
     padding-bottom: 0.5rem;
     overflow-wrap: anywhere;
+  }
+  .reverse {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 0.3rem;
+  }
+  .reverse input {
+    font: inherit;
+    min-height: 40px;
+    padding: 0.3rem 0.6rem;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    flex: 1;
+    min-width: 12rem;
   }
   .pager {
     display: flex;

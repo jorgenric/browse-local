@@ -8,7 +8,7 @@ import { getSessionUser } from '../../../../lib/auth.ts';
 import { MAX_EDITORS, UPDATE_TAGS, memberOf, teamOf, updatesFor } from '../../../../lib/owner.ts';
 import { getSettings } from '../../../../lib/settings.ts';
 import { OWNER_KINDS, photoUrl, photosFor } from '../../../../lib/photos.ts';
-import { actionLabel, noticesFor } from '../../../../lib/admin.ts';
+import { actionLabel, immediateFor, noticesFor } from '../../../../lib/admin.ts';
 
 const slug = Astro.params.slug ?? '';
 const user = await getSessionUser(Astro.cookies);
@@ -35,8 +35,10 @@ const DONE: Record<string, MessageKey> = {
   photo: 'owner.photoAdded',
   'photo-removed': 'owner.photoRemoved',
   objected: 'owner.done.objected',
+  appealed: 'owner.done.appealed',
 };
 const notices = await noticesFor(shop.id);
+const immediate = await immediateFor(shop.id);
 const doneText = done && DONE[done] ? t(DONE[done]) : null;
 const errorText = error ? t(`owner.error.${error}` as MessageKey) : null;
 const today = todayIn(settings.timeZone);
@@ -53,9 +55,34 @@ const STATUSES = ['open', 'temporarily-closed', 'closing', 'moved'] as const;
     {errorText && <p class="card notice form-error" role="alert">{errorText}</p>}
 
     {
-      notices.length > 0 && (
+      (notices.length > 0 || immediate.length > 0) && (
         <section id="notices" aria-labelledby="notices-h">
           <h2 id="notices-h">{t('owner.notices')}</h2>
+          {immediate.map((u) => (
+            <div class="card form notice-item">
+              <p>
+                <strong>
+                  {t('owner.immediateText', { action: actionLabel(u.action).toLowerCase(), date: u.createdAt.toISOString().slice(0, 10) })}
+                </strong>
+              </p>
+              {u.appealNote ? (
+                <p class="muted">{t('owner.appealedNote', { note: u.appealNote })}</p>
+              ) : (
+                <form method="post" action="/api/owner/appeal" class="form">
+                  <input type="hidden" name="slug" value={shop.slug} />
+                  <input type="hidden" name="id" value={u.id} />
+                  <label>
+                    {t('owner.appealLabel')}
+                    <span class="hint">{t('owner.appealHint')}</span>
+                    <textarea name="note" rows="3" maxlength="1000" required placeholder={t('owner.appealPlaceholder')} />
+                  </label>
+                  <p>
+                    <button class="btn btn-primary" type="submit">{t('owner.appeal')}</button>
+                  </p>
+                </form>
+              )}
+            </div>
+          ))}
           {notices.map((n) => (
             <div class="card form notice-item">
               <p>

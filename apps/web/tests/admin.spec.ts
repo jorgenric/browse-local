@@ -167,3 +167,32 @@ test('governance: the roster, and declaring an affiliation', async ({ page }) =>
   await row.getByRole('button', { name: 'End' }).click();
   await expect(page.getByRole('status')).toContainText('Affiliation ended');
 });
+
+test('an emergency hide applies at once with a reason category, and can be reversed in one step', async ({ page }) => {
+  once();
+  // Lantern Paper Goods was listed from a suggestion earlier in this file.
+  await signInAs(page, 'moderator@riverton.example', '/admin/content/?tab=shops&slug=lantern-paper-goods');
+  const form = page.locator('form').filter({ hasText: 'Status, hiding and closures' });
+  await form.getByLabel('Emergency: hide listing').check();
+  await form.getByLabel(/Reason category/).selectOption('scam-or-fraud');
+  await form
+    .getByLabel(/Reason/)
+    .last()
+    .fill('Page links to a fake checkout');
+  await form.getByRole('button', { name: 'Do it' }).click();
+  await expect(page.getByRole('status')).toContainText('Done: Emergency: hide listing for lantern-paper-goods');
+  expect((await page.request.get('/shop/lantern-paper-goods/')).status()).toBe(404);
+
+  await page.goto('/admin/?tab=log');
+  const entry = page
+    .locator('ol.log li')
+    .filter({ hasText: 'Emergency: hide listing' })
+    .filter({ hasText: 'Lantern Paper Goods' })
+    .first();
+  await expect(entry).toContainText('[Scam or fraud] Page links to a fake checkout');
+  await entry.getByPlaceholder(/e.g. Checked/).fill('The link was the payment provider after all');
+  await entry.getByRole('button', { name: 'Reverse in one step' }).click();
+  await expect(page.getByRole('status')).toContainText('Done: Reverse the action for lantern-paper-goods');
+  await page.goto('/shop/lantern-paper-goods/');
+  await expect(page.getByRole('heading', { level: 1, name: 'Lantern Paper Goods' })).toBeVisible();
+});

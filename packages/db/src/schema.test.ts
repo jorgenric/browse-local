@@ -33,12 +33,16 @@ describe.skipIf(!url)('database schema', () => {
   afterAll(async () => close?.());
 
   it('keeps one settings row', async () => {
-    await db.insert(instanceSettings).values({
-      communityName: 'Testville',
-      communitySlug: 'testville',
-      region: 'Oregon',
-      timeZone: 'America/Los_Angeles',
-    });
+    // Another test file may have made the row already; either way there's one.
+    await db
+      .insert(instanceSettings)
+      .values({
+        communityName: 'Testville',
+        communitySlug: 'testville',
+        region: 'Oregon',
+        timeZone: 'America/Los_Angeles',
+      })
+      .onConflictDoNothing();
     await expect(
       db
         .insert(instanceSettings)

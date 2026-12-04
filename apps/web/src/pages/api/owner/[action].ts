@@ -1,7 +1,7 @@
 // Owner tool actions (B-31): post or take down an update, set status, confirm closing, and manage editors. Every action
 // needs a signed-in member of the shop; the page they came from shows the result.
 import type { APIRoute } from 'astro';
-import { objectToScheduled } from '@browse-local/db';
+import { appealAction, objectToScheduled } from '@browse-local/db';
 import { getDb } from '../../../lib/db.ts';
 import { getSessionUser, normalizeEmail, validEmail } from '../../../lib/auth.ts';
 import { siteOrigin } from '../../../lib/site.ts';
@@ -40,7 +40,12 @@ export const POST: APIRoute = async ({ params, request, cookies, redirect, url }
   const m = await memberOf(user, slug);
   if (!m) return new Response('Not found', { status: 404 });
   // An emergency freeze (T-21) pauses every owner change, except editors leaving and objecting (their appeal).
-  if (m.shop.editingFrozenAt && params.action !== 'remove-editor' && params.action !== 'object')
+  if (
+    m.shop.editingFrozenAt &&
+    params.action !== 'remove-editor' &&
+    params.action !== 'object' &&
+    params.action !== 'appeal'
+  )
     return back('error=frozen');
   switch (params.action) {
     case 'update':
@@ -114,6 +119,16 @@ export const POST: APIRoute = async ({ params, request, cookies, redirect, url }
     case 'remove-item':
       await removeItem(m, field(form, 'id'));
       return build('done=item-removed', '#carry');
+    case 'appeal': {
+      const ok = await appealAction(
+        getDb()!,
+        { id: m.userId, email: m.email },
+        m.shop.id,
+        field(form, 'id'),
+        field(form, 'note'),
+      );
+      return back(ok ? 'done=appealed' : 'error=object', '#notices');
+    }
     case 'object': {
       const db = getDb()!;
       const ok = await objectToScheduled(

@@ -518,6 +518,36 @@ export const governanceProposals = pgTable('governance_proposals', {
   createdAt: created(),
 });
 
+// What an immediate action changed (decision 0026): emergency actions and super admins' actions can be reversed in one
+// step, so the state before is kept here, and an owner's appeal of one waits here for someone else to decide.
+export interface UndoSnapshot {
+  shop: Record<string, unknown>;
+  photos: Array<{ id: string; status: string }>;
+  members: Array<{ userId: string; role: string; status: string }>;
+}
+export const actionUndos = pgTable(
+  'action_undos',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    logSeq: integer('log_seq').notNull(),
+    shopId: uuid('shop_id')
+      .notNull()
+      .references(() => shops.id, { onDelete: 'cascade' }),
+    action: text('action').notNull(),
+    byUserId: uuid('by_user_id').references(() => users.id, { onDelete: 'set null' }),
+    bySuperAdmin: boolean('by_super_admin').notNull().default(false),
+    category: text('category'), // emergency reason category
+    snapshot: jsonb('snapshot').$type<UndoSnapshot>().notNull(),
+    reversedAt: timestamp('reversed_at', { withTimezone: true }),
+    reversedBy: uuid('reversed_by').references(() => users.id, { onDelete: 'set null' }),
+    appealNote: text('appeal_note'),
+    appealedAt: timestamp('appealed_at', { withTimezone: true }),
+    appealDecidedAt: timestamp('appeal_decided_at', { withTimezone: true }),
+    createdAt: created(),
+  },
+  (t) => [index('action_undos_shop_idx').on(t.shopId)],
+);
+
 // Content edits (B-35): a steward's edit waits here for a different admin who isn't a steward (packages/rules
 // canApprove). `edit` is a ContentEdit from packages/db content.ts; the summary is how the queue shows it.
 export const proposalStatus = pgEnum('proposal_status', ['pending', 'approved', 'rejected']);

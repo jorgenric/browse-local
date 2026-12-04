@@ -6,6 +6,7 @@ import { createDb, type Db } from './client.ts';
 import {
   applyDueChanges,
   declareAffiliation,
+  lapseInactiveRoles,
   objectToChange,
   proposeChange,
   removeAffiliation,
@@ -154,5 +155,19 @@ describe.skipIf(!url)('governance', () => {
     const [a] = await db.select().from(affiliations).where(eq(affiliations.userId, ids.Moderator!));
     expect(a!.orgName).toBe('Riverton Business Association');
     expect(await removeAffiliation(db, ids.Moderator!, a!.id)).toBe(true);
+  });
+
+  it('ends a role after six months without an admin action', async () => {
+    const [u] = await db
+      .insert(users)
+      .values({ email: `idle-${run}@example.org` })
+      .returning();
+    await db
+      .insert(adminRoles)
+      .values({ userId: u!.id, role: 'Steward', startsAt: new Date(Date.now() - 400 * 864e5) });
+    const lapsed = await lapseInactiveRoles(db);
+    expect(lapsed).toContain(u!.id);
+    expect(lapsed).not.toContain(ids['Super admin']); // started today
+    expect(await roleOf(`idle-${run}@example.org`)).toBeNull();
   });
 });

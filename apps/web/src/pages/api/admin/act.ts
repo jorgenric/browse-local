@@ -6,7 +6,7 @@ import { act } from '../../../lib/admin-actions.ts';
 import { currentAdmin } from '../../../lib/admin.ts';
 import { siteOrigin } from '../../../lib/site.ts';
 
-const PARAMS = ['photoId', 'updateId', 'reportId', 'claimId', 'scheduledId'] as const;
+const PARAMS = ['photoId', 'updateId', 'reportId', 'claimId', 'scheduledId', 'undoId', 'category'] as const;
 
 export const POST: APIRoute = async ({ request, cookies, redirect, url }) => {
   const who = await currentAdmin(cookies);

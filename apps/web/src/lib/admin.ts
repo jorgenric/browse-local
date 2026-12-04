@@ -1,6 +1,7 @@
 // Admin pages' data (B-34): who's an admin, what's scheduled, and confirming shoppers' suggestions (decision 0013),
 // which needs a second source or a visit and creates an unclaimed listed shop.
 import {
+  actionUndos,
   appendLog,
   categories,
   loadAdminUser,
@@ -11,7 +12,7 @@ import {
   users,
 } from '@browse-local/db';
 import { ACTIONS, checkRole, slugify, type ActionId, type AdminUser, type ShopRef } from '@browse-local/rules';
-import { asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, isNull } from 'drizzle-orm';
 import type { AstroCookies } from 'astro';
 import { getSessionUser, type SessionUser } from './auth.ts';
 import { getDb } from './db.ts';
@@ -41,6 +42,23 @@ export async function scheduledList() {
     .leftJoin(users, eq(users.id, scheduledActions.byUserId))
     .where(inArray(scheduledActions.status, ['waiting', 'countered']))
     .orderBy(asc(scheduledActions.effectiveAt));
+}
+
+/** Immediate actions on one shop in the last 30 days that weren't reversed, for the owner's notices and appeals (decision 0026). */
+export async function immediateFor(shopId: string) {
+  const since = new Date(Date.now() - 30 * 864e5);
+  return getDb()!
+    .select()
+    .from(actionUndos)
+    .where(and(eq(actionUndos.shopId, shopId), isNull(actionUndos.reversedAt), gt(actionUndos.createdAt, since)))
+    .orderBy(asc(actionUndos.createdAt));
+}
+
+/** Which log entries can still be reversed in one step. */
+export async function undosForLog(seqs: number[]) {
+  if (!seqs.length) return new Map<number, { id: string; reversed: boolean }>();
+  const rows = await getDb()!.select().from(actionUndos).where(inArray(actionUndos.logSeq, seqs));
+  return new Map(rows.map((r) => [r.logSeq, { id: r.id, reversed: !!r.reversedAt }]));
 }
 
 /** Waiting actions on one shop, for the owner's notices (decision 0011). */

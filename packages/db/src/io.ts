@@ -254,10 +254,14 @@ export async function importSeed(db: Db, text: string, { otherLocations = false 
   return importSeedFile(db, file, { otherLocations });
 }
 
+/**
+ * Imports screened shops. The setup command lists shops with two or more sources at once (decision 0002); the admin
+ * page's "Seed with an LLM" brings every shop in unconfirmed for an admin to check (decision 0020).
+ */
 export async function importSeedFile(
   db: Db,
   file: SeedFile,
-  { otherLocations = false } = {},
+  { otherLocations = false, listWithTwoSources = true } = {},
 ): Promise<SeedImportSummary> {
   const lookup = await hoodLookup(db);
   const cats = (await db.select({ id: categories.id }).from(categories)).map((c) => c.id);
@@ -296,7 +300,7 @@ export async function importSeedFile(
     if (taken.has(slug)) slug = `${slug}-${hood?.slug ?? 'shop'}`;
     for (let n = 2; taken.has(slug); n++) slug = `${slugify(shop.name)}-${n}`;
     taken.add(slug);
-    const listed = (shop.sources?.length ?? 0) >= 2;
+    const listed = listWithTwoSources && (shop.sources?.length ?? 0) >= 2;
     if (listed) summary.listed++;
     else summary.unconfirmed++;
     if (shop.address) addresses.push(normAddress(shop.address));

@@ -15,3 +15,4 @@ export * from './totp.ts';
 export * from './status.ts';
 export * from './themes.ts';
 export * from './content.ts';
+export * from './seed-prompt.ts';

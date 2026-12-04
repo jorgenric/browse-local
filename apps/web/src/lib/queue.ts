@@ -20,7 +20,16 @@ import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { getDb } from './db.ts';
 
 export type QueueKind =
-  'report' | 'content' | 'independence' | 'eligibility' | 'request' | 'dispute' | 'objection' | 'appeal' | 'suggestion';
+  | 'report'
+  | 'content'
+  | 'independence'
+  | 'eligibility'
+  | 'request'
+  | 'dispute'
+  | 'objection'
+  | 'appeal'
+  | 'suggestion'
+  | 'unconfirmed';
 
 export interface QueueItem {
   key: string;
@@ -193,6 +202,25 @@ export async function loadQueue(): Promise<QueueItem[]> {
       at: row.s.createdAt,
       actions: ['uphold-appeal', 'reverse-action'],
       params: { scheduledId: row.s.id },
+    });
+
+  // Imported or seeded shops waiting for a check against their sources (decisions 0002, 0020).
+  const waiting = await db
+    .select({ ...shopCols, at: shops.createdAt, sources: shops.seedSources, reason: shops.fitReason })
+    .from(shops)
+    .leftJoin(neighborhoods, eq(neighborhoods.id, shops.neighborhoodId))
+    .where(and(eq(shops.reviewStatus, 'unconfirmed'), inArray(shops.source, ['import', 'seed'])));
+  for (const row of waiting)
+    items.push({
+      key: `unconfirmed:${row.id}`,
+      kind: 'unconfirmed',
+      shop: { slug: row.slug, name: row.name },
+      hood: hoodOf(row),
+      title: 'unconfirmed',
+      detail: [row.reason, ...row.sources].filter(Boolean).join(' · '),
+      at: row.at,
+      actions: ['add-stub', 'dismiss'],
+      params: {},
     });
 
   const appeals = await db

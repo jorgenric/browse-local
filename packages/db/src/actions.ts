@@ -232,6 +232,11 @@ const EFFECTS: Partial<Record<ActionId, Effect>> = {
   },
   // Dismissing closes a report, or turns down a dispute or a request to verify another way.
   dismiss: async (tx, shop, p) => {
+    // A shop that was never listed (an import or seed waiting to be checked) is simply set aside.
+    if (!p.reportId && !p.claimId && shop.reviewStatus === 'unconfirmed') {
+      await tx.update(shops).set({ reviewStatus: 'dismissed' }).where(eq(shops.id, shop.id));
+      return { before: 'Unconfirmed', after: 'Dismissed' };
+    }
     await setReport(tx, shop, p, 'dismissed');
     if (uuid(p.claimId))
       await tx

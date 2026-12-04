@@ -55,6 +55,7 @@ const districtName = (id: string | null) => data.districts.find((d) => d.id === 
           </a>
         ))
       }
+      <a href="/admin/content/seed/">{t('content.tab.seed')}</a>
     </nav>
     {done && <p class="card notice" role="status">{doneText}</p>}
     {error && <p class="card notice form-error" role="alert">{t((CONTENT_ERRORS.includes(error) ? `content.error.${error}` : `admin.error.${error}`) as MessageKey)}</p>}

@@ -196,3 +196,44 @@ test('an emergency hide applies at once with a reason category, and can be rever
   await page.goto('/shop/lantern-paper-goods/');
   await expect(page.getByRole('heading', { level: 1, name: 'Lantern Paper Goods' })).toBeVisible();
 });
+
+test('seed with an LLM: the prompt, checking a file, importing unconfirmed, and listing two-source shops', async ({
+  page,
+}) => {
+  once();
+  await signInAs(page, 'moderator@riverton.example', '/admin/content/');
+  await page.getByRole('link', { name: 'Seed with an LLM' }).click();
+  await page.getByLabel(/Area to cover/).fill('Quiet Corner');
+  await page.getByRole('button', { name: 'Make the prompt' }).click();
+  await expect(page.locator('#prompt')).toHaveValue(/Browse Local for Riverton, OR[\s\S]*Quiet Corner\./);
+
+  const file = {
+    format: 'browse-local-seed/1',
+    community: { name: 'Riverton' },
+    neighborhoods: [{ name: 'Quiet Corner' }],
+    shops: [
+      {
+        name: 'Lanternlight Bikes',
+        address: '9 Lantern Lane',
+        neighborhood: 'Quiet Corner',
+        category: 'tools',
+        sources: ['https://example.org/osm/node/99', 'https://lanternlightbikes.example.org'],
+      },
+      { name: 'No Source Shop', neighborhood: 'Quiet Corner', category: 'tools', sources: [] },
+    ],
+  };
+  await page.getByLabel(/Or paste it here/).fill('```json\n' + JSON.stringify(file) + '\n```');
+  await page.getByRole('button', { name: 'Check it' }).click();
+  await expect(page.locator('.results')).toContainText('1 ready');
+  await expect(page.locator('.results')).toContainText('1 missing details');
+  await page.getByRole('button', { name: 'Import the ready shops as unconfirmed' }).click();
+  await expect(page.getByRole('status')).toContainText('Imported 1 shops, unconfirmed');
+  expect((await page.request.get('/shop/lanternlight-bikes/')).status()).toBe(404);
+
+  const list = page.locator('form').filter({ hasText: 'The bar for listing without an individual check' });
+  await list.getByLabel(/Reason/).fill('Two independent sources each');
+  await list.getByRole('button', { name: 'List every unconfirmed shop with two or more sources' }).click();
+  await expect(page.getByRole('status')).toContainText('Listed');
+  await page.goto('/shop/lanternlight-bikes/');
+  await expect(page.getByRole('heading', { level: 1, name: 'Lanternlight Bikes' })).toBeVisible();
+});

@@ -13,13 +13,17 @@ import { urls } from '../../../lib/urls.ts';
 import { REPORT_KINDS } from '../../api/report.ts';
 import { jsonLdText, storeJsonLd } from '../../../lib/schema-org.ts';
 import { siteOrigin } from '../../../lib/site.ts';
+import { photoSrcset, photoUrl } from '../../../lib/photos.ts';
 import { getSessionUser } from '../../../lib/auth.ts';
 import { memberOf } from '../../../lib/owner.ts';
 
 const page = await getShopPage(Astro.params.slug ?? '');
 if (!page) return Astro.rewrite('/404');
 const settings = await getSettings();
-const { shop, category, hood, content, items, updates, nextDoor, nearby, places } = page;
+const { shop, category, hood, content, items, updates, photos, nextDoor, nearby, places } = page;
+const storefrontPhoto = photos.find((p) => p.kind === 'storefront');
+const logo = photos.find((p) => p.kind === 'logo');
+const gallery = photos.filter((p) => p.kind === 'interior' || p.kind === 'owner');
 const u = places ? urls(places) : null;
 const claimed = shop.pageStatus === 'claimed';
 const address = shop.streetNumber != null && shop.street ? `${shop.streetNumber} ${shop.street}` : shop.place;
@@ -30,6 +34,7 @@ const tel = shop.phone ? `tel:${shop.phone.replace(/[^\d+]/g, '')}` : null;
 const directions = shop.lat != null && shop.lon != null ? `https://www.openstreetmap.org/directions?to=${shop.lat}%2C${shop.lon}` : null;
 const visit = content?.visit ?? {};
 const reported = Astro.url.searchParams.get('reported') === '1';
+const reportedPhoto = Astro.url.searchParams.get('reported') === 'photo';
 const justClaimed = Astro.url.searchParams.get('claimed');
 const claimMessage =
   justClaimed === 'new'
@@ -103,10 +108,27 @@ const jsonLd = jsonLdText(
   }
 
   <div class="hero" style={`--cat:${category.color}`}>
-    <div class="facade" set:html={storefrontSvg({ seed: shop.id, name: shop.name, color: category.color, glyphs: category.glyphs, lit: claimed }, t('shop.storefront', { shop: shop.name }))} />
+    {
+      storefrontPhoto ? (
+        <img
+          class="facade-photo"
+          src={photoUrl(storefrontPhoto.storageKey)}
+          srcset={photoSrcset(storefrontPhoto.storageKey)}
+          sizes="(min-width: 760px) 360px, 100vw"
+          width={storefrontPhoto.width ?? undefined}
+          height={storefrontPhoto.height ?? undefined}
+          alt={storefrontPhoto.caption ?? t('shop.storefront', { shop: shop.name })}
+        />
+      ) : (
+        <div class="facade" set:html={storefrontSvg({ seed: shop.id, name: shop.name, color: category.color, glyphs: category.glyphs, lit: claimed }, t('shop.storefront', { shop: shop.name }))} />
+      )
+    }
     <div>
       <p class="eyebrow"><span class="cat-dot" aria-hidden="true" />{category.label}{hood && <> · {hood.name}</>}</p>
-      <h1>{shop.name}</h1>
+      <h1>
+        {logo && <img class="logo" src={photoUrl(logo.storageKey, 480)} alt="" width="48" height="48" />}
+        {shop.name}
+      </h1>
       {content?.tagline && <p class="tagline">{content.tagline}</p>}
       <p class="badges">
         <span class:list={['badge', claimed ? 'claimed' : 'unclaimed']}>{claimed ? t('shop.ownerPage') : t('shop.unclaimed')}</span>
@@ -169,6 +191,31 @@ const jsonLd = jsonLdText(
         <h2 id="likely-h">{t('shop.likely')}</h2>
         <p>{t('shop.likelyText', { carries: category.carries })}</p>
         <p><a class="btn" href={`/shop/${shop.slug}/claim/`}>{t('claim.link')}</a></p>
+      </section>
+    )
+  }
+
+  {reportedPhoto && <p class="card claimed-note" role="status">{t('shop.reportPhotoThanks')}</p>}
+  {
+    gallery.length > 0 && (
+      <section aria-labelledby="photos-h">
+        <h2 id="photos-h">{t('shop.photos')}</h2>
+        <ul class="gallery">
+          {gallery.map((p) => (
+            <li>
+              <figure>
+                <img src={photoUrl(p.storageKey)} srcset={photoSrcset(p.storageKey)} sizes="(min-width: 760px) 300px, 100vw" width={p.width ?? undefined} height={p.height ?? undefined} alt={p.caption ?? ''} loading="lazy" />
+                {p.caption && <figcaption>{p.caption}</figcaption>}
+              </figure>
+              <form method="post" action="/api/report">
+                <input type="hidden" name="slug" value={shop.slug} />
+                <input type="hidden" name="kind" value="photo" />
+                <input type="hidden" name="photoId" value={p.id} />
+                <button class="link-button small" type="submit">{t('shop.reportPhoto')}</button>
+              </form>
+            </li>
+          ))}
+        </ul>
       </section>
     )
   }
@@ -380,6 +427,56 @@ const jsonLd = jsonLdText(
     overflow: hidden;
     background: linear-gradient(var(--sky-top), var(--sky-bottom));
     padding: 1rem 1rem 0;
+  }
+  .facade-photo {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius);
+    object-fit: cover;
+    aspect-ratio: 4 / 3;
+  }
+  .logo {
+    width: 48px;
+    height: 48px;
+    object-fit: contain;
+    border-radius: 8px;
+    vertical-align: middle;
+    margin-right: 0.4rem;
+  }
+  .gallery {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 0.8rem;
+  }
+  .gallery figure {
+    margin: 0;
+  }
+  .gallery img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: var(--radius);
+  }
+  .gallery figcaption {
+    font-size: 0.9rem;
+    margin-top: 0.3rem;
+  }
+  .gallery form {
+    margin: 0.2rem 0 0;
+  }
+  .link-button {
+    background: none;
+    border: 0;
+    padding: 0.3rem 0;
+    min-height: 24px;
+    color: var(--ink-2);
+    text-decoration: underline;
+    cursor: pointer;
+    font: inherit;
   }
   .facade :global(svg) {
     display: block;

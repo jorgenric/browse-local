@@ -29,3 +29,7 @@ test-results/
 
 # Local database backups from docker compose
 backups/
+
+# Local photo storage
+data/storage/
+apps/web/data/

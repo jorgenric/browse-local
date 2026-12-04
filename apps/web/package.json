@@ -18,7 +18,9 @@
     "@browse-local/db": "*",
     "@browse-local/rules": "*",
     "astro": "^7.4.14",
-    "qrcode": "^1.5.4"
+    "aws4fetch": "1.0.20",
+    "qrcode": "^1.5.4",
+    "sharp": "0.35.5"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",

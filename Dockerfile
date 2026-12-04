@@ -26,7 +26,7 @@ FROM deps AS prod-deps
 RUN npm prune --omit=dev
 
 FROM base AS runtime
-ENV NODE_ENV=production HOST=0.0.0.0 PORT=8080
+ENV NODE_ENV=production HOST=0.0.0.0 PORT=8080 STORAGE_DIR=/app/data/storage
 COPY --from=prod-deps /app/node_modules ./node_modules
 COPY --from=prod-deps /app/package.json ./package.json
 COPY apps/worker apps/worker
@@ -36,7 +36,7 @@ COPY samples samples
 COPY --from=build /app/apps/web/package.json apps/web/package.json
 COPY --from=build /app/apps/web/dist apps/web/dist
 COPY docker-entrypoint.sh /usr/local/bin/browse-local
-RUN chmod +x /usr/local/bin/browse-local && chown -R node:node /app
+RUN chmod +x /usr/local/bin/browse-local && mkdir -p /app/data/storage && chown -R node:node /app
 USER node
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \

@@ -8,12 +8,14 @@ import {
   confirmClosing,
   inviteEditor,
   memberOf,
+  refresh,
   postUpdate,
   removeEditor,
   removeUpdate,
   setStatus,
   type StatusChoice,
 } from '../../../lib/owner.ts';
+import { OWNER_KINDS, addPhoto, removePhoto, type OwnerKind } from '../../../lib/photos.ts';
 
 const CHOICES: StatusChoice[] = ['open', 'temporarily-closed', 'closing', 'moved'];
 const field = (form: FormData, k: string) => String(form.get(k) ?? '');
@@ -62,6 +64,21 @@ export const POST: APIRoute = async ({ params, request, cookies, redirect, url }
       if (r === 'applied') return back('done=closing', '#status');
       const q = new URLSearchParams({ to: field(form, 'to'), ...f, error: r });
       return redirect(`${tools}closing/?${q}`, 303);
+    }
+    case 'photo': {
+      const file = form.get('photo');
+      const kind = field(form, 'kind') as OwnerKind;
+      if (!(file instanceof File) || file.size === 0 || !OWNER_KINDS.includes(kind))
+        return back('error=not-image', '#photos');
+      const r = await addPhoto(m.shop.id, kind, new Uint8Array(await file.arrayBuffer()), field(form, 'caption'));
+      if ('error' in r) return back(`error=${r.error}`, '#photos');
+      await refresh(slug, r.replaced);
+      return back('done=photo', '#photos');
+    }
+    case 'remove-photo': {
+      const removed = await removePhoto(m.shop.id, field(form, 'id'));
+      if (removed) await refresh(slug, removed);
+      return back('done=photo-removed', '#photos');
     }
     case 'invite': {
       const email = normalizeEmail(field(form, 'email'));

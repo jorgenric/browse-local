@@ -36,9 +36,10 @@ export async function memberOf(user: { id: string; email: string }, slug: string
   return row ? { userId: user.id, email: user.email, role: row.role, shop: row.shop } : null;
 }
 
-async function refresh(slug: string) {
+/** Clear a shop's pages, and any other paths (such as a removed photo's), from the CDN and the local cache. */
+export async function refresh(slug: string, extra: string[] = []) {
   const places = await getPlaces();
-  if (places) await purge(pagesFor({ kind: 'shop', slug }, places), [clearPlacesCache]);
+  await purge([...(places ? pagesFor({ kind: 'shop', slug }, places) : []), ...extra], [clearPlacesCache]);
 }
 
 // ---- Store updates ------------------------------------------------------------------------------------------------

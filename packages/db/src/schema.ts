@@ -588,6 +588,7 @@ export const reports = pgTable(
       .notNull()
       .references(() => shops.id, { onDelete: 'cascade' }),
     kind: text('kind').notNull(), // closed, moved, wrong-info, not-independent, photo, other
+    photoId: uuid('photo_id').references(() => photos.id, { onDelete: 'cascade' }), // for "report this photo"
     note: text('note'),
     reporterHash: text('reporter_hash'),
     status: reportStatus('status').notNull().default('open'),

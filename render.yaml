@@ -12,6 +12,15 @@ services:
         fromDatabase:
           name: browse-local-db
           property: connectionString
+      # Photos need a bucket on Render: its disks are wiped on each deploy. Fill these in after the first deploy.
+      - key: S3_ENDPOINT
+        sync: false
+      - key: S3_BUCKET
+        sync: false
+      - key: S3_ACCESS_KEY_ID
+        sync: false
+      - key: S3_SECRET_ACCESS_KEY
+        sync: false
   - type: worker
     name: browse-local-worker
     runtime: docker

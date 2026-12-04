@@ -4,6 +4,7 @@ import { categories, featuredItems, neighborhoods, ownerUpdates, shopContent, sh
 import { and, desc, eq, ne } from 'drizzle-orm';
 import { getDb } from './db.ts';
 import { getPlaces, type ShopView } from './places.ts';
+import { photosFor } from './photos.ts';
 
 export async function getShopPage(slug: string) {
   const db = getDb();
@@ -28,6 +29,7 @@ export async function getShopPage(slug: string) {
     .where(and(eq(ownerUpdates.shopId, row.shop.id), eq(ownerUpdates.hidden, false)))
     .orderBy(desc(ownerUpdates.createdAt))
     .limit(3);
+  const shopPhotos = await photosFor(row.shop.id);
   const places = await getPlaces();
   const me = places?.shops.find((s) => s.id === row.shop.id);
   const nextDoor: ShopView[] = [];
@@ -51,7 +53,7 @@ export async function getShopPage(slug: string) {
         .slice(0, 4),
     );
   }
-  return { ...row, items, updates, me: me ?? null, nextDoor, nearby, places };
+  return { ...row, items, updates, photos: shopPhotos, me: me ?? null, nextDoor, nearby, places };
 }
 
 export type ShopPage = NonNullable<Awaited<ReturnType<typeof getShopPage>>>;

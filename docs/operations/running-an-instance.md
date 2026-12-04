@@ -38,7 +38,7 @@ Nightly backups kept for 30 days ([decision 0033](../decisions/0033-instance-pac
 
 - **Render:** paid Postgres plans keep daily backups and point-in-time recovery; check your plan's retention in the database's Recovery tab. Free databases have no backups.
 - **Your own server:** the `backup` service in [docker-compose.yml](../../docker-compose.yml) writes `backups/browse_local-YYYY-MM-DD.dump` every 24 hours and removes dumps older than 30 days. Copy that folder somewhere off the server, such as the instance's storage bucket: a backup on the same disk doesn't survive losing the disk.
-- **Photos** live in the storage bucket; turn on the bucket's versioning so deleted or overwritten photos can be recovered.
+- **Photos** live in the storage bucket (`S3_ENDPOINT` and `S3_BUCKET`); turn on the bucket's versioning so deleted photos can be recovered. Without a bucket, photos are saved on disk in the `storage` volume (or `STORAGE_DIR`), which you then back up yourself along with the database dumps. Render's disks are wiped on each deploy, so a Render instance needs a bucket.
 - **The admin log** is also exported daily to the home organization's own storage (TODO B-38), so its history can't be quietly rewritten.
 
 ## Restoring (the restore drill)

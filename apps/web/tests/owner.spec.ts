@@ -1,6 +1,7 @@
 // Owner tools against the Riverton sample community (CI): updates, status, editors and closing. These change data, so
 // they run once, on desktop, on a shop no other test uses.
 import { expect, test } from '@playwright/test';
+import sharp from 'sharp';
 import { codeIn, lastMessage, signIn } from './helpers.ts';
 
 test.skip(!process.env.DATABASE_URL, 'needs the Riverton sample community in a database');
@@ -87,4 +88,36 @@ test('an owner posts an update, sets status, invites an editor and closes', asyn
   await page.getByRole('button', { name: 'Save the status' }).click();
   await page.goto(SHOP);
   await expect(page.locator('.status-banner')).toHaveCount(0);
+});
+
+test('photos: uploaded without location data, shown on the page, and reportable', async ({ page }) => {
+  test.skip(test.info().project.name !== 'desktop', 'changes data: runs once');
+  const jpeg = await sharp({ create: { width: 1800, height: 1200, channels: 3, background: '#4a7c59' } })
+    .jpeg()
+    .withExif({ IFD3: { GPSLatitudeRef: 'N', GPSLatitude: '45/1 31/1 0/1' } })
+    .toBuffer();
+  await signIn(page, owner, TOOLS);
+  for (const [kind, caption] of [
+    ['The storefront, from the street', ''],
+    ['Inside the shop', 'The yarn wall'],
+  ] as const) {
+    await page.getByLabel(/^Photo/).setInputFiles({ name: 'shop.jpg', mimeType: 'image/jpeg', buffer: jpeg });
+    await page.getByLabel('What it shows').selectOption({ label: kind });
+    await page.getByLabel('Caption (optional)').fill(caption);
+    await page.getByRole('button', { name: 'Add the photo' }).click();
+    await expect(page.getByRole('status')).toContainText('Photo added');
+  }
+  await expect(page.locator('#photos li')).toHaveCount(2);
+
+  await page.goto(SHOP);
+  const src = await page.locator('img.facade-photo').getAttribute('src');
+  expect(src).toMatch(/^\/media\/photos\/.+-960\.webp$/);
+  const res = await page.request.get(src!);
+  expect(res.status()).toBe(200);
+  expect(res.headers()['content-type']).toBe('image/webp');
+  expect((await sharp(await res.body()).metadata()).exif).toBeUndefined();
+  await expect(page.getByRole('img', { name: 'The yarn wall' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Report this photo' }).click();
+  await expect(page.getByRole('status')).toContainText('An admin will look at that photo');
 });

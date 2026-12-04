@@ -36,10 +36,12 @@ async function geocode(address: string): Promise<{ lat: number; lon: number } | 
       headers: { 'user-agent': 'browse-local (self-hosted directory)' },
       signal: AbortSignal.timeout(5000),
     });
+    if (!res.ok) console.error(`geocoder answered ${res.status} for an address lookup`);
     const [hit] = res.ok ? ((await res.json()) as Array<{ lat: string; lon: string }>) : [];
     if (hit && Number.isFinite(Number(hit.lat)) && Number.isFinite(Number(hit.lon)))
       point = { lat: Number(hit.lat), lon: Number(hit.lon) };
-  } catch {
+  } catch (e) {
+    console.error('geocoder lookup failed:', e);
     point = null;
   }
   cache.set(q, point);

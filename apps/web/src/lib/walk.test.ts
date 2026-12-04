@@ -33,6 +33,7 @@ const toShop = (s: ShopView): WalkShop => ({
   glyphs: [],
   lit: false,
   seed: s.id,
+  photo: null,
 });
 
 describe('groupByStreet', () => {

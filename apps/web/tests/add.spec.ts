@@ -8,6 +8,12 @@ test.describe.configure({ mode: 'serial' });
 
 const once = () => test.skip(test.info().project.name !== 'desktop', 'changes data: runs once');
 
+test('the stand-in geocoder places sample addresses', async ({ request }) => {
+  const res = await request.get('/api/test/geocode?q=88%20harbor%20hill%20rd%2C%20riverton');
+  expect(res.status()).toBe(200);
+  expect(await res.json()).toHaveLength(1);
+});
+
 test('a shopper suggests a shop without an account, and the address picks the neighborhood', async ({ page }) => {
   once();
   await page.goto('/');

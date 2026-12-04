@@ -227,6 +227,7 @@ export interface VisitDetails {
   access?: string;
   calls?: string;
 }
+export const contentReview = pgEnum('content_review', ['pending', 'approved', 'returned']);
 export const shopContent = pgTable('shop_content', {
   shopId: uuid('shop_id')
     .primaryKey()
@@ -244,6 +245,10 @@ export const shopContent = pgTable('shop_content', {
   draft: jsonb('draft').$type<Record<string, unknown>>(),
   draftSavedAt: timestamp('draft_saved_at', { withTimezone: true }),
   publishedAt: timestamp('published_at', { withTimezone: true }),
+  // A shop its owner added: the first details they publish wait for a local admin (decision 0023). Null for claimed
+  // shops, whose owners publish straight to the page. "Returned" carries the admin's reason for the owner.
+  review: contentReview('review'),
+  reviewNote: text('review_note'),
   createdAt: created(),
   updatedAt: updated(),
 });

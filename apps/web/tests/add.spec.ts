@@ -71,10 +71,18 @@ test('an owner adds their shop, confirms it by email, and lands in the builder',
   await expect(page).toHaveURL(/\/shop\/gull-point-ceramics\/build\/\?done=added/);
   await expect(page.getByRole('status')).toContainText('Your shop is listed');
 
+  // Page details from an owner who added the shop wait for a local admin (decision 0023).
+  await expect(page.getByText('a local admin looks over your page details once')).toBeVisible();
+  await page.getByLabel(/One line about your shop/).fill('Stoneware mugs and bowls, thrown in the back room');
+  await page.getByRole('button', { name: 'Send to a local admin' }).click();
+  await expect(page.getByRole('status')).toContainText('Sent to a local admin');
+
   await shopper.goto('/shop/gull-point-ceramics/');
   await expect(shopper.getByRole('heading', { level: 1, name: 'Gull Point Ceramics' })).toBeVisible();
   await expect(shopper.locator('.badge.claimed')).toHaveText('Owner page');
   await expect(shopper.locator('.eyebrow')).toContainText('Market Square');
+  await expect(shopper.getByText('Stoneware mugs and bowls')).toHaveCount(0);
+  await expect(shopper.getByRole('heading', { name: 'What they carry' })).toBeVisible();
   await anon.close();
 });
 

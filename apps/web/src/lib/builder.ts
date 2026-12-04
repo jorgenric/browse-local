@@ -1,11 +1,16 @@
 // The storefront builder (B-30): the owner edits a draft that autosaves; publishing copies it to the live page and
-// stores their hours. Featured items (each with an optional photo) apply at once, like photos.
+// stores their hours. Featured items (each with an optional photo) apply at once, like photos. For a shop its owner
+// added, the details wait for a local admin until they're first approved (decision 0023): publishing submits them,
+// and the page keeps showing public facts and "Likely carries…" meanwhile.
 import { appendLog, featuredItems, photos, shopContent, shops } from '@browse-local/db';
 import { CONTENT_LIMITS, canPublish, draftFrom, draftHours, normalizeDraft, type Draft } from '@browse-local/rules';
 import { and, asc, eq, sql } from 'drizzle-orm';
 import { getDb } from './db.ts';
 import { refresh, type Member } from './owner.ts';
 import { addPhoto, removePhoto } from './photos.ts';
+import { needsReview } from './content-review.ts';
+
+export { isLive } from './content-review.ts';
 
 export const ITEM_TAGS = ['New', 'Staff pick', 'Local maker', 'Seasonal', 'Just back in'] as const;
 
@@ -74,12 +79,14 @@ export async function saveDraft(m: Member, input: Record<string, unknown>): Prom
   return draft;
 }
 
-export async function publish(m: Member): Promise<'published' | 'needs-tagline'> {
+export async function publish(m: Member): Promise<'published' | 'submitted' | 'needs-tagline'> {
   const db = getDb()!;
   const { draft, content } = await loadBuilder(m);
   if (!canPublish(draft)) return 'needs-tagline';
   const first = !content?.publishedAt;
-  const hours = draftHours(draft);
+  const review = needsReview(m.shop, content);
+  // Hours are part of the details: for a shop waiting for review they're applied when an admin approves.
+  const hours = review ? null : draftHours(draft);
   await db.transaction(async (tx) => {
     const live = {
       tagline: draft.tagline,
@@ -93,13 +100,25 @@ export async function publish(m: Member): Promise<'published' | 'needs-tagline'>
       freeform: draft.freeform || null,
       draft: draft as unknown as Record<string, unknown>,
       publishedAt: new Date(),
+      ...(review ? { review: 'pending' as const, reviewNote: null } : {}),
     };
     await tx
       .insert(shopContent)
       .values({ shopId: m.shop.id, ...live })
       .onConflictDoUpdate({ target: shopContent.shopId, set: live });
     if (hours && hours !== m.shop.hours) await tx.update(shops).set({ hours }).where(eq(shops.id, m.shop.id));
-    if (first)
+    if (review)
+      await appendLog(tx, {
+        actorId: m.userId,
+        actorName: m.email,
+        role: 'Owner',
+        action: 'Page details submitted',
+        target: m.shop.slug,
+        targetName: m.shop.name,
+        after: 'Waiting for a local admin',
+        reason: 'New shop page details from the owner (decision 0023)',
+      });
+    else if (first)
       await appendLog(tx, {
         actorId: m.userId,
         actorName: m.email,
@@ -111,6 +130,7 @@ export async function publish(m: Member): Promise<'published' | 'needs-tagline'>
         reason: 'Published in the storefront builder',
       });
   });
+  if (review) return 'submitted';
   await refresh(m.shop.slug);
   return 'published';
 }

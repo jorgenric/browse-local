@@ -147,7 +147,7 @@ async function loadPlaces(): Promise<Places | null> {
       statusUntil: shops.statusUntil,
       tagline: sql<
         string | null
-      >`(SELECT c.tagline FROM shop_content c WHERE c.shop_id = ${shops.id} AND c.published_at IS NOT NULL)`,
+      >`(SELECT c.tagline FROM shop_content c WHERE c.shop_id = ${shops.id} AND c.published_at IS NOT NULL AND (c.review IS NULL OR c.review = 'approved'))`,
       photoKey: sql<
         string | null
       >`(SELECT p.storage_key FROM photos p WHERE p.shop_id = ${shops.id} AND p.kind = 'storefront' AND p.status = 'live' ORDER BY p.created_at DESC LIMIT 1)`,

@@ -537,5 +537,10 @@
   "suggest.duplicates": "We already list a shop like that:",
   "suggest.error.name": "Enter the shop's name.",
   "suggest.error.address": "Say where it is: an address or cross streets.",
-  "suggest.error.limit": "Thanks for all the suggestions! Please try again tomorrow."
+  "suggest.error.limit": "Thanks for all the suggestions! Please try again tomorrow.",
+  "build.reviewFirst": "Since you added this shop, a local admin looks over your page details once before they show. Your listing is already up; photos and featured items show right away.",
+  "build.sendForReview": "Send to a local admin",
+  "build.submitted": "Sent to a local admin. Your details show on your page once they've looked them over, usually within a few days. You can keep editing meanwhile.",
+  "build.pending": "Your details are with a local admin. You can keep editing; send again to replace what they see.",
+  "build.returned": "A local admin sent your details back: {reason} Change them and send again."
 }

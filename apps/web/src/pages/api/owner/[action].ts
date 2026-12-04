@@ -93,7 +93,7 @@ export const POST: APIRoute = async ({ params, request, cookies, redirect, url }
     case 'publish': {
       await saveDraft(m, draftInput(form));
       const r = await publish(m);
-      return r === 'published' ? build('done=published') : build(`error=${r}`);
+      return r === 'needs-tagline' ? build(`error=${r}`) : build(`done=${r}`);
     }
     case 'add-item': {
       const file = form.get('photo');

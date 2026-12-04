@@ -16,7 +16,7 @@ import { siteOrigin } from '../../../lib/site.ts';
 import { photoSrcset, photoUrl } from '../../../lib/photos.ts';
 import { getSessionUser } from '../../../lib/auth.ts';
 import { memberOf } from '../../../lib/owner.ts';
-import { loadBuilder } from '../../../lib/builder.ts';
+import { isLive, loadBuilder } from '../../../lib/builder.ts';
 
 const page = await getShopPage(Astro.params.slug ?? '');
 if (!page) return Astro.rewrite('/404');
@@ -30,7 +30,7 @@ const previewing = !!member && Astro.url.searchParams.get('preview') === 'draft'
 const draft: Draft | null = previewing ? (await loadBuilder(member!)).draft : null;
 const content = draft
   ? { ...draft, ownerLine: draft.ownerLine || null, freeform: draft.freeform || null, theme: { key: draft.theme } }
-  : stored?.publishedAt
+  : isLive(stored)
     ? stored
     : null;
 const shop = draft ? { ...storedShop, hours: draftHours(draft) ?? storedShop.hours } : storedShop;
@@ -205,7 +205,7 @@ const jsonLd = jsonLdText(
       <section class="likely card" aria-labelledby="likely-h">
         <h2 id="likely-h">{t('shop.likely')}</h2>
         <p>{t('shop.likelyText', { carries: category.carries })}</p>
-        <p><a class="btn" href={`/shop/${shop.slug}/claim/`}>{t('claim.link')}</a></p>
+        {!claimed && <p><a class="btn" href={`/shop/${shop.slug}/claim/`}>{t('claim.link')}</a></p>}
       </section>
     )
   }

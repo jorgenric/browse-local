@@ -6,6 +6,7 @@ import { DAY_NAMES, STEPS, THEMES, missing } from '@browse-local/rules';
 import { t, type MessageKey } from '../../../../i18n/index.ts';
 import { getSessionUser } from '../../../../lib/auth.ts';
 import { ITEM_TAGS, loadBuilder } from '../../../../lib/builder.ts';
+import { needsReview } from '../../../../lib/content-review.ts';
 import { memberOf } from '../../../../lib/owner.ts';
 import { photoUrl, photosFor } from '../../../../lib/photos.ts';
 
@@ -15,13 +16,14 @@ if (!user?.complete) return Astro.redirect(`/signin/?next=${encodeURIComponent(`
 const m = await memberOf(user, slug);
 if (!m) return Astro.rewrite('/404');
 const { shop } = m;
-const { draft, items, unpublished } = await loadBuilder(m);
+const { draft, items, unpublished, content } = await loadBuilder(m);
+const reviewed = needsReview(shop, content);
 const shopPhotos = await photosFor(shop.id);
 const has = (k: string) => shopPhotos.some((p) => p.kind === k);
 const todo = missing(draft, { storefront: has('storefront'), interior: has('interior'), owner: has('owner'), items: items.length });
 const done = Astro.url.searchParams.get('done');
 const error = Astro.url.searchParams.get('error');
-const DONE: Record<string, MessageKey> = { added: 'build.added', saved: 'build.saved', published: 'build.published', item: 'build.itemAdded', 'item-removed': 'build.itemRemoved' };
+const DONE: Record<string, MessageKey> = { submitted: 'build.submitted', added: 'build.added', saved: 'build.saved', published: 'build.published', item: 'build.itemAdded', 'item-removed': 'build.itemRemoved' };
 const hours = draft.hours ?? Array.from({ length: 7 }, () => ({ open: '', close: '', closed: true }));
 const preview = `/shop/${shop.slug}/?preview=draft`;
 const photosOf = (kind: string) => shopPhotos.filter((p) => p.kind === kind);
@@ -33,7 +35,12 @@ const photosOf = (kind: string) => shopPhotos.filter((p) => p.kind === kind);
       <p class="muted">{t('build.lede')}</p>
       {done && DONE[done] && <p class="card notice" role="status">{t(DONE[done])}</p>}
       {error && <p class="card notice form-error" role="alert">{t(`build.error.${error}` as MessageKey)}</p>}
-      {unpublished && !done && <p class="card notice">{t('build.unpublished')}</p>}
+      {content?.review === 'pending' && done !== 'submitted' && <p class="card notice">{t('build.pending')}</p>}
+      {content?.review === 'returned' && (
+        <p class="card notice form-error" role="alert">{t('build.returned', { reason: content.reviewNote ?? '' })}</p>
+      )}
+      {reviewed && !content?.review && <p class="card notice">{t('build.reviewFirst')}</p>}
+      {unpublished && !done && content?.review !== 'pending' && <p class="card notice">{t('build.unpublished')}</p>}
 
       <nav class="card progress" aria-labelledby="progress-h">
         <h2 id="progress-h">{todo.length ? t('build.progress') : t('build.progressDone')}</h2>
@@ -171,7 +178,7 @@ const photosOf = (kind: string) => shopPhotos.filter((p) => p.kind === kind);
           <span class="saved small muted" aria-live="polite"></span>
           <button class="btn" type="submit">{t('build.save')}</button>
           <a class="btn preview-link" href={preview} target="_blank">{t('build.preview')}</a>
-          <button class="btn btn-primary" type="submit" formaction="/api/owner/publish">{t('build.publish')}</button>
+          <button class="btn btn-primary" type="submit" formaction="/api/owner/publish">{reviewed ? t('build.sendForReview') : t('build.publish')}</button>
         </div>
       </form>
 

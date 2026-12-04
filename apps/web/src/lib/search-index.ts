@@ -7,6 +7,7 @@ import { DEFAULT_CATEGORY_KINDS, KIND, exampleWords, type IndexEntry } from '@br
 import { and, eq, ne } from 'drizzle-orm';
 import { getDb } from './db.ts';
 import { getPlaces } from './places.ts';
+import { isLive } from './content-review.ts';
 
 // Plain words → map kind ("hardware store" → "hardware"), from the rules package's own table.
 const KIND_BY_WORDS = new Map(Object.entries(KIND).map(([osm, words]) => [words, osm]));
@@ -51,7 +52,7 @@ export async function getSearchIndex(): Promise<IndexedShop[]> {
   const hoodOf = new Map((places?.shops ?? []).map((s) => [s.id, s.hoodSlug]));
   const value: IndexedShop[] = rows.map(({ shop, category, content: stored }) => {
     // Only what the owner has published counts (B-30a); a builder draft never reaches search.
-    const content = stored?.publishedAt ? stored : null;
+    const content = isLive(stored) ? stored : null;
     return {
       id: shop.id,
       slug: shop.slug,

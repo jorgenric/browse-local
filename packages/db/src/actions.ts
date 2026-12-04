@@ -365,6 +365,37 @@ const EFFECTS: Partial<Record<ActionId, Effect>> = {
     await tx.update(shops).set({ editingFrozenAt: new Date() }).where(eq(shops.id, shop.id));
     return { before: 'Owner can edit', after: 'Page frozen' };
   },
+  // A claim verified another way (decision 0024): the same outcome as a code, recorded with how it was verified.
+  'verify-claim': async (tx, shop, p, reason) => {
+    if (!uuid(p.claimId)) return 'params';
+    const [claim] = await tx
+      .select()
+      .from(claims)
+      .where(and(eq(claims.id, p.claimId), eq(claims.shopId, shop.id), eq(claims.status, 'awaiting')));
+    if (!claim) return 'params';
+    const how = `${claim.method}: ${reason}`;
+    if (shop.pageStatus === 'claimed' && claim.intent !== 'new') {
+      await tx
+        .update(claims)
+        .set({ status: 'waiting-transfer', verifiedAt: new Date(), transferEndsAt: new Date(Date.now() + 14 * 864e5) })
+        .where(eq(claims.id, claim.id));
+      return { before: 'Claimed', after: 'Change of hands in 14 days unless the owner objects' };
+    }
+    await tx.update(claims).set({ status: 'verified', verifiedAt: new Date() }).where(eq(claims.id, claim.id));
+    await tx
+      .insert(shopMembers)
+      .values({ shopId: shop.id, userId: claim.userId, role: 'owner', claimMethod: claim.method, verifiedBy: how })
+      .onConflictDoUpdate({
+        target: [shopMembers.shopId, shopMembers.userId],
+        set: { role: 'owner', status: 'active', claimMethod: claim.method, verifiedBy: how },
+      });
+    const added = shop.source === 'owner' && shop.reviewStatus === 'unconfirmed' && shop.fit !== 'review';
+    await tx
+      .update(shops)
+      .set({ pageStatus: 'claimed', ...(added ? { reviewStatus: 'listed' as const } : {}) })
+      .where(eq(shops.id, shop.id));
+    return { before: 'Unclaimed', after: added ? 'Claimed and listed' : 'Claimed: independence to confirm' };
+  },
   // An owner objected to a scheduled action (decision 0011); someone other than the admin who scheduled it decides.
   'uphold-appeal': async (tx, shop, p, reason, now) => {
     const s = await countered(tx, shop, p);

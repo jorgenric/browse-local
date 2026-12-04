@@ -99,3 +99,24 @@ test("an admin confirms a shopper's suggestion with a second source, and it's li
   await page.goto('/shop/lantern-paper-goods/');
   await expect(page.getByRole('heading', { level: 1, name: 'Lantern Paper Goods' })).toBeVisible();
 });
+
+test('the log checks its own chain, and the public summary shows counts only', async ({ page, browser }) => {
+  once();
+  await signIn(page, 'moderator@riverton.example', '/admin/?tab=log');
+  await expect(page.locator('ol.log li').first()).toContainText('#');
+  await page.getByRole('link', { name: 'Check the chain' }).click();
+  await expect(page.getByRole('status')).toContainText('The chain is intact');
+  await page.getByRole('link', { name: 'Flagged' }).click();
+  await expect(page.getByText('Only the most damaging cases are flagged')).toBeVisible();
+
+  const anon = await browser.newContext({ baseURL: test.info().project.use.baseURL });
+  const shopper = await anon.newPage();
+  await shopper.goto('/');
+  await shopper.getByRole('link', { name: 'What admins did' }).click();
+  await expect(shopper.getByRole('heading', { level: 1, name: 'What admins did' })).toBeVisible();
+  await expect(shopper.locator('table').first()).toContainText('Mark fixed');
+  // Counts only: no admin names or reasons.
+  await expect(shopper.getByText('Sample Moderator')).toHaveCount(0);
+  await expect(shopper.getByText('Updated the hours after calling the shop')).toHaveCount(0);
+  await anon.close();
+});

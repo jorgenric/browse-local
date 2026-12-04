@@ -20,7 +20,11 @@ export const LIMITS = {
 export async function allow(kind: keyof typeof LIMITS, value: string): Promise<boolean> {
   const db = getDb();
   if (!db) return true;
-  const { max, windowSeconds } = LIMITS[kind];
+  const { max: base, windowSeconds } = LIMITS[kind];
+  // The browser tests send everything from one address; they raise only the per-network limits (never set on an
+  // instance). Per-email and per-account limits always apply as written.
+  const scale = kind.endsWith('PerNetwork') ? Number(process.env.NETWORK_LIMIT_SCALE) || 1 : 1;
+  const max = base * scale;
   const windowStart = new Date(Math.floor(Date.now() / 1000 / windowSeconds) * windowSeconds * 1000);
   const key = `${kind}:${saltedHash(value)}`;
   const [row] = await db

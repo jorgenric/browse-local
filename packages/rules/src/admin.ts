@@ -54,6 +54,7 @@ export type ActionId =
   | 'arrange-postcard'
   | 'arrange-registry'
   | 'arrange-visit'
+  | 'verify-claim'
   | 'emergency-hide'
   | 'emergency-hide-photos'
   | 'emergency-freeze'
@@ -140,6 +141,13 @@ export const ACTIONS: Record<ActionId, { label: string; roles: Role[]; drastic: 
     roles: ['Steward', 'Moderator', 'Region admin'],
     drastic: false,
     after: 'Visit arranged',
+  },
+  // Completing a claim verified another way: the postcard's code came back, the vouch arrived, or the visit happened.
+  'verify-claim': {
+    label: 'Verified another way',
+    roles: ['Steward', 'Moderator', 'Region admin'],
+    drastic: false,
+    after: 'Claim verified',
   },
   // Emergency actions (T-21): immediate and reversible, for harm that can't wait 7 days. The owner's counter becomes an appeal.
   'emergency-hide': {

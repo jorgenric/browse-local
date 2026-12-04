@@ -165,7 +165,9 @@ export async function loadQueue(): Promise<QueueItem[]> {
       title: dispute ? 'dispute' : row.c.method,
       detail: row.email,
       at: row.c.createdAt,
-      actions: dispute ? ['decide-dispute', 'dismiss'] : [ARRANGE[row.c.method] ?? 'arrange-visit', 'dismiss'],
+      actions: dispute
+        ? ['decide-dispute', 'dismiss']
+        : [ARRANGE[row.c.method] ?? 'arrange-visit', 'verify-claim', 'dismiss'],
       params: { claimId: row.c.id },
     });
   }

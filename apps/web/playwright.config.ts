@@ -19,6 +19,8 @@ export default defineConfig({
     env: {
       // Sign-in mail goes to an in-memory outbox the tests can read (never set on a real instance).
       MAIL_DRIVER: 'outbox',
+      // Every test request comes from one address; per-network rate limits are raised for them alone.
+      NETWORK_LIMIT_SCALE: '20',
       // Address lookups go to a stand-in geocoder in the app itself (also test-only).
       GEOCODER_URL: `http://127.0.0.1:${PORT}/api/test/geocode`,
       PORT: String(PORT),

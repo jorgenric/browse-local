@@ -7,6 +7,7 @@ import { t, type MessageKey } from '../../i18n/index.ts';
 import { getSessionUser } from '../../lib/auth.ts';
 import { actionLabel, categoryOptions, currentAdmin, headsUpRefs, scheduledList } from '../../lib/admin.ts';
 import { inHomeArea, loadQueue, type QueueItem } from '../../lib/queue.ts';
+import { LOG_PAGE, checkChain, flaggedEntries, logPage } from '../../lib/log-view.ts';
 
 const who = await currentAdmin(Astro.cookies);
 if (!who) {
@@ -20,6 +21,10 @@ const q = Astro.url.searchParams;
 const queue = tab === 'mine' || tab === 'all' ? await loadQueue() : [];
 const shown = tab === 'mine' ? queue.filter((i) => inHomeArea(admin, i)) : queue;
 const scheduled = tab === 'scheduled' ? await scheduledList() : [];
+const page = Math.max(0, Number(q.get('page') ?? 0) || 0);
+const log = tab === 'log' ? await logPage(page) : [];
+const chain = tab === 'log' && q.get('verify') === '1' ? await checkChain() : null;
+const flagged = tab === 'flagged' ? await flaggedEntries() : null;
 const refs = shown.length ? await headsUpRefs() : [];
 const cats = shown.some((i) => i.kind === 'suggestion') ? await categoryOptions() : [];
 const here = `/admin/?tab=${tab}`;
@@ -42,7 +47,7 @@ const titleOf = (i: QueueItem) =>
       : i.kind === 'suggestion'
         ? `${t('admin.kind.suggestion')}: ${i.title}`
         : t(`admin.kind.${i.kind}` as MessageKey);
-const TABS = ['mine', 'all', 'scheduled'] as const;
+const TABS = ['mine', 'all', 'scheduled', 'flagged', 'log'] as const;
 ---
 <Base title={t('admin.title')}>
   <div class="admin">
@@ -148,6 +153,75 @@ const TABS = ['mine', 'all', 'scheduled'] as const;
         </>
       )
     }
+    {
+      flagged && (
+        <>
+          <p class="muted">{t('admin.flaggedLede')}</p>
+          {flagged.byActor.length > 0 && (
+            <table class="small">
+              <caption>{t('admin.flaggedByActor')}</caption>
+              <tbody>
+                {flagged.byActor.map(([name, n]) => (
+                  <tr>
+                    <th scope="row">{name}</th>
+                    <td>{n}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          {flagged.rows.length === 0 && <p class="muted">{t('admin.flaggedEmpty')}</p>}
+          <ol class="log">
+            {flagged.rows.map((e) => (
+              <li>
+                <span class="small muted">{e.at.toISOString().slice(0, 16).replace('T', ' ')} · {e.actorName} ({e.role})</span>
+                <span>
+                  <strong>{e.action}</strong> · {e.targetName}: {e.after}
+                </span>
+                <span class="small">{e.flags.join(' · ')}</span>
+                <span class="small muted">{e.reason}</span>
+              </li>
+            ))}
+          </ol>
+        </>
+      )
+    }
+
+    {
+      tab === 'log' && (
+        <>
+          <p class="muted">{t('admin.logLede')}</p>
+          {chain ? (
+            <p class:list={['card', 'notice', { 'form-error': !chain.ok }]} role="status">
+              {chain.ok ? t('admin.chainOk', { n: chain.entries }) : t('admin.chainBroken', { seq: chain.brokenAt })}
+            </p>
+          ) : (
+            <p>
+              <a class="btn" href="/admin/?tab=log&verify=1">{t('admin.checkChain')}</a>
+            </p>
+          )}
+          <ol class="log">
+            {log.map((e) => (
+              <li>
+                <span class="small muted">
+                  #{e.seq} · {e.at.toISOString().slice(0, 16).replace('T', ' ')} · {e.actorName} ({e.role}) · {e.kind}
+                </span>
+                <span>
+                  <strong>{e.action}</strong> · {e.targetName}
+                  {e.before && <> · {e.before} →</>} {e.after}
+                </span>
+                <span class="small muted">{e.reason}</span>
+                {e.flags.length > 0 && <span class="small">{e.flags.join(' · ')}</span>}
+              </li>
+            ))}
+          </ol>
+          <p class="pager">
+            {page > 0 && <a href={`/admin/?tab=log&page=${page - 1}`}>{t('admin.newer')}</a>}
+            {log.length === LOG_PAGE && <a href={`/admin/?tab=log&page=${page + 1}`}>{t('admin.older')}</a>}
+          </p>
+        </>
+      )
+    }
   </div>
 </Base>
 <style>
@@ -192,6 +266,36 @@ const TABS = ['mine', 'all', 'scheduled'] as const;
   .warn {
     border-left: 4px solid var(--closed);
     padding-left: 0.6rem;
+  }
+  .log {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: 0.6rem;
+  }
+  .log li {
+    display: grid;
+    gap: 0.1rem;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 0.5rem;
+    overflow-wrap: anywhere;
+  }
+  .pager {
+    display: flex;
+    gap: 1rem;
+  }
+  table {
+    border-collapse: collapse;
+    margin: 0.5rem 0 1rem;
+  }
+  caption {
+    text-align: left;
+    font-weight: 700;
+  }
+  th,
+  td {
+    padding: 0.2rem 0.8rem 0.2rem 0;
+    text-align: left;
   }
   .buttons {
     display: flex;

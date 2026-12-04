@@ -605,5 +605,22 @@
   "owner.objectedNote": "You objected: {note}. Another admin will decide.",
   "owner.done.objected": "Objection sent. Nothing changes while another admin decides.",
   "owner.error.object": "Write a few words saying why, and send it before the date.",
-  "admin.waits": "(waits 7 days for the owner)"
+  "admin.waits": "(waits 7 days for the owner)",
+  "admin.flaggedLede": "Only the most damaging cases are flagged (decision 0014): rulings on an admin's own shop, drastic actions on a nearby rival, super admins' actions and emergencies. Look for patterns.",
+  "admin.flaggedByActor": "Flagged entries by admin",
+  "admin.flaggedEmpty": "Nothing flagged.",
+  "admin.logLede": "Every admin action, newest first. Entries can't be changed or removed, and each carries the previous entry's hash.",
+  "admin.checkChain": "Check the chain",
+  "admin.chainOk": "The chain is intact: {n} entries, each matching the one before.",
+  "admin.chainBroken": "The chain is broken at entry #{seq}: it or an entry before it was changed or removed. Tell the home organization.",
+  "admin.newer": "Newer",
+  "admin.older": "Older",
+  "activity.title": "What admins did",
+  "activity.lede": "Counts of what this community's volunteer admins did each month. Names, shops and reasons stay private; owners are told about actions on their own shop.",
+  "activity.month": "{month}",
+  "activity.none": "No admin actions yet.",
+  "activity.blocked": "Refused and passed to another admin: {n}",
+  "activity.flagged": "Flagged for review: {n}",
+  "activity.emergencies": "Emergency actions: {n}",
+  "activity.link": "What admins did"
 }

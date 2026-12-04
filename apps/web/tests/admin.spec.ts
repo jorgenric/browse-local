@@ -213,11 +213,12 @@ test('seed with an LLM: the prompt, checking a file, importing unconfirmed, and 
     neighborhoods: [{ name: 'Quiet Corner' }],
     shops: [
       {
-        name: 'Lanternlight Bikes',
+        // A bookshop: the search tests expect no tools in Quiet Corner.
+        name: 'Lanternlight Books',
         address: '9 Lantern Lane',
         neighborhood: 'Quiet Corner',
-        category: 'tools',
-        sources: ['https://example.org/osm/node/99', 'https://lanternlightbikes.example.org'],
+        category: 'books',
+        sources: ['https://example.org/osm/node/99', 'https://lanternlightbooks.example.org'],
       },
       { name: 'No Source Shop', neighborhood: 'Quiet Corner', category: 'tools', sources: [] },
     ],
@@ -228,12 +229,12 @@ test('seed with an LLM: the prompt, checking a file, importing unconfirmed, and 
   await expect(page.locator('.results')).toContainText('1 missing details');
   await page.getByRole('button', { name: 'Import the ready shops as unconfirmed' }).click();
   await expect(page.getByRole('status')).toContainText('Imported 1 shops, unconfirmed');
-  expect((await page.request.get('/shop/lanternlight-bikes/')).status()).toBe(404);
+  expect((await page.request.get('/shop/lanternlight-books/')).status()).toBe(404);
 
   const list = page.locator('form').filter({ hasText: 'The bar for listing without an individual check' });
   await list.getByLabel(/Reason/).fill('Two independent sources each');
   await list.getByRole('button', { name: 'List every unconfirmed shop with two or more sources' }).click();
   await expect(page.getByRole('status')).toContainText('Listed');
-  await page.goto('/shop/lanternlight-bikes/');
-  await expect(page.getByRole('heading', { level: 1, name: 'Lanternlight Bikes' })).toBeVisible();
+  await page.goto('/shop/lanternlight-books/');
+  await expect(page.getByRole('heading', { level: 1, name: 'Lanternlight Books' })).toBeVisible();
 });

@@ -4,7 +4,7 @@
 // public facts and what they likely carry.
 import Base from '../../../layouts/Base.astro';
 import ShopList from '../../../components/ShopList.astro';
-import { DAY_NAMES, formatDay, parseHours, shortStreetName } from '@browse-local/rules';
+import { DAY_NAMES, closedNow, effectiveStatus, formatDay, parseHours, shortStreetName, todayIn } from '@browse-local/rules';
 import { t, type MessageKey } from '../../../i18n/index.ts';
 import { getShopPage } from '../../../lib/shop.ts';
 import { getSettings } from '../../../lib/settings.ts';
@@ -13,6 +13,8 @@ import { urls } from '../../../lib/urls.ts';
 import { REPORT_KINDS } from '../../api/report.ts';
 import { jsonLdText, storeJsonLd } from '../../../lib/schema-org.ts';
 import { siteOrigin } from '../../../lib/site.ts';
+import { getSessionUser } from '../../../lib/auth.ts';
+import { memberOf } from '../../../lib/owner.ts';
 
 const page = await getShopPage(Astro.params.slug ?? '');
 if (!page) return Astro.rewrite('/404');
@@ -37,6 +39,20 @@ const claimMessage =
       : justClaimed === 'dispute'
         ? t('claim.doneDispute')
         : null;
+const status = effectiveStatus(shop.status, shop.statusUntil, todayIn(settings.timeZone));
+const statusText =
+  status === 'temporarily-closed'
+    ? shop.statusUntil
+      ? t('shop.status.temporarily-closedUntil', { date: shop.statusUntil })
+      : t('shop.status.temporarily-closed')
+    : status === 'closing'
+      ? t('shop.status.closing', { date: shop.statusUntil ?? '' })
+      : status === 'closed' || status === 'moved'
+        ? t(`shop.status.${status}`)
+        : null;
+// Signed-in visitors get a private, uncached page (middleware), so members can see their owner tools link.
+const sessionUser = Astro.cookies.has('bl_session') ? await getSessionUser(Astro.cookies) : null;
+const member = sessionUser?.complete ? await memberOf(sessionUser, shop.slug) : null;
 const streetShort = shop.street ? shortStreetName(shop.street) : null;
 const jsonLd = jsonLdText(
   storeJsonLd({
@@ -60,6 +76,16 @@ const jsonLd = jsonLdText(
 <Base title={shop.name} description={content?.tagline ?? `${shop.name}, ${hood?.name ?? ''}`}>
   <script slot="head" type="application/ld+json" set:html={jsonLd} />
   {claimMessage && <p class="card claimed-note" role="status">{claimMessage}</p>}
+  {member && <p class="card claimed-note"><a href={`/shop/${shop.slug}/owner/`}>{t('owner.link')}</a></p>}
+  {
+    statusText && (
+      <section class:list={['card', 'status-banner', status]} role="note" aria-label={t('owner.status')}>
+        <p><strong>{statusText}</strong></p>
+        {shop.statusNote && <p>{shop.statusNote}</p>}
+        {shop.statusNext && status !== 'temporarily-closed' && <p>{t('shop.status.next', { next: shop.statusNext })}</p>}
+      </section>
+    )
+  }
   <p class="back"><a href={backHref}>{t('shop.back', { place: backLabel })}</a></p>
 
   {
@@ -84,7 +110,7 @@ const jsonLd = jsonLdText(
       {content?.tagline && <p class="tagline">{content.tagline}</p>}
       <p class="badges">
         <span class:list={['badge', claimed ? 'claimed' : 'unclaimed']}>{claimed ? t('shop.ownerPage') : t('shop.unclaimed')}</span>
-        {week && <span class="badge open-status" data-hours={shop.hours} data-tz={settings.timeZone} hidden />}
+        {week && !closedNow(status) && <span class="badge open-status" data-hours={shop.hours} data-tz={settings.timeZone} hidden />}
       </p>
       <p class="actions">
         {tel && <a class="btn btn-primary" href={tel}>{t('shop.call')}</a>}
@@ -314,6 +340,14 @@ const jsonLd = jsonLdText(
   .back a {
     /* Darker than --accent: the accent alone is just under the contrast minimum for text on the page background. */
     color: color-mix(in srgb, var(--accent) 80%, #000);
+  }
+  .status-banner {
+    padding: 0.9rem 1.1rem;
+    margin-bottom: 1rem;
+    border-left: 4px solid var(--closed);
+  }
+  .status-banner p {
+    margin: 0.2rem 0;
   }
   .updates {
     padding: 0.9rem 1.1rem;

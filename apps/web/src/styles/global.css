@@ -128,3 +128,53 @@ svg {
     scroll-behavior: auto !important;
   }
 }
+
+/* Forms in signed-in tools (B-31): a card of labelled fields, each with a hint. */
+.form {
+  padding: 1.1rem 1.2rem;
+  display: grid;
+  gap: 0.9rem;
+}
+.form p {
+  margin: 0;
+}
+.form label,
+.form legend {
+  display: grid;
+  gap: 0.3rem;
+  font-weight: 600;
+}
+.form fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.45rem;
+}
+.form .choice {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  font-weight: 400;
+}
+.form .hint {
+  font-weight: 400;
+  font-size: 0.88rem;
+  color: var(--ink-2);
+}
+.form input:not([type='checkbox'], [type='radio']),
+.form select,
+.form textarea {
+  font: inherit;
+  min-height: 44px;
+  padding: 0.4rem 0.7rem;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  max-width: 100%;
+}
+.form .error,
+.form-error {
+  color: var(--closed);
+  font-weight: 600;
+}

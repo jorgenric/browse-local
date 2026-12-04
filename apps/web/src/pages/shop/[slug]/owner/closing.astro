@@ -1,0 +1,38 @@
+---
+// Confirming that a shop is closing for good (B-31, decision 0012): a code went to a second channel; the choices made
+// ride along in the form, and the code only matches those exact choices.
+import Base from '../../../../layouts/Base.astro';
+import { t, type MessageKey } from '../../../../i18n/index.ts';
+import { getSessionUser } from '../../../../lib/auth.ts';
+import { memberOf } from '../../../../lib/owner.ts';
+
+const slug = Astro.params.slug ?? '';
+const user = await getSessionUser(Astro.cookies);
+if (!user?.complete) return Astro.redirect(`/signin/?next=${encodeURIComponent(`/shop/${slug}/owner/`)}`, 303);
+const m = await memberOf(user, slug);
+if (!m) return Astro.rewrite('/404');
+const q = Astro.url.searchParams;
+const get = (k: string) => q.get(k) ?? '';
+const error = q.get('error');
+---
+<Base title={t('owner.closingCodeTitle')}>
+  <div class="closing">
+    <h1>{t('owner.closingCodeTitle')}</h1>
+    <p>{t('owner.closingCodeSent', { target: get('to') })}</p>
+    <form class="card form" method="post" action="/api/owner/confirm-closing">
+      <input type="hidden" name="slug" value={m.shop.slug} />
+      {['to', 'until', 'note', 'next'].map((k) => <input type="hidden" name={k} value={get(k)} />)}
+      <label>
+        {t('claim.codeLabel')}
+        <input name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code" placeholder={t('code.placeholder')} />
+      </label>
+      {error && <p class="error" role="alert">{t(`owner.error.${error}` as MessageKey)}</p>}
+      <p><button class="btn btn-primary" type="submit">{t('owner.confirmClosing')}</button></p>
+    </form>
+  </div>
+</Base>
+<style>
+  .closing {
+    max-width: 560px;
+  }
+</style>

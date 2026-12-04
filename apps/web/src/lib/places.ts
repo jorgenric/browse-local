@@ -10,7 +10,17 @@ import {
   shoppingBlocks,
   shops,
 } from '@browse-local/db';
-import { browseRoot, findShoppingBlocks, levelShown, type Root, type RootLevel } from '@browse-local/rules';
+import {
+  browseRoot,
+  effectiveStatus,
+  findShoppingBlocks,
+  leavesListings,
+  levelShown,
+  todayIn,
+  type EffectiveStatus,
+  type Root,
+  type RootLevel,
+} from '@browse-local/rules';
 import { and, asc, eq, ne, sql } from 'drizzle-orm';
 import { getDb } from './db.ts';
 
@@ -23,6 +33,8 @@ export interface ShopView {
   color: string;
   glyphs: string[];
   claimed: boolean;
+  /** Today's owner-set status (decision 0012); shops closed for good aren't in the lists. */
+  status: EffectiveStatus;
   kind: string | null;
   number: number | null;
   street: string | null;
@@ -128,6 +140,8 @@ async function loadPlaces(): Promise<Places | null> {
       lat: shops.lat,
       lon: shops.lon,
       neighborhoodId: shops.neighborhoodId,
+      storedStatus: shops.status,
+      statusUntil: shops.statusUntil,
     })
     .from(shops)
     .innerJoin(categories, eq(categories.id, shops.categoryId))
@@ -138,10 +152,14 @@ async function loadPlaces(): Promise<Places | null> {
 
   const hoodSlugById = new Map(hoodRows.map((h) => [h.id, h.slug]));
   const districtSlugById = new Map(districtRows.map((d) => [d.id, d.slug]));
-  const shopViews: ShopView[] = shopRows.map(({ neighborhoodId, ...s }) => ({
-    ...s,
-    hoodSlug: neighborhoodId ? (hoodSlugById.get(neighborhoodId) ?? null) : null,
-  }));
+  const today = todayIn(settings.timeZone);
+  const shopViews: ShopView[] = shopRows
+    .map(({ neighborhoodId, storedStatus, statusUntil, ...s }) => ({
+      ...s,
+      status: effectiveStatus(storedStatus, statusUntil, today),
+      hoodSlug: neighborhoodId ? (hoodSlugById.get(neighborhoodId) ?? null) : null,
+    }))
+    .filter((s) => !leavesListings(s.status));
   const hoodViews: HoodView[] = hoodRows.map((h) => ({
     id: h.id,
     slug: h.slug,

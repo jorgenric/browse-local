@@ -11,6 +11,7 @@ const shop = (slug: string, hoodSlug: string) => ({
   color: '#000',
   glyphs: [],
   claimed: false,
+  status: 'open' as const,
   kind: null,
   number: 1,
   street: 'Main Street',

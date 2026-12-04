@@ -11,6 +11,7 @@ const shop = (id: string, street: string | null, number: number | null): ShopVie
   color: '#c0562e',
   glyphs: [],
   claimed: false,
+  status: 'open' as const,
   kind: null,
   number,
   street,

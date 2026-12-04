@@ -5,6 +5,7 @@ import {
   boolean,
   check,
   customType,
+  date,
   doublePrecision,
   index,
   integer,
@@ -153,6 +154,8 @@ export const reviewStatus = pgEnum('review_status', ['unconfirmed', 'listed', 'd
 // Page state: a stub until claimed (decision 0002); hidden by an admin; or set by the owner (decision 0012).
 export const pageStatus = pgEnum('page_status', ['stub', 'claimed', 'hidden']);
 export const fitTier = pgEnum('fit_tier', ['core', 'review', 'out']);
+// Owner-set status (decision 0012): applies at once; "open" undoes any of the others.
+export const shopStatus = pgEnum('shop_status', ['open', 'temporarily-closed', 'closing', 'moved']);
 
 export type FactSource = 'osm' | 'website' | 'search' | 'owner' | 'admin' | 'seed';
 
@@ -196,6 +199,15 @@ export const shops = pgTable(
     seedSources: text('seed_sources').array().notNull().default([]),
     seedConfidence: text('seed_confidence'),
     confirmedAt: timestamp('confirmed_at', { withTimezone: true }),
+    status: shopStatus('status').notNull().default('open'),
+    // Closed for a while: the reopening date (none: until further notice). Closing: the last day open.
+    statusUntil: date('status_until'),
+    statusNote: text('status_note'),
+    // Closing: where to find them next. Moved: the new address.
+    statusNext: text('status_next'),
+    // A permanent closure waits for a code sent through a second channel (decision 0012).
+    closingCodeHash: text('closing_code_hash'),
+    closingCodeExpiresAt: timestamp('closing_code_expires_at', { withTimezone: true }),
     createdAt: created(),
     updatedAt: updated(),
   },
@@ -612,4 +624,22 @@ export const rateLimits = pgTable(
     count: integer('count').notNull().default(0),
   },
   (t) => [primaryKey({ columns: [t.key, t.windowStart] })],
+);
+
+// Editor invites (claim-flow.md): the primary owner invites by email; the link lasts 7 days and needs a sign-in with
+// that email. Stored as a token hash.
+export const shopInvites = pgTable(
+  'shop_invites',
+  {
+    tokenHash: text('token_hash').primaryKey(),
+    shopId: uuid('shop_id')
+      .notNull()
+      .references(() => shops.id, { onDelete: 'cascade' }),
+    email: text('email').notNull(),
+    invitedBy: uuid('invited_by').references(() => users.id, { onDelete: 'set null' }),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    acceptedAt: timestamp('accepted_at', { withTimezone: true }),
+    createdAt: created(),
+  },
+  (t) => [index('shop_invites_shop_idx').on(t.shopId)],
 );

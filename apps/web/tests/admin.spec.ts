@@ -151,3 +151,19 @@ test("content edits: a moderator's apply at once; a steward's wait for another a
   await page.goto('/uptown/quiet-corner/');
   await expect(page.getByText('Frames, prints and a quiet lane.')).toBeVisible();
 });
+
+test('governance: the roster, and declaring an affiliation', async ({ page }) => {
+  once();
+  await signInAs(page, 'moderator@riverton.example', '/admin/');
+  await page.getByRole('link', { name: 'Governance' }).click();
+  await expect(page.locator('.roster').first()).toContainText('Sample Steward');
+  // Moderators can't propose roster changes; region admins and super admins can.
+  await expect(page.getByRole('button', { name: 'Propose' })).toHaveCount(0);
+  await page.getByLabel(/Organization/).fill('Riverton Business Association');
+  await page.getByLabel(/Your relationship/).fill('Board member');
+  await page.getByRole('button', { name: 'Declare' }).click();
+  await expect(page.getByRole('status')).toContainText('Affiliation declared');
+  const row = page.locator('li').filter({ hasText: 'Riverton Business Association · Board member' });
+  await row.getByRole('button', { name: 'End' }).click();
+  await expect(page.getByRole('status')).toContainText('Affiliation ended');
+});

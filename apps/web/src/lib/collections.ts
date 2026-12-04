@@ -1,9 +1,10 @@
 // Collections (decision 0028): curated themes, each with the shops in a place that fit its categories. A collection
-// shows where at least three eligible shops fit; eligible means claimed (decision 0002), and closed or hidden shops are
+// shows where at least three eligible shops fit; eligible means claimed (decision 0002) unless the region's settings say otherwise, and closed or hidden shops are
 // never listed. City-wide collections can show anywhere; a neighborhood's only there and in its district.
 import { collectionCategories, collections } from '@browse-local/db';
 import { eq } from 'drizzle-orm';
 import { getDb } from './db.ts';
+import { getSettings } from './settings.ts';
 import type { ShopView } from './places.ts';
 
 export const MIN_MEMBERS = 3;
@@ -23,7 +24,9 @@ export async function collectionsFor(
   if (!db) return [];
   const rows = await db.select().from(collections).where(eq(collections.live, true));
   const cats = await db.select().from(collectionCategories);
-  const eligible = shops.filter((s) => s.claimed);
+  // A region can let unclaimed shops in too, through governance (C-18).
+  const { regionSettings } = await getSettings();
+  const eligible = regionSettings.collectionsIncludeUnclaimed ? shops : shops.filter((s) => s.claimed);
   const allowedHoodIds = hoodSlugs ? new Set(hoodSlugs.map((h) => hoodIdBySlug.get(h))) : null;
   return rows
     .filter((c) => !c.neighborhoodId || !allowedHoodIds || allowedHoodIds.has(c.neighborhoodId))

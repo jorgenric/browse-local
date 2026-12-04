@@ -1,6 +1,6 @@
 // The instance's settings (decision 0034), read from the database and cached briefly. Without a database, or before
 // setup, pages still render with the plain site name.
-import { instanceSettings, type OtherCommunity } from '@browse-local/db';
+import { instanceSettings, type OtherCommunity, type RegionSettings } from '@browse-local/db';
 import { getDb } from './db.ts';
 
 export interface SiteSettings {
@@ -13,6 +13,7 @@ export interface SiteSettings {
   country: string;
   /** The city page's intro, written by admins (B-35). */
   intro: string | null;
+  regionSettings: RegionSettings;
 }
 
 const FALLBACK: SiteSettings = {
@@ -24,6 +25,7 @@ const FALLBACK: SiteSettings = {
   region: null,
   country: 'us',
   intro: null,
+  regionSettings: {},
 };
 const TTL_MS = 60_000;
 let cached: { at: number; value: SiteSettings } | null = null;
@@ -45,6 +47,7 @@ export async function getSettings(): Promise<SiteSettings> {
           region: row.regionCode ?? row.region,
           country: row.country,
           intro: row.intro,
+          regionSettings: row.regionSettings,
         };
     } catch {
       // A database problem shows on /health; pages fall back to the plain site name.

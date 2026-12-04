@@ -43,6 +43,11 @@ export interface OtherCommunity {
   name: string;
   url: string;
 }
+/** Region settings (decision 0004): changed only through governance. */
+export interface RegionSettings {
+  /** Whether unclaimed shops can appear in Collections (C-18); off by default: Collections show owners' pages. */
+  collectionsIncludeUnclaimed?: boolean;
+}
 export interface GeocoderSetting {
   kind: 'nominatim' | 'custom';
   url: string;
@@ -66,6 +71,8 @@ export const instanceSettings = pgTable(
     geocoder: jsonb('geocoder').$type<GeocoderSetting>(),
     otherCommunities: jsonb('other_communities').$type<OtherCommunity[]>().notNull().default([]),
     intro: text('intro'), // the city page's intro, edited by admins (B-35)
+    // Settings changed through governance (B-36): 7 days' notice to all admins, or at once by a super admin.
+    regionSettings: jsonb('region_settings').$type<RegionSettings>().notNull().default({}),
     createdAt: created(),
     updatedAt: updated(),
   },
@@ -502,6 +509,8 @@ export const governanceProposals = pgTable('governance_proposals', {
   id: uuid('id').primaryKey().defaultRandom(),
   kind: text('kind').notNull(), // add-admin, change-admin, remove-admin, region-setting, terms-update
   payload: jsonb('payload').$type<Record<string, unknown>>().notNull(),
+  reason: text('reason').notNull().default(''),
+  summary: text('summary').notNull().default(''),
   proposedBy: uuid('proposed_by').references(() => users.id, { onDelete: 'set null' }),
   effectiveAt: timestamp('effective_at', { withTimezone: true }).notNull(),
   status: governanceStatus('status').notNull().default('waiting'),

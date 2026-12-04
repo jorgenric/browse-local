@@ -2,7 +2,7 @@
 // routing, scheduling, and confirming suggestions. These change data, so they run once, on desktop, on a shop no other
 // test uses. Riverton's setup file gives it a moderator and a steward (home area: Uptown).
 import { expect, test, type Page } from '@playwright/test';
-import { signIn } from './helpers.ts';
+import { signIn, signInAs } from './helpers.ts';
 
 test.skip(!process.env.DATABASE_URL, 'needs the Riverton sample community in a database');
 test.describe.configure({ mode: 'serial' });
@@ -35,7 +35,7 @@ test('a moderator handles a report from the queue', async ({ page, browser }) =>
   await report(await shopper.newPage(), 'Wrong hours, phone or address', 'Open Sundays now');
   await shopper.close();
 
-  await signIn(page, 'moderator@riverton.example', '/admin/?tab=all');
+  await signInAs(page, 'moderator@riverton.example', '/admin/?tab=all');
   await expect(page.getByText('Sample Moderator · Moderator · home area: the whole community')).toBeVisible();
   const item = card(page, 'Open Sundays now');
   await expect(item).toContainText('Report: Wrong hours, phone or address');
@@ -55,7 +55,7 @@ test("a steward can't close a shop: it's refused and routed; a moderator's closu
   await report(await shopper.newPage(), "It's closed for good", 'Windows papered over');
   await shopper.close();
 
-  await signIn(page, 'steward@riverton.example', '/admin/');
+  await signInAs(page, 'steward@riverton.example', '/admin/');
   // Quiet Corner is in Uptown, the steward's home area, so it's in their own queue.
   const mine = card(page, 'Windows papered over');
   await mine.getByLabel(/Mark permanently closed/).check();
@@ -64,7 +64,7 @@ test("a steward can't close a shop: it's refused and routed; a moderator's closu
   await expect(page.getByRole('status')).toContainText("Not done: Stewards can't mark permanently closed");
   await expect(page.getByRole('status')).toContainText("It's gone to");
 
-  await signIn(page, 'moderator@riverton.example', '/admin/?tab=all');
+  await signInAs(page, 'moderator@riverton.example', '/admin/?tab=all');
   const item = card(page, 'Windows papered over');
   await item.getByLabel(/Mark permanently closed/).check();
   await item.getByLabel(/Reason/).fill('Two reports and a steward visit');
@@ -90,7 +90,7 @@ test("an admin confirms a shopper's suggestion with a second source, and it's li
   await expect(sp.getByRole('status')).toContainText('A local volunteer will check it');
   await shopper.close();
 
-  await signIn(page, 'moderator@riverton.example', '/admin/?tab=all');
+  await signInAs(page, 'moderator@riverton.example', '/admin/?tab=all');
   const item = page.locator('li.item').filter({ hasText: "Shopper's suggestion: Lantern Paper Goods" });
   await item.getByLabel('Closest category').selectOption({ label: 'Crafts' });
   await item.getByLabel(/How you confirmed it/).fill('Its website and OpenStreetMap both list it');
@@ -102,7 +102,7 @@ test("an admin confirms a shopper's suggestion with a second source, and it's li
 
 test('the log checks its own chain, and the public summary shows counts only', async ({ page, browser }) => {
   once();
-  await signIn(page, 'moderator@riverton.example', '/admin/?tab=log');
+  await signInAs(page, 'moderator@riverton.example', '/admin/?tab=log');
   await expect(page.locator('ol.log li').first()).toContainText('#');
   await page.getByRole('link', { name: 'Check the chain' }).click();
   await expect(page.getByRole('status')).toContainText('The chain is intact');
@@ -123,7 +123,7 @@ test('the log checks its own chain, and the public summary shows counts only', a
 
 test("content edits: a moderator's apply at once; a steward's wait for another admin", async ({ page }) => {
   once();
-  await signIn(page, 'moderator@riverton.example', '/admin/');
+  await signInAs(page, 'moderator@riverton.example', '/admin/');
   await page.getByRole('link', { name: 'Edit content' }).click();
   await page.getByRole('link', { name: 'Intro text' }).click();
   const city = page.locator('form').filter({ hasText: 'The city page' });
@@ -134,7 +134,7 @@ test("content edits: a moderator's apply at once; a steward's wait for another a
   await page.goto('/');
   await expect(page.locator('.city-intro')).toHaveText('Riverton’s shops gather along Main St and around the market.');
 
-  await signIn(page, 'steward@riverton.example', '/admin/content/?tab=intros');
+  await signInAs(page, 'steward@riverton.example', '/admin/content/?tab=intros');
   const hood = page.locator('form').filter({ hasText: 'Quiet Corner' }).first();
   await hood.getByRole('textbox').first().fill('Frames, prints and a quiet lane.');
   await hood.getByLabel(/Reason/).fill('Walked the lane');
@@ -143,7 +143,7 @@ test("content edits: a moderator's apply at once; a steward's wait for another a
   await page.goto('/uptown/quiet-corner/');
   await expect(page.getByText('Frames, prints and a quiet lane.')).toHaveCount(0);
 
-  await signIn(page, 'moderator@riverton.example', '/admin/content/?tab=proposals');
+  await signInAs(page, 'moderator@riverton.example', '/admin/content/?tab=proposals');
   const proposal = page.locator('form').filter({ hasText: 'Intro text for a neighborhood' });
   await proposal.getByLabel(/Reason/).fill('Reads well');
   await proposal.getByRole('button', { name: 'Approve' }).click();

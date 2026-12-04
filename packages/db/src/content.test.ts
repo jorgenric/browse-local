@@ -112,7 +112,7 @@ describe.skipIf(!url)('content edits', () => {
     expect(r.status).toBe('proposed');
     if (r.status !== 'proposed') return;
     expect((await db.select().from(shops).where(eq(shops.id, ids.shop!)))[0]!.phone).toBeNull();
-    expect(await decideProposal(db, ids.Steward!, r.proposalId, 'approve', 'ok')).toEqual({
+    expect(await decideProposal(db, ids.Steward!, r.proposalId, 'approve', 'Looks fine')).toEqual({
       status: 'invalid',
       reason: 'role',
     });
@@ -124,7 +124,7 @@ describe.skipIf(!url)('content edits', () => {
     expect(s!.factSources).toMatchObject({ phone: 'admin', street: 'admin' });
     const [p] = await db.select().from(contentProposals).where(eq(contentProposals.id, r.proposalId));
     expect(p!.status).toBe('approved');
-    expect(await decideProposal(db, ids.Moderator!, r.proposalId, 'approve', 'again')).toEqual({
+    expect(await decideProposal(db, ids.Moderator!, r.proposalId, 'approve', 'Approve again')).toEqual({
       status: 'invalid',
       reason: 'missing',
     });
@@ -138,7 +138,7 @@ describe.skipIf(!url)('content edits', () => {
     } as const;
     const r = await editContent(db, ids.Steward!, add, 'Three kite shops now');
     if (r.status !== 'proposed') throw new Error(r.status);
-    expect(await decideProposal(db, ids.Moderator!, r.proposalId, 'approve', 'ok')).toEqual({
+    expect(await decideProposal(db, ids.Moderator!, r.proposalId, 'approve', 'Looks fine')).toEqual({
       status: 'invalid',
       reason: 'role',
     });

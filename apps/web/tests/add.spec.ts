@@ -24,8 +24,9 @@ test('a shopper suggests a shop without an account, and the address picks the ne
   const lookup = page.waitForResponse((r) => r.url().includes('/api/locate'));
   await where.blur();
   const located = await (await lookup).json();
-  expect(located).toMatchObject({ found: true, neighborhood: { name: 'Harbor Hill' } });
-  await expect(page.getByText('Looks like Harbor Hill, from the address')).toBeVisible();
+  // The sample's boundary file calls Harbor Heights by its other name, Harbor Hill.
+  expect(located).toMatchObject({ found: true, neighborhood: { name: 'Harbor Heights' } });
+  await expect(page.getByText('Looks like Harbor Heights, from the address')).toBeVisible();
   await expect(page.getByLabel('Neighborhood')).toHaveValue(/[0-9a-f-]{36}/);
   await page.getByLabel(/What does it sell/).fill('Kites and wind toys');
   await page.getByRole('button', { name: 'Send the suggestion' }).click();

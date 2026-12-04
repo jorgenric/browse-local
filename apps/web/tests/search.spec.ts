@@ -16,7 +16,11 @@ test('place and category filters narrow the results', async ({ page }) => {
   expect(await names(page)).toEqual(['Dockside Tool Library']);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Find a shop in Harbor Heights');
   await page.goto('/search/?category=books');
-  expect(await names(page)).toEqual(['Lighthouse Records & Books', 'Second Chapter Books']);
+  // Other tests may list more bookshops while this runs; the sample's two are there, and nothing from other categories.
+  const books = await names(page);
+  expect(books).toEqual(expect.arrayContaining(['Lighthouse Records & Books', 'Second Chapter Books']));
+  expect(books).not.toContain('Mill Hardware');
+  expect(books).not.toContain('Harbor Yarn Co');
 });
 
 test('a shop name only counts when nothing matches on stock, and says so', async ({ page }) => {

@@ -85,6 +85,13 @@
       "when": 1796396432444,
       "tag": "0011_admin_actions",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796402340705,
+      "tag": "0012_independence_confirmed",
+      "breakpoints": true
     }
   ]
 }

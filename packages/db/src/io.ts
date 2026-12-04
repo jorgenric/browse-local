@@ -55,6 +55,11 @@ export interface SetupFile {
   }>;
   /** The first super admins (decision 0026): they sign in with these emails. */
   superAdmins?: Array<{ email: string; name?: string }>;
+  /**
+   * The first other admins, before governance can add them (decision 0004): a role and, optionally, a home area, as
+   * a district or neighborhood name. Later changes go through governance proposals.
+   */
+  admins?: Array<{ email: string; name?: string; role: 'Region admin' | 'Moderator' | 'Steward'; home?: string }>;
 }
 
 /** Problems with a setup file, in plain words; empty when it's usable. */
@@ -159,6 +164,30 @@ export async function importSetup(
         .from(adminRoles)
         .where(sql`${adminRoles.userId} = ${user!.id} AND ${adminRoles.role} = 'Super admin'`);
       if (!existing.length) await tx.insert(adminRoles).values({ userId: user!.id, role: 'Super admin' });
+    }
+    for (const a of file.admins ?? []) {
+      const email = a.email.trim().toLowerCase();
+      const [user] = await tx
+        .insert(users)
+        .values({ email, name: a.name ?? null })
+        .onConflictDoUpdate({ target: users.email, set: { name: a.name ?? null } })
+        .returning();
+      const existing = await tx.select({ id: adminRoles.id }).from(adminRoles).where(eq(adminRoles.userId, user!.id));
+      if (existing.length) continue;
+      const homeSlug = a.home ? slugify(a.home) : null;
+      const [district] = homeSlug
+        ? await tx.select({ id: districts.id }).from(districts).where(eq(districts.slug, homeSlug))
+        : [];
+      const [hood] =
+        homeSlug && !district
+          ? await tx.select({ id: neighborhoods.id }).from(neighborhoods).where(eq(neighborhoods.slug, homeSlug))
+          : [];
+      await tx.insert(adminRoles).values({
+        userId: user!.id,
+        role: a.role,
+        homeDistrictId: district?.id ?? null,
+        homeNeighborhoodId: hood?.id ?? null,
+      });
     }
     return { districts: file.districts.length, neighborhoods: hoodCount, categories: file.categories.length };
   });

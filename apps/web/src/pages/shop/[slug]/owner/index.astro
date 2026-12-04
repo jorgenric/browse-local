@@ -8,6 +8,7 @@ import { getSessionUser } from '../../../../lib/auth.ts';
 import { MAX_EDITORS, UPDATE_TAGS, memberOf, teamOf, updatesFor } from '../../../../lib/owner.ts';
 import { getSettings } from '../../../../lib/settings.ts';
 import { OWNER_KINDS, photoUrl, photosFor } from '../../../../lib/photos.ts';
+import { actionLabel, noticesFor } from '../../../../lib/admin.ts';
 
 const slug = Astro.params.slug ?? '';
 const user = await getSessionUser(Astro.cookies);
@@ -33,7 +34,9 @@ const DONE: Record<string, MessageKey> = {
   accepted: 'owner.accepted',
   photo: 'owner.photoAdded',
   'photo-removed': 'owner.photoRemoved',
+  objected: 'owner.done.objected',
 };
+const notices = await noticesFor(shop.id);
 const doneText = done && DONE[done] ? t(DONE[done]) : null;
 const errorText = error ? t(`owner.error.${error}` as MessageKey) : null;
 const today = todayIn(settings.timeZone);
@@ -48,6 +51,43 @@ const STATUSES = ['open', 'temporarily-closed', 'closing', 'moved'] as const;
     <p><a class="btn btn-primary" href={`/shop/${shop.slug}/build/`}>{t('build.link')}</a></p>
     {doneText && <p class="card notice" role="status">{doneText}</p>}
     {errorText && <p class="card notice form-error" role="alert">{errorText}</p>}
+
+    {
+      notices.length > 0 && (
+        <section id="notices" aria-labelledby="notices-h">
+          <h2 id="notices-h">{t('owner.notices')}</h2>
+          {notices.map((n) => (
+            <div class="card form notice-item">
+              <p>
+                <strong>
+                  {t('owner.noticeText', {
+                    action: actionLabel(n.action).toLowerCase(),
+                    date: n.effectiveAt.toISOString().slice(0, 10),
+                  })}
+                </strong>
+              </p>
+              <p>{t('owner.noticeReason', { reason: n.reason })}</p>
+              {n.status === 'countered' ? (
+                <p class="muted">{t('owner.objectedNote', { note: n.counterNote ?? '' })}</p>
+              ) : (
+                <form method="post" action="/api/owner/object" class="form">
+                  <input type="hidden" name="slug" value={shop.slug} />
+                  <input type="hidden" name="id" value={n.id} />
+                  <label>
+                    {t('owner.objectLabel')}
+                    <span class="hint">{t('owner.objectHint')}</span>
+                    <textarea name="note" rows="3" maxlength="1000" required placeholder={t('owner.objectPlaceholder')} />
+                  </label>
+                  <p>
+                    <button class="btn btn-primary" type="submit">{t('owner.object')}</button>
+                  </p>
+                </form>
+              )}
+            </div>
+          ))}
+        </section>
+      )
+    }
 
     <section id="updates" aria-labelledby="updates-h">
       <h2 id="updates-h">{t('owner.updates')}</h2>

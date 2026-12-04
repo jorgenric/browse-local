@@ -1,0 +1,101 @@
+// Admin tools against the Riverton sample community (CI): the queue, actions through the action service, blocking and
+// routing, scheduling, and confirming suggestions. These change data, so they run once, on desktop, on a shop no other
+// test uses. Riverton's setup file gives it a moderator and a steward (home area: Uptown).
+import { expect, test, type Page } from '@playwright/test';
+import { signIn } from './helpers.ts';
+
+test.skip(!process.env.DATABASE_URL, 'needs the Riverton sample community in a database');
+test.describe.configure({ mode: 'serial' });
+
+const SHOP = '/shop/quiet-corner-frames/';
+const once = () => test.skip(test.info().project.name !== 'desktop', 'changes data: runs once');
+
+async function report(page: Page, kind: string, note: string) {
+  await page.goto(SHOP);
+  await page.locator('#report summary').click();
+  await page.getByLabel(kind).check();
+  await page.getByLabel(/Anything that helps/).fill(note);
+  await page.getByRole('button', { name: 'Send privately' }).click();
+  await expect(page.getByRole('status')).toContainText('An admin will look at it');
+}
+
+const card = (page: Page, text: string) =>
+  page.locator('li.item').filter({ hasText: 'Quiet Corner Frames' }).filter({ hasText: text });
+
+test('admin tools are for admins only', async ({ page }) => {
+  await page.goto('/admin/');
+  await expect(page).toHaveURL(/\/signin\//);
+  await signIn(page, `shopper-${Date.now()}@example.org`, '/');
+  expect((await page.request.get('/admin/')).status()).toBe(404);
+});
+
+test('a moderator handles a report from the queue', async ({ page, browser }) => {
+  once();
+  const shopper = await browser.newContext({ baseURL: test.info().project.use.baseURL });
+  await report(await shopper.newPage(), 'Wrong hours, phone or address', 'Open Sundays now');
+  await shopper.close();
+
+  await signIn(page, 'moderator@riverton.example', '/admin/?tab=all');
+  await expect(page.getByText('Sample Moderator · Moderator · home area: the whole community')).toBeVisible();
+  const item = card(page, 'Open Sundays now');
+  await expect(item).toContainText('Report: Wrong hours, phone or address');
+  await item.getByLabel('Mark fixed').check();
+  await item.getByLabel(/Reason/).fill('Updated the hours after calling the shop');
+  await item.getByRole('button', { name: 'Do it' }).click();
+  await expect(page.getByRole('status')).toContainText('Done: Mark fixed for quiet-corner-frames');
+  await expect(card(page, 'Open Sundays now')).toHaveCount(0);
+});
+
+test("a steward can't close a shop: it's refused and routed; a moderator's closure waits 7 days", async ({
+  page,
+  browser,
+}) => {
+  once();
+  const shopper = await browser.newContext({ baseURL: test.info().project.use.baseURL });
+  await report(await shopper.newPage(), "It's closed for good", 'Windows papered over');
+  await shopper.close();
+
+  await signIn(page, 'steward@riverton.example', '/admin/');
+  // Quiet Corner is in Uptown, the steward's home area, so it's in their own queue.
+  const mine = card(page, 'Windows papered over');
+  await mine.getByLabel(/Mark permanently closed/).check();
+  await mine.getByLabel(/Reason/).fill('Walked past: papered over');
+  await mine.getByRole('button', { name: 'Do it' }).click();
+  await expect(page.getByRole('status')).toContainText("Not done: Stewards can't mark permanently closed");
+  await expect(page.getByRole('status')).toContainText("It's gone to");
+
+  await signIn(page, 'moderator@riverton.example', '/admin/?tab=all');
+  const item = card(page, 'Windows papered over');
+  await item.getByLabel(/Mark permanently closed/).check();
+  await item.getByLabel(/Reason/).fill('Two reports and a steward visit');
+  await item.getByRole('button', { name: 'Do it' }).click();
+  await expect(page.getByRole('status')).toContainText('Scheduled: Mark permanently closed for quiet-corner-frames on');
+  await page.getByRole('link', { name: 'Scheduled' }).click();
+  await expect(page.locator('li.item').filter({ hasText: 'Quiet Corner Frames' })).toContainText(
+    'Two reports and a steward visit',
+  );
+  // Still open until the week is up.
+  await page.goto(SHOP);
+  await expect(page.locator('.status-banner')).toHaveCount(0);
+});
+
+test("an admin confirms a shopper's suggestion with a second source, and it's listed", async ({ page, browser }) => {
+  once();
+  const shopper = await browser.newContext({ baseURL: test.info().project.use.baseURL });
+  const sp = await shopper.newPage();
+  await sp.goto('/suggest/');
+  await sp.getByLabel('Shop name').fill('Lantern Paper Goods');
+  await sp.getByLabel(/Where is it/).fill('5 Market Square Ln');
+  await sp.getByRole('button', { name: 'Send the suggestion' }).click();
+  await expect(sp.getByRole('status')).toContainText('A local volunteer will check it');
+  await shopper.close();
+
+  await signIn(page, 'moderator@riverton.example', '/admin/?tab=all');
+  const item = page.locator('li.item').filter({ hasText: "Shopper's suggestion: Lantern Paper Goods" });
+  await item.getByLabel('Closest category').selectOption({ label: 'Crafts' });
+  await item.getByLabel(/How you confirmed it/).fill('Its website and OpenStreetMap both list it');
+  await item.getByRole('button', { name: 'Confirm and list it' }).click();
+  await expect(page.getByRole('status')).toContainText('Listed Lantern Paper Goods');
+  await page.goto('/shop/lantern-paper-goods/');
+  await expect(page.getByRole('heading', { level: 1, name: 'Lantern Paper Goods' })).toBeVisible();
+});

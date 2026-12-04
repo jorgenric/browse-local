@@ -41,6 +41,8 @@ export interface ActionParams {
   updateId?: string;
   reportId?: string;
   claimId?: string;
+  /** For deciding an objection to a scheduled action (keep or reverse it). */
+  scheduledId?: string;
 }
 
 export interface ActionRequest {
@@ -202,8 +204,14 @@ const EFFECTS: Partial<Record<ActionId, Effect>> = {
     await setReport(tx, shop, p, 'done');
     return { before: 'Open', after: 'Fixed' };
   },
+  // Dismissing closes a report, or turns down a dispute or a request to verify another way.
   dismiss: async (tx, shop, p) => {
     await setReport(tx, shop, p, 'dismissed');
+    if (uuid(p.claimId))
+      await tx
+        .update(claims)
+        .set({ status: 'failed' })
+        .where(and(eq(claims.id, p.claimId), eq(claims.shopId, shop.id)));
     return { before: 'Open', after: 'Dismissed' };
   },
   'arrange-postcard': async (tx, shop, p) => {
@@ -267,7 +275,10 @@ const EFFECTS: Partial<Record<ActionId, Effect>> = {
     return { before: shop.reviewStatus, after: 'listed' };
   },
   'confirm-independence': async (tx, shop) => {
-    await tx.update(shops).set({ independent: true, confirmedAt: new Date() }).where(eq(shops.id, shop.id));
+    await tx
+      .update(shops)
+      .set({ independent: true, confirmedAt: new Date(), independenceConfirmedAt: new Date() })
+      .where(eq(shops.id, shop.id));
     return { before: 'Independence to confirm', after: 'Independence confirmed' };
   },
   'approve-eligibility': async (tx, shop) => {
@@ -354,8 +365,84 @@ const EFFECTS: Partial<Record<ActionId, Effect>> = {
     await tx.update(shops).set({ editingFrozenAt: new Date() }).where(eq(shops.id, shop.id));
     return { before: 'Owner can edit', after: 'Page frozen' };
   },
-  // Appeals (uphold-appeal, reverse-action) need the appeals queue and come with moderation (B-34).
+  // An owner objected to a scheduled action (decision 0011); someone other than the admin who scheduled it decides.
+  'uphold-appeal': async (tx, shop, p, reason, now) => {
+    const s = await countered(tx, shop, p);
+    if (!s) return 'params';
+    const effect = EFFECTS[s.action as ActionId];
+    const r = effect ? await effect(tx, shop, s.params as ActionParams, s.reason, now) : 'params';
+    await tx.update(scheduledActions).set({ status: 'applied' }).where(eq(scheduledActions.id, s.id));
+    return {
+      before: `Objected: ${s.counterNote ?? ''}`,
+      after: r === 'params' ? 'Kept, but its target is gone' : `Kept: ${r.after}`,
+    };
+  },
+  'reverse-action': async (tx, shop, p) => {
+    const s = await countered(tx, shop, p);
+    if (!s) return 'params';
+    await tx.update(scheduledActions).set({ status: 'withdrawn' }).where(eq(scheduledActions.id, s.id));
+    return {
+      before: `Objected: ${s.counterNote ?? ''}`,
+      after: `Withdrawn: ${ACTIONS[s.action as ActionId]?.label ?? s.action}`,
+    };
+  },
 };
+
+async function countered(tx: Tx, shop: Shop, p: ActionParams) {
+  if (!uuid(p.scheduledId)) return null;
+  const [s] = await tx
+    .select()
+    .from(scheduledActions)
+    .where(
+      and(
+        eq(scheduledActions.id, p.scheduledId),
+        eq(scheduledActions.shopId, shop.id),
+        eq(scheduledActions.status, 'countered'),
+      ),
+    )
+    .for('update');
+  return s ?? null;
+}
+
+/** An owner objects to a scheduled action on their shop: it stops, and goes back to the queue for someone else. */
+export async function objectToScheduled(
+  db: Db,
+  owner: { id: string; email: string },
+  shopId: string,
+  scheduledId: string,
+  note: string,
+): Promise<boolean> {
+  const clean = note.trim().slice(0, 1000);
+  if (clean.length < 3) return false;
+  return db.transaction(async (tx) => {
+    const [row] = await tx
+      .update(scheduledActions)
+      .set({ status: 'countered', counterNote: clean })
+      .where(
+        and(
+          eq(scheduledActions.id, scheduledId),
+          eq(scheduledActions.shopId, shopId),
+          eq(scheduledActions.status, 'waiting'),
+        ),
+      )
+      .returning();
+    if (!row) return false;
+    const [shop] = await tx.select({ slug: shops.slug, name: shops.name }).from(shops).where(eq(shops.id, shopId));
+    await appendLog(tx, {
+      actorId: owner.id,
+      actorName: owner.email,
+      role: 'Owner',
+      action: `Objected to: ${ACTIONS[row.action as ActionId]?.label ?? row.action}`,
+      target: shop!.slug,
+      targetName: shop!.name,
+      before: 'Scheduled',
+      after: 'Stopped: waiting for another admin to decide',
+      reason: clean,
+      kind: 'notice',
+    });
+    return true;
+  });
+}
 
 export const SUPPORTED_ACTIONS = Object.keys(EFFECTS) as ActionId[];
 
@@ -382,7 +469,16 @@ export async function takeAction(db: Db, req: ActionRequest, now = new Date()): 
     lon: shop.lon ?? 0,
   };
   const admins = await loadAdmins(db, new Date());
-  const decision = decide(admin, req.action, ref, { shops: refs, admins, now });
+  // Deciding an objection: the rules need to know who scheduled the action, so they can hand it to someone else.
+  let appeal: { actedBy: string; bySuperAdmin: boolean } | undefined;
+  if (req.action === 'uphold-appeal' || req.action === 'reverse-action') {
+    if (!uuid(req.params?.scheduledId)) return { status: 'invalid', reason: 'params' };
+    const [s] = await db.select().from(scheduledActions).where(eq(scheduledActions.id, req.params.scheduledId));
+    if (!s) return { status: 'invalid', reason: 'params' };
+    const actor = s.byUserId ? admins.find((a) => a.id === s.byUserId) : undefined;
+    appeal = { actedBy: s.byUserId ?? '', bySuperAdmin: actor?.role === 'Super admin' };
+  }
+  const decision = decide(admin, req.action, ref, { shops: refs, admins, now, appeal });
   const def = ACTIONS[req.action];
   const base = {
     actorId: admin.id,

@@ -2,7 +2,7 @@
 import { FLAG_RIVAL, FLAG_SUPER, WAIT_DAYS } from '@browse-local/rules';
 import { and, desc, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { applyDueActions, takeAction } from './actions.ts';
+import { applyDueActions, objectToScheduled, takeAction } from './actions.ts';
 import { createDb, type Db } from './client.ts';
 import { runMigrations } from './migrate.ts';
 import {
@@ -62,6 +62,7 @@ describe.skipIf(!url)('admin action service', () => {
     await shop('target');
     await shop('rival');
     await shop('added', { source: 'owner', pageStatus: 'claimed' });
+    await shop('appealed');
     const user = async (name: string, role?: 'Super admin' | 'Moderator' | 'Steward') => {
       const [u] = await db
         .insert(users)
@@ -216,5 +217,45 @@ describe.skipIf(!url)('admin action service', () => {
         reason: 'again',
       }),
     ).toEqual({ status: 'invalid', reason: 'params' });
+  });
+
+  it('stops a scheduled action when the owner objects, and someone else decides it', async () => {
+    await db.insert(shopMembers).values({ shopId: ids.appealed!, userId: ids.owner!, role: 'owner' });
+    const schedule = async () => {
+      const r = await takeAction(db, {
+        adminUserId: ids.moderator!,
+        action: 'mark-closed',
+        shopSlug: slug('appealed'),
+        reason: 'Reported closed by two shoppers',
+      });
+      if (r.status !== 'scheduled') throw new Error(r.status);
+      return r.scheduledId;
+    };
+    const first = await schedule();
+    const owner = { id: ids.owner!, email: `owner-${run}@example.org` };
+    expect(await objectToScheduled(db, owner, ids.appealed!, first, ' ')).toBe(false);
+    expect(await objectToScheduled(db, owner, ids.appealed!, first, "We're open, just new hours")).toBe(true);
+    expect((await lastLog(slug('appealed')))[0]).toMatchObject({ kind: 'notice', role: 'Owner' });
+    // A countered action never applies on its own.
+    await applyDueActions(db, new Date(Date.now() + 30 * 864e5));
+    expect((await db.select().from(shops).where(eq(shops.id, ids.appealed!)))[0]!.status).toBe('open');
+
+    const decide = (adminUserId: string, action: 'uphold-appeal' | 'reverse-action', scheduledId: string) =>
+      takeAction(db, {
+        adminUserId,
+        action,
+        shopSlug: slug('appealed'),
+        reason: 'Checked the hours',
+        params: { scheduledId },
+      });
+    expect((await decide(ids.moderator!, 'reverse-action', first)).status).toBe('blocked'); // they scheduled it
+    expect(await decide(ids.super!, 'reverse-action', first)).toMatchObject({ status: 'done' });
+    const [w] = await db.select().from(scheduledActions).where(eq(scheduledActions.id, first));
+    expect(w!.status).toBe('withdrawn');
+
+    const second = await schedule();
+    await objectToScheduled(db, owner, ids.appealed!, second, 'Still open');
+    expect(await decide(ids.super!, 'uphold-appeal', second)).toMatchObject({ status: 'done' });
+    expect((await db.select().from(shops).where(eq(shops.id, ids.appealed!)))[0]!.status).toBe('closing');
   });
 });

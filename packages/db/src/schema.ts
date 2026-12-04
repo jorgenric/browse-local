@@ -208,6 +208,8 @@ export const shops = pgTable(
     // A permanent closure waits for a code sent through a second channel (decision 0012).
     closingCodeHash: text('closing_code_hash'),
     closingCodeExpiresAt: timestamp('closing_code_expires_at', { withTimezone: true }),
+    // When an admin confirmed a claimed shop is independent (decision 0024: claims go live first, then this check).
+    independenceConfirmedAt: timestamp('independence_confirmed_at', { withTimezone: true }),
     // An emergency freeze (T-21): the page stays as it is and owners can't edit until it's lifted.
     editingFrozenAt: timestamp('editing_frozen_at', { withTimezone: true }),
     createdAt: created(),

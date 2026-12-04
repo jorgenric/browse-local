@@ -73,5 +73,9 @@
       "email": "admin@riverton.example",
       "name": "Sample Admin"
     }
+  ],
+  "admins": [
+    { "email": "moderator@riverton.example", "name": "Sample Moderator", "role": "Moderator" },
+    { "email": "steward@riverton.example", "name": "Sample Steward", "role": "Steward", "home": "Uptown" }
   ]
 }

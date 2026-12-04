@@ -4,6 +4,7 @@ import { getSessionUser } from '../../../lib/auth.ts';
 import { purge, pagesFor } from '../../../lib/cache.ts';
 import { verifyClaim } from '../../../lib/claims.ts';
 import { clearPlacesCache, getPlaces } from '../../../lib/places.ts';
+import { clearSearchIndex } from '../../../lib/search-index.ts';
 
 export const POST: APIRoute = async ({ request, cookies, redirect }) => {
   const form = await request.formData();
@@ -20,11 +21,14 @@ export const POST: APIRoute = async ({ request, cookies, redirect }) => {
       303,
     );
   }
-  if (r.added) return redirect(r.listed ? `/shop/${slug}/build/?done=added` : '/add/?done=review', 303);
-  if (r.intent === 'new') {
+  if (r.intent === 'new' && r.listed !== false) {
+    // Read places afresh, so a shop that was just listed has its pages (and its neighborhood's) cleared too.
+    clearPlacesCache();
+    clearSearchIndex();
     const places = await getPlaces();
-    if (places) await purge(pagesFor({ kind: 'shop', slug }, places), [clearPlacesCache]);
+    if (places) await purge(pagesFor({ kind: 'shop', slug }, places));
   }
+  if (r.added) return redirect(r.listed ? `/shop/${slug}/build/?done=added` : '/add/?done=review', 303);
   const q =
     r.intent === 'transfer'
       ? `claimed=transfer&until=${r.transferEndsAt!.toISOString().slice(0, 10)}`

@@ -63,7 +63,8 @@ test('an owner adds their shop, confirms it by email, and lands in the builder',
   // Not listed until confirmed.
   const anon = await browser.newContext({ baseURL: test.info().project.use.baseURL });
   const shopper = await anon.newPage();
-  expect((await shopper.goto('/shop/gull-point-ceramics/'))!.status()).toBe(404);
+  // A plain request, so the browser doesn't keep the short-lived cached 404 for the visit below.
+  expect((await anon.request.get('/shop/gull-point-ceramics/')).status()).toBe(404);
 
   await page.getByLabel(/Code/).fill(codeIn((await lastMessage(page, 'hello@gullpointceramics.example.org'))!.text));
   await page.getByRole('button', { name: 'Confirm' }).click();

@@ -3,3 +3,4 @@ export * from './schema.ts';
 export { createDb, ping, getSettingsRow, type Db } from './client.ts';
 export { runMigrations } from './migrate.ts';
 export * from './io.ts';
+export * from './log.ts';

@@ -405,6 +405,8 @@ export const shopMembers = pgTable(
 );
 
 export const claimStatus = pgEnum('claim_status', ['awaiting', 'verified', 'failed', 'waiting-transfer', 'disputed']);
+// A new claim on an unclaimed page; a change of hands (14-day wait); or a dispute (two admins decide), per claim-flow.md.
+export const claimIntent = pgEnum('claim_intent', ['new', 'transfer', 'dispute']);
 export const claims = pgTable(
   'claims',
   {
@@ -416,7 +418,10 @@ export const claims = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
     method: claimMethod('method').notNull(),
+    intent: claimIntent('intent').notNull().default('new'),
     status: claimStatus('status').notNull().default('awaiting'),
+    // Where the code went, as it was on record when the claim started: "(503) •••-••42" or "hello@shop.example".
+    target: text('target'),
     codeHash: text('code_hash'),
     attempts: integer('attempts').notNull().default(0), // five allowed
     codeExpiresAt: timestamp('code_expires_at', { withTimezone: true }),

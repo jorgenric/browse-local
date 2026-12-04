@@ -1,0 +1,152 @@
+---
+// Claiming a shop's page (B-29, claim-flow.md). Signed-in owners only; shoppers never need an account.
+import Base from '../../../../layouts/Base.astro';
+import { t, type MessageKey } from '../../../../i18n/index.ts';
+import { getSessionUser } from '../../../../lib/auth.ts';
+import { loadClaimShop, methodsFor, ownersOf } from '../../../../lib/claims.ts';
+
+const shop = await loadClaimShop(Astro.params.slug ?? '');
+if (!shop) return Astro.rewrite('/404');
+const user = await getSessionUser(Astro.cookies);
+if (!user?.complete) return Astro.redirect(`/signin/?next=${encodeURIComponent(Astro.url.pathname)}`, 303);
+const owners = await ownersOf(shop.id);
+const isOwner = owners.some((o) => o.userId === user.id);
+const claimed = shop.pageStatus === 'claimed';
+const m = methodsFor(shop);
+const error = Astro.url.searchParams.get('error');
+const done = Astro.url.searchParams.get('done');
+const OTHER = ['vouch', 'steward', 'postcard', 'registry'] as const;
+---
+<Base title={t('claim.title', { shop: shop.name })}>
+  <div class="claim">
+    <h1>{t('claim.title', { shop: shop.name })}</h1>
+    {
+      isOwner ? (
+        <p class="card note">{t('claim.youOwn')}</p>
+      ) : done === 'requested' ? (
+        <p class="card note" role="status">{t('claim.requested')}</p>
+      ) : (
+        <>
+          <p class="lede">{t('claim.lede')}</p>
+          <form class="card step" method="post" action="/api/claim/start">
+            <input type="hidden" name="slug" value={shop.slug} />
+            <fieldset>
+              <legend>{t('claim.agree')}</legend>
+              {(['claim.agreeRuns', 'claim.agreeIndependent', 'claim.agreeGoods', 'claim.agreeTerms'] as MessageKey[]).map((k, i) => (
+                <label class="check">
+                  <input type="checkbox" name={`agree${i}`} required /> {t(k)}
+                </label>
+              ))}
+            </fieldset>
+            {claimed && (
+              <fieldset>
+                <legend>{t('claim.intent')}</legend>
+                <label class="check">
+                  <input type="radio" name="intent" value="transfer" required checked /> <span>{t('claim.intentTransfer')}<span class="hint muted">{t('claim.intentTransferHint')}</span></span>
+                </label>
+                <label class="check">
+                  <input type="radio" name="intent" value="dispute" /> <span>{t('claim.intentDispute')}<span class="hint muted">{t('claim.intentDisputeHint')}</span></span>
+                </label>
+              </fieldset>
+            )}
+            <fieldset>
+              <legend>{t('claim.method')}</legend>
+              {m.phone && (
+                <label class="check">
+                  <input type="radio" name="method" value="phone" required checked /> <span>{t('claim.methodPhone', { phone: m.phone })}<span class="hint muted">{t('claim.methodPhoneHint')}</span></span>
+                </label>
+              )}
+              {m.domain && (
+                <div class="check">
+                  <input id="m-email" type="radio" name="method" value="domain-email" required checked={!m.phone} />
+                  <span>
+                    <label for="m-email">{t('claim.methodEmail', { domain: m.domain })}</label>
+                    <span class="hint muted">{t('claim.methodEmailHint')}</span>
+                    <label class="local">
+                      <span class="sr-only">{t('claim.localPart', { domain: m.domain })}</span>
+                      <input name="localPart" maxlength="64" placeholder={t('claim.localPartPlaceholder')} /> <span aria-hidden="true">@{m.domain}</span>
+                    </label>
+                  </span>
+                </div>
+              )}
+              <div class="check">
+                <input id="m-other" type="radio" name="method" value="other" required checked={!m.phone && !m.domain} />
+                <span>
+                  <label for="m-other">{t('claim.methodOther')}</label>
+                  <span class="hint muted">{t('claim.methodOtherHint')}</span>
+                  <label class="which">
+                    {t('claim.otherWhich')}
+                    <select name="other">{OTHER.map((o) => <option value={o}>{t(`claim.other.${o}` as MessageKey)}</option>)}</select>
+                  </label>
+                </span>
+              </div>
+            </fieldset>
+            {error && <p class="error" role="alert">{t(`claim.error.${error}` as MessageKey)}</p>}
+            <p><button class="btn btn-primary" type="submit">{t('claim.start')}</button></p>
+          </form>
+        </>
+      )
+    }
+  </div>
+</Base>
+<style>
+  .claim {
+    max-width: 680px;
+  }
+  .note {
+    padding: 1rem 1.1rem;
+  }
+  .step {
+    padding: 1.1rem 1.2rem;
+    display: grid;
+    gap: 1.1rem;
+  }
+  .step p {
+    margin: 0;
+  }
+  fieldset {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 0.5rem;
+  }
+  legend {
+    font-weight: 700;
+    margin-bottom: 0.4rem;
+  }
+  .check {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.55rem;
+    align-items: start;
+  }
+  .check > input {
+    margin-top: 0.3rem;
+  }
+  .hint {
+    display: block;
+    font-size: 0.88rem;
+  }
+  .local,
+  .which {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 0.4rem;
+  }
+  input:not([type='checkbox'], [type='radio']),
+  select {
+    font: inherit;
+    min-height: 44px;
+    padding: 0.4rem 0.7rem;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .error {
+    color: var(--closed);
+    font-weight: 600;
+  }
+</style>

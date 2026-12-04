@@ -49,7 +49,8 @@
       "fit_reason": "Sample shop for the Riverton test community",
       "sources": ["https://example.org/osm/node/1", "https://millhardware.example.org"],
       "confidence": "high",
-      "hours": "Mo-Fr 08:00-18:00; Sa 09:00-17:00; Su off"
+      "hours": "Mo-Fr 08:00-18:00; Sa 09:00-17:00; Su off",
+      "phone": "(541) 555-0120"
     },
     {
       "name": "Second Chapter Books",
@@ -68,7 +69,8 @@
       "fit_reason": "Sample shop for the Riverton test community",
       "sources": ["https://example.org/osm/node/2", "https://secondchapterbooks.example.org"],
       "confidence": "high",
-      "hours": "Mo-Su 10:00-19:00"
+      "hours": "Mo-Su 10:00-19:00",
+      "phone": "(541) 555-0205"
     },
     {
       "name": "Rust & Ribbon Antiques",

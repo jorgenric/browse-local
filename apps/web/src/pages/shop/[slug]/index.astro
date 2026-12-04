@@ -28,6 +28,15 @@ const tel = shop.phone ? `tel:${shop.phone.replace(/[^\d+]/g, '')}` : null;
 const directions = shop.lat != null && shop.lon != null ? `https://www.openstreetmap.org/directions?to=${shop.lat}%2C${shop.lon}` : null;
 const visit = content?.visit ?? {};
 const reported = Astro.url.searchParams.get('reported') === '1';
+const justClaimed = Astro.url.searchParams.get('claimed');
+const claimMessage =
+  justClaimed === 'new'
+    ? t('claim.doneNew')
+    : justClaimed === 'transfer'
+      ? t('claim.doneTransfer', { date: Astro.url.searchParams.get('until') ?? '' })
+      : justClaimed === 'dispute'
+        ? t('claim.doneDispute')
+        : null;
 const streetShort = shop.street ? shortStreetName(shop.street) : null;
 const jsonLd = jsonLdText(
   storeJsonLd({
@@ -50,6 +59,7 @@ const jsonLd = jsonLdText(
 ---
 <Base title={shop.name} description={content?.tagline ?? `${shop.name}, ${hood?.name ?? ''}`}>
   <script slot="head" type="application/ld+json" set:html={jsonLd} />
+  {claimMessage && <p class="card claimed-note" role="status">{claimMessage}</p>}
   <p class="back"><a href={backHref}>{t('shop.back', { place: backLabel })}</a></p>
 
   {
@@ -132,6 +142,7 @@ const jsonLd = jsonLdText(
       <section class="likely card" aria-labelledby="likely-h">
         <h2 id="likely-h">{t('shop.likely')}</h2>
         <p>{t('shop.likelyText', { carries: category.carries })}</p>
+        <p><a class="btn" href={`/shop/${shop.slug}/claim/`}>{t('claim.link')}</a></p>
       </section>
     )
   }
@@ -228,7 +239,7 @@ const jsonLd = jsonLdText(
   </details>
 
   <p class="muted small">{t('shop.sources')}</p>
-  <p class="small"><a href={`/shop/${shop.slug}/poster/`}>{t('poster.link')}</a></p>
+  <p class="small"><a href={`/shop/${shop.slug}/poster/`}>{t('poster.link')}</a>{claimed && <> · <a href={`/shop/${shop.slug}/claim/`}>{t('claim.claimedLink')}</a></>}</p>
 
   {
     nextDoor.length > 0 && streetShort && (
@@ -292,6 +303,10 @@ const jsonLd = jsonLdText(
 </script>
 
 <style>
+  .claimed-note {
+    padding: 0.9rem 1.1rem;
+    border-left: 5px solid var(--open);
+  }
   .back {
     margin: 0 0 1rem;
     font-weight: 600;

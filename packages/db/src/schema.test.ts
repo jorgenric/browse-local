@@ -4,6 +4,9 @@ import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createDb, type Db } from './client.ts';
 import { runMigrations } from './migrate.ts';
+import { appendLog } from './log.ts';
+import { verifyChain } from '@browse-local/rules';
+import { asc } from 'drizzle-orm';
 import {
   adminLog,
   categories,
@@ -146,5 +149,45 @@ describe.skipIf(!url)('database schema', () => {
     await db.insert(shopMembers).values({ shopId: s!.id, userId: a!.id, role: 'owner' });
     await expect(db.insert(shopMembers).values({ shopId: s!.id, userId: b!.id, role: 'owner' })).rejects.toThrow();
     await db.insert(shopMembers).values({ shopId: s!.id, userId: b!.id, role: 'editor' });
+  });
+
+  it('appends log entries in an unbroken hash chain', async () => {
+    await db.transaction(async (tx) => {
+      await appendLog(tx, {
+        actorId: null,
+        actorName: 'System',
+        role: 'System',
+        action: 'Test one',
+        target: 'x',
+        targetName: 'X',
+        after: 'Done',
+        reason: 'test',
+      });
+    });
+    await Promise.all(
+      [2, 3, 4].map((n) =>
+        db.transaction((tx) =>
+          appendLog(tx, {
+            actorId: null,
+            actorName: 'System',
+            role: 'System',
+            action: `Test ${n}`,
+            target: 'x',
+            targetName: 'X',
+            after: 'Done',
+            reason: 'test',
+          }),
+        ),
+      ),
+    );
+    // The append-only test above inserted a hand-made row first; check the chain from the entries appendLog wrote.
+    const rows = await db.select().from(adminLog).orderBy(asc(adminLog.seq));
+    const written = rows.filter((r) => r.action.startsWith('Test '));
+    const start = rows[rows.indexOf(written[0]!) - 1]?.hash;
+    const result = await verifyChain(
+      written.map((r) => ({ ...r, at: r.at.toISOString() })),
+      start,
+    );
+    expect(result).toEqual({ ok: true });
   });
 });

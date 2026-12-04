@@ -21,7 +21,12 @@ export const onRequest = defineMiddleware(async (context, next) => {
   if (response.status === 404) response.headers.set('cache-control', NOT_FOUND_CACHE);
   else if (response.status === 200 && response.headers.get('content-type')?.includes('text/html')) {
     // Pages showing the result of a private action (?reported=1) aren't shared.
-    response.headers.set('cache-control', context.url.searchParams.has('reported') ? 'private, no-store' : PAGE_CACHE);
+    response.headers.set(
+      'cache-control',
+      context.url.searchParams.has('reported') || context.url.searchParams.has('claimed')
+        ? 'private, no-store'
+        : PAGE_CACHE,
+    );
   }
   return response;
 });

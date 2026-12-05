@@ -1,6 +1,18 @@
 // The worker's jobs (B-38, decision 0036). Each runs on a schedule through pg-boss, or once with WORKER_ONCE=1. They
 // call the same services the web app uses, so a scheduled change behaves exactly like one made on the admin pages.
-import { applyDueActions, applyDueChanges, lapseInactiveRoles, settleDueMemberships, type Db } from '@browse-local/db';
+import {
+  applyDueActions,
+  applyDueChanges,
+  claimNudge,
+  dueNudges,
+  getSettingsRow,
+  lapseInactiveRoles,
+  settleDueMemberships,
+  type Db,
+  type Nudge,
+} from '@browse-local/db';
+import { sendMail } from '@browse-local/mail';
+import { t } from '@browse-local/messages';
 import { exportLog, exportTarget } from './export.ts';
 
 export interface Job {
@@ -28,6 +40,25 @@ export async function purgeAll(env: NodeJS.ProcessEnv = process.env): Promise<vo
   }
 }
 
+/** The email for a nudge, in the same message files as the site. */
+export function nudgeMail(n: Nudge, origin: string): { subject: string; text: string } {
+  const link = origin ? `${origin}/shop/${n.shop.slug}/owner/` : `/shop/${n.shop.slug}/owner/`;
+  const vars = { ...n.vars, shop: n.shop.name, link };
+  switch (n.kind) {
+    case 'confirm':
+      return {
+        subject: t('nudge.confirmSubject', vars),
+        text: t(n.vars.date ? 'nudge.confirmText' : 'nudge.confirmTextNever', vars),
+      };
+    case 'holiday':
+      return { subject: t('nudge.holidaySubject', vars), text: t('nudge.holidayText', vars) };
+    case 'pending':
+      return { subject: t('nudge.pendingSubject', vars), text: t('nudge.pendingText', vars) };
+    case 'removal':
+      return { subject: t('nudge.removalSubject', vars), text: t('nudge.removalText', vars) };
+  }
+}
+
 export const JOBS: Job[] = [
   {
     // Drastic actions and governance changes after their 7 days (decision 0011), and pending owners and removals
@@ -40,6 +71,25 @@ export const JOBS: Job[] = [
       const owners = await settleDueMemberships(db);
       if (actions.length || changes.length || owners.length) await purgeAll();
       return `apply-due: ${actions.length} actions, ${changes.length} governance changes, ${owners.length} owner changes`;
+    },
+  },
+  {
+    // Owner nudges (decision 0005): confirmation reminders, holiday-hours prompts, and "3 days left" (decision 0037).
+    name: 'owner-nudges',
+    cron: '0 16 * * *',
+    async run(db) {
+      const settings = await getSettingsRow(db);
+      if (!settings) return 'owner-nudges: skipped (no settings yet)';
+      const due = await dueNudges(db, { country: settings.country, timeZone: settings.timeZone });
+      const origin = (process.env.SITE_URL ?? '').replace(/\/$/, '');
+      let sent = 0;
+      for (const n of due) {
+        if (!(await claimNudge(db, n))) continue;
+        const mail = nudgeMail(n, origin);
+        for (const to of n.to) await sendMail({ to, ...mail });
+        sent++;
+      }
+      return `owner-nudges: ${sent} sent`;
     },
   },
   {

@@ -887,5 +887,21 @@
   "owners.error.pending": "Pending owners can draft in the builder; the rest waits until you're an owner.",
   "add.error.full": "This page already has three owners. Ask one of them to leave or remove someone first.",
   "admin.kind.dispute-join": "Disputed newcomer: an owner objected to a pending owner. \"Decide for the claimant\" adds them; \"Dismiss\" keeps them out; or release the page.",
-  "admin.kind.dispute-removal": "Disputed removal: an owner objected to being removed. \"Decide for the claimant\" removes them; \"Dismiss\" keeps them; or release the page."
+  "admin.kind.dispute-removal": "Disputed removal: an owner objected to being removed. \"Decide for the claimant\" removes them; \"Dismiss\" keeps them; or release the page.",
+  "nudge.confirmSubject": "Is {shop}'s page still right?",
+  "nudge.confirmText": "It's been a while since anyone confirmed {shop}'s page on Browse Local (last on {date}). Take a look at your hours, what you carry and how to visit, and press \"Still right\" in your owner tools if nothing's changed. Pages unconfirmed for a year show \"may be out of date\". {link}",
+  "nudge.confirmTextNever": "Take a look at {shop}'s page on Browse Local: your hours, what you carry and how to visit. Press \"Still right\" in your owner tools if nothing's changed. Pages unconfirmed for a year show \"may be out of date\". {link}",
+  "nudge.holidaySubject": "Holiday hours for {shop}?",
+  "nudge.holidayText": "{holiday} is on {date}. If {shop} keeps different hours that day, let shoppers know: post a store update, or set \"Closed for now\" with the date you're back, in your owner tools. {link}",
+  "nudge.pendingSubject": "3 days left: a pending owner of {shop}",
+  "nudge.pendingText": "{email} becomes an owner of {shop} on Browse Local on {date}, unless you object. If you know them, you can approve them now; if not, object in your owner tools before then. {link}",
+  "nudge.removalSubject": "3 days left: your removal as an owner of {shop}",
+  "nudge.removalText": "You'll be removed as an owner of {shop} on Browse Local on {date}. If that's wrong, object in your owner tools before then; admins will decide. {link}",
+  "owner.confirmTitle": "Is your page still right?",
+  "owner.confirmHint": "Check your hours, what you carry and how to visit. We'll remind you every 6 months; a page unconfirmed for a year shows \"may be out of date\".",
+  "owner.confirmLast": "Last confirmed {date}.",
+  "owner.confirmNever": "Not confirmed yet.",
+  "owner.confirm": "Still right",
+  "owner.confirmed": "Thanks: confirmed.",
+  "shop.outOfDate": "The owner last confirmed these details on {date}, so some may be out of date. Call ahead to check."
 }

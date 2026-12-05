@@ -4,7 +4,7 @@
 // public facts and what they likely carry.
 import Base from '../../../layouts/Base.astro';
 import ShopList from '../../../components/ShopList.astro';
-import { type Draft, DAY_NAMES, draftHours, renderFreeform, themeStyle, closedNow, effectiveStatus, formatDay, parseHours, shortStreetName, todayIn } from '@browse-local/rules';
+import { type Draft, outOfDate, tagShown, DAY_NAMES, draftHours, renderFreeform, themeStyle, closedNow, effectiveStatus, formatDay, parseHours, shortStreetName, todayIn } from '@browse-local/rules';
 import { t, type MessageKey } from '../../../i18n/index.ts';
 import { getShopPage } from '../../../lib/shop.ts';
 import { getSettings } from '../../../lib/settings.ts';
@@ -93,6 +93,11 @@ const jsonLd = jsonLdText(
   <div class:list={['shop-page', { themed: !!(claimed && content) }]} style={claimed && content ? themeStyle((content.theme as { key?: string }).key) : undefined}>
   {claimMessage && <p class="card claimed-note" role="status">{claimMessage}</p>}
   {previewing && <p class="card claimed-note" role="note">{t('build.previewNote')}</p>}
+  {
+    claimed && content && outOfDate(shop.detailsConfirmedAt) && (
+      <p class="card claimed-note" role="note">{t('shop.outOfDate', { date: shop.detailsConfirmedAt!.toISOString().slice(0, 10) })}</p>
+    )
+  }
   {member && !previewing && <p class="card claimed-note"><a href={`/shop/${shop.slug}/owner/`}>{t('owner.link')}</a></p>}
   {
     statusText && (
@@ -169,7 +174,7 @@ const jsonLd = jsonLdText(
                   {it.photoKey && (
                     <img src={photoUrl(it.photoKey, 480)} srcset={photoSrcset(it.photoKey, 960)} sizes="(min-width: 760px) 240px, 50vw" alt="" loading="lazy" />
                   )}
-                  {it.tag && <span class="tag">{it.tag}</span>}
+                  {tagShown(it.tag, it.addedAt) && <span class="tag">{it.tag}</span>}
                   <strong>{it.title}</strong>
                   {it.caption && <span class="muted">{it.caption}</span>}
                 </li>

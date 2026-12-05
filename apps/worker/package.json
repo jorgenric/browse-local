@@ -12,6 +12,8 @@
   },
   "dependencies": {
     "@browse-local/db": "*",
+    "@browse-local/mail": "*",
+    "@browse-local/messages": "*",
     "@browse-local/rules": "*",
     "aws4fetch": "1.0.20",
     "pg-boss": "12.38.2",

@@ -188,3 +188,13 @@ test('published owner content reaches lists, search and the street walk', async 
   await page.goto('/search/?q=sock+yarn');
   await expect(page.locator('.results')).toContainText('Harbor Yarn Co');
 });
+
+test('"Still right" confirms the page is current', async ({ page }) => {
+  test.skip(test.info().project.name !== 'desktop', 'changes data: runs once');
+  await signIn(page, owner, TOOLS);
+  const card = page.locator('#confirm');
+  await expect(card).toContainText('Is your page still right?');
+  await card.getByRole('button', { name: 'Still right' }).click();
+  await expect(page.getByRole('status')).toContainText('Thanks: confirmed');
+  await expect(page.locator('#confirm')).toContainText(`Last confirmed ${new Date().toISOString().slice(0, 10)}`);
+});

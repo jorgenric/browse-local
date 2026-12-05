@@ -130,6 +130,7 @@ Ported from the prototype, each with unit tests.
 **Worker (`apps/worker`)**
 
 - [ ] **B-39** Email behind a small interface (Postmark by default): sign-in links, claim codes and owner nudges [P1]; region digests with double opt-in [P2]
+  - Done 2026-12-04 (B-39a): email and message files are shared packages (packages/mail, packages/messages) so the worker can send; the worker's daily owner nudges (decision 0005): a confirmation reminder every 6 months, a holiday-hours prompt in the 14 days before major holidays (the US list, by the instance's country), and "3 days left" for pending owners and removals (decision 0037), each sent once; owner tools' "Still right" (publishing and setting status also count); "may be out of date" on owner pages unconfirmed for 12 months; featured item tags expire (New 21 days, Just back in 14, Seasonal 90). Still to do: owner-first reports with 10-day escalation (decision 0005) and region digests with double opt-in [P2]
 - [ ] **B-40** Regular website checks for listed shops, flagging dead or taken-over sites [P2]
 
 **Seed tool (`tools/seed`)**

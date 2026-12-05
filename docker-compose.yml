@@ -51,6 +51,10 @@ services:
       DATABASE_URL: postgres://browse_local:${POSTGRES_PASSWORD:-browse_local}@db:5432/browse_local
       CDN_PURGE_URL: ${CDN_PURGE_URL:-}
       CDN_PURGE_TOKEN: ${CDN_PURGE_TOKEN:-}
+      # Owner nudges are emailed by the worker, with links to the site.
+      SITE_URL: ${SITE_URL:-}
+      POSTMARK_TOKEN: ${POSTMARK_TOKEN:-}
+      MAIL_FROM: ${MAIL_FROM:-}
       # The daily admin log export goes to the home organization's bucket (see .env.example).
       LOG_EXPORT_ENDPOINT: ${LOG_EXPORT_ENDPOINT:-}
       LOG_EXPORT_BUCKET: ${LOG_EXPORT_BUCKET:-}

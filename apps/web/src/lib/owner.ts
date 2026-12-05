@@ -332,6 +332,7 @@ async function applyStatus(
         statusNext: next,
         closingCodeHash: null,
         closingCodeExpiresAt: null,
+        detailsConfirmedAt: new Date(), // setting status counts as confirming (decision 0005)
       })
       .where(eq(shops.id, m.shop.id));
     await appendLog(tx, {
@@ -346,5 +347,12 @@ async function applyStatus(
       reason: note ?? 'Set by the owner',
     });
   });
+  await refresh(m.shop.slug);
+}
+
+/** "Still right": the owner confirms the page's details are current (decision 0005). */
+export async function confirmDetails(m: Member): Promise<void> {
+  const db = getDb()!;
+  await db.update(shops).set({ detailsConfirmedAt: new Date() }).where(eq(shops.id, m.shop.id));
   await refresh(m.shop.slug);
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import en from './en.json';
+import en from './en.json' with { type: 'json' };
 import { t } from './index.ts';
 
 describe('messages', () => {

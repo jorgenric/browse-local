@@ -24,6 +24,7 @@ export async function getShopPage(slug: string) {
       title: featuredItems.title,
       caption: featuredItems.caption,
       tag: featuredItems.tag,
+      addedAt: featuredItems.addedAt,
       photoKey: photos.storageKey,
     })
     .from(featuredItems)

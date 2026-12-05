@@ -20,6 +20,7 @@ import {
   acceptInvite,
   confirmClosing,
   inviteEditor,
+  confirmDetails,
   memberOf,
   refresh,
   postUpdate,
@@ -175,6 +176,9 @@ export const POST: APIRoute = async ({ params, request, cookies, redirect, url }
       if (r === 'ok') await refresh(slug);
       return r === 'ok' ? redirect(`/shop/${slug}/?released=1`, 303) : back(`error=owners-${r}`, '#owners');
     }
+    case 'confirm-details':
+      await confirmDetails(m);
+      return back('done=confirmed');
     case 'appeal': {
       const ok = await appealAction(
         getDb()!,

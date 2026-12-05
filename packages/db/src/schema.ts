@@ -216,6 +216,9 @@ export const shops = pgTable(
     // A permanent closure waits for a code sent through a second channel (decision 0012).
     closingCodeHash: text('closing_code_hash'),
     closingCodeExpiresAt: timestamp('closing_code_expires_at', { withTimezone: true }),
+    // When an owner last confirmed the page's details are current (decision 0005): reminders every 6 months, and
+    // "may be out of date" after 12.
+    detailsConfirmedAt: timestamp('details_confirmed_at', { withTimezone: true }),
     // When an admin confirmed a claimed shop is independent (decision 0024: claims go live first, then this check).
     independenceConfirmedAt: timestamp('independence_confirmed_at', { withTimezone: true }),
     // An emergency freeze (T-21): the page stays as it is and owners can't edit until it's lifted.
@@ -707,6 +710,20 @@ export const suggestions = pgTable(
     createdAt: created(),
   },
   (t) => [index('suggestions_status_idx').on(t.status, t.createdAt)],
+);
+
+// Nudges already sent (decision 0005), so each goes out once: a confirmation reminder, a holiday-hours prompt for a
+// given holiday, a "3 days left" for a pending owner or removal. `key` says which one.
+export const nudges = pgTable(
+  'nudges',
+  {
+    shopId: uuid('shop_id')
+      .notNull()
+      .references(() => shops.id, { onDelete: 'cascade' }),
+    key: text('key').notNull(), // e.g. "confirm-2026-12", "holiday-us-thanksgiving-2026", "pending-<user>-<date>"
+    sentAt: timestamp('sent_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.shopId, t.key] })],
 );
 
 // Region digest sign-ups (no account needed), double opt-in. Scope: the whole city, a district or a neighborhood.

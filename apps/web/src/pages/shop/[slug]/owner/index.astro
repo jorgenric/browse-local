@@ -37,6 +37,7 @@ const DONE: Record<string, MessageKey> = {
   photo: 'owner.photoAdded',
   'photo-removed': 'owner.photoRemoved',
   objected: 'owner.done.objected',
+  confirmed: 'owner.confirmed',
   'owner-approved': 'owners.done.approved',
   'owner-objected': 'owners.done.objected',
   'owner-removal': 'owners.done.removal',
@@ -128,6 +129,22 @@ const STATUSES = ['open', 'temporarily-closed', 'closing', 'moved'] as const;
             </div>
           ))}
         </section>
+      )
+    }
+
+    {
+      owner && (
+        <form class="card form" method="post" action="/api/owner/confirm-details" id="confirm">
+          <input type="hidden" name="slug" value={shop.slug} />
+          <h2>{t('owner.confirmTitle')}</h2>
+          <p class="hint">
+            {shop.detailsConfirmedAt ? t('owner.confirmLast', { date: day(shop.detailsConfirmedAt) }) : t('owner.confirmNever')}{' '}
+            {t('owner.confirmHint')}
+          </p>
+          <p>
+            <button class="btn btn-primary" type="submit">{t('owner.confirm')}</button>
+          </p>
+        </form>
       )
     }
 

@@ -13,6 +13,8 @@ COPY apps/web/package.json apps/web/
 COPY apps/worker/package.json apps/worker/
 COPY packages/rules/package.json packages/rules/
 COPY packages/db/package.json packages/db/
+COPY packages/mail/package.json packages/mail/
+COPY packages/messages/package.json packages/messages/
 COPY tools/seed/package.json tools/seed/
 RUN npm ci
 

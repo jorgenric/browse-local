@@ -2,7 +2,7 @@
 
 Each Browse Local instance serves one community, no larger than a city ([decision 0029](../decisions/0029-one-community-per-instance.md)). An instance is one container image (the web app, plus the worker as a second process), a Postgres database with PostGIS, and a storage bucket for photos ([decision 0033](../decisions/0033-instance-packaging-and-operations.md)).
 
-This page covers starting one. The full setup guide for a new city, including first super admins and importing neighborhoods and shops, comes with TODO B-42 and B-43.
+This page covers hosting one. To set one up for a new city (the setup file, boundaries, finding shops and the first week), see [Setting up a city](setting-up-a-city.md).
 
 ## On Render (default)
 

@@ -1,5 +1,7 @@
 # Sample communities
 
+**Starter** ([starter/setup.json](starter/setup.json)) is the setup file to copy for a new city: placeholder settings and neighborhoods, and the 15 default categories. See [Setting up a city](../docs/operations/setting-up-a-city.md).
+
 **Riverton** is a fictional town for tests, demos and trying out a new instance. Every place, shop, address and website in it is made up; websites use the reserved `example.org` domain.
 
 - [setup.json](riverton/setup.json): settings, two districts with four neighborhoods, six categories and a sample super admin (`browse-local-setup/1`)

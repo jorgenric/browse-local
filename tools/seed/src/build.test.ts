@@ -66,6 +66,7 @@ const osm: OsmElement[] = [
   { type: 'node', id: 5, ...at(-122.965, 45.005), tags: { name: 'Far Away Toys', shop: 'toys' } }, // outside the area
   { type: 'node', id: 6, ...at(-122.996, 45.006), tags: { name: 'Stale Shop', shop: 'gift' } }, // dropped by hand
   { type: 'node', id: 7, ...at(-122.996, 45.004), tags: { shop: 'books' } }, // no name
+  { type: 'node', id: 8, ...at(-122.994, 45.004), tags: { name: 'Corner Smoke Shop', shop: 'tobacco' } }, // doesn't fit
 ];
 
 describe('seed config', () => {
@@ -85,7 +86,13 @@ describe('build', () => {
   });
 
   it('places, classifies, de-duplicates and fills in shops', () => {
-    expect(shops.map((s) => s.id).sort()).toEqual(['osm-node-1', 'osm-node-3', 'osm-node-4', 'osm-node-7']);
+    expect(shops.map((s) => s.id).sort()).toEqual([
+      'osm-node-1',
+      'osm-node-3',
+      'osm-node-4',
+      'osm-node-7',
+      'osm-node-8',
+    ]);
     const hw = shops.find((s) => s.id === 'osm-node-1')!;
     expect(hw).toMatchObject({
       fit: 'core',
@@ -108,7 +115,7 @@ describe('build', () => {
     expect(files.map((f) => f.name).sort()).toEqual(['riverside.json', 'uptown.json']);
     const riverside = files.find((f) => f.name === 'riverside.json')!.file;
     expect(riverside.neighborhoods.map((n) => n.name)).toEqual(['Harbor Hill', 'Old Mill']);
-    expect(riverside.shops).toHaveLength(1); // no chains, no nameless places
+    expect(riverside.shops).toHaveLength(1); // no chains, nameless places or tobacco shops
     expect(riverside.shops[0]).toMatchObject({
       name: 'Mill Hardware',
       confidence: 'high',

@@ -14,6 +14,8 @@ export interface SeedConfig {
     /** Optional: the property that groups neighborhoods into districts, and plain names for its values. */
     districtField?: string;
     districtNames?: Record<string, string>;
+    /** Exceptions by neighborhood name (as the layer spells it), e.g. downtown split from its coalition. */
+    districtByName?: Record<string, string>;
     /** Shown as each neighborhood's source in the seed files. */
     source: string;
     /** "PARKROSE HEIGHTS" → "Parkrose Heights". */
@@ -31,6 +33,8 @@ export interface SeedConfig {
   phoneAreaCodes?: string[];
   /** The instance's categories as OpenStreetMap kinds, when they differ from the defaults (decision 0027). */
   categoryKinds?: Record<string, string[]>;
+  /** OpenStreetMap kinds never written to seed files; the defaults (DEFAULT_SKIP_KINDS) when missing. */
+  skipKinds?: string[];
   /** Overpass servers to try, in order. */
   overpass?: string[];
 }

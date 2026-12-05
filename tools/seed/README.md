@@ -25,12 +25,13 @@ See [examples/portland/seed.config.json](examples/portland/seed.config.json).
 | Setting | What it's for |
 | --- | --- |
 | `community` | `name`, `region`, and optionally `regionCode` and `city` for addresses |
-| `boundaries` | A GeoJSON source (`url`, or `file`), the `nameField` with each neighborhood's name, an optional `districtField` and `districtNames` for grouping, and a `source` link. `titleCase` tidies all-caps names; `sharedSeparator` handles layers with shared-area polygons such as "A/B" |
+| `boundaries` | A GeoJSON source (`url`, or `file`), the `nameField` with each neighborhood's name, an optional `districtField` and `districtNames` for grouping (with `districtByName` for exceptions), and a `source` link. `titleCase` tidies all-caps names; `sharedSeparator` handles layers with shared-area polygons such as "A/B" |
 | `area` | Neighborhood names to cover, as the layer spells them. Leave it out for all of them |
 | `registry` | The business registry admins use to confirm independence; noted in each file |
 | `overrides` | Hand corrections by OpenStreetMap id: `{ "fit": "out", "reason": "…" }`, `{ "drop": true }`, or `{ "website": "…" }` |
 | `phoneAreaCodes` | Lets a phone number written in a website's text count (North American numbers) |
 | `categoryKinds` | The instance's categories as OpenStreetMap kinds, when they differ from the defaults (decision 0027) |
+| `skipKinds` | OpenStreetMap kinds never written to seed files; by default tobacco, vape, liquor and adult shops, convenience stores, tyres, malls and opticians |
 | `overpass` | Overpass servers to try, in order |
 
 ## The rules it follows

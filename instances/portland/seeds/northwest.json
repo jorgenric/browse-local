@@ -1,0 +1,2023 @@
+{
+  "format": "browse-local-seed/1",
+  "community": {
+    "name": "Portland",
+    "region": "Oregon",
+    "notes": "Northwest. Neighborhoods from the official boundary layer; shops from OpenStreetMap, each checked against its own website where one was listed (facts only). Confirm independence with the Oregon Secretary of State business registry: https://sos.oregon.gov/business/Pages/find.aspx"
+  },
+  "districts": [
+    {
+      "name": "Northwest",
+      "source": "https://www.portlandmaps.com/arcgis/rest/services/Public/Boundaries/MapServer/1"
+    }
+  ],
+  "neighborhoods": [
+    {
+      "name": "Arlington Heights",
+      "district": "Northwest",
+      "source": "https://www.portlandmaps.com/arcgis/rest/services/Public/Boundaries/MapServer/1"
+    },
+    {
+      "name": "Forest Park",
+      "district": "Northwest",
+      "source": "https://www.portlandmaps.com/arcgis/rest/services/Public/Boundaries/MapServer/1"
+    },
+    {
+      "name": "Goose Hollow",
+      "district": "Northwest",
+      "source": "https://www.portlandmaps.com/arcgis/rest/services/Public/Boundaries/MapServer/1"
+    },
+    {
+      "name": "Hillside",
+      "district": "Northwest",
+      "source": "https://www.portlandmaps.com/arcgis/rest/services/Public/Boundaries/MapServer/1"
+    },
+    {
+      "name": "Linnton",
+      "district": "Northwest",
+      "source": "https://www.portlandmaps.com/arcgis/rest/services/Public/Boundaries/MapServer/1"
+    },
+    {
+      "name": "Northwest District",
+      "district": "Northwest",
+      "source": "https://www.portlandmaps.com/arcgis/rest/services/Public/Boundaries/MapServer/1"
+    },
+    {
+      "name": "Northwest Heights",
+      "district": "Northwest",
+      "source": "https://www.portlandmaps.com/arcgis/rest/services/Public/Boundaries/MapServer/1"
+    },
+    {
+      "name": "Southwest Hills",
+      "district": "Northwest",
+      "source": "https://www.portlandmaps.com/arcgis/rest/services/Public/Boundaries/MapServer/1"
+    },
+    {
+      "name": "Sylvan-Highlands",
+      "district": "Northwest",
+      "source": "https://www.portlandmaps.com/arcgis/rest/services/Public/Boundaries/MapServer/1"
+    }
+  ],
+  "shops": [
+    {
+      "name": "Ken's Artisan Bakery Annex",
+      "neighborhood": "Northwest District",
+      "category": "food",
+      "sources": [
+        "https://www.openstreetmap.org/node/323588298"
+      ],
+      "presence": "storefront",
+      "lat": 45.52529,
+      "lon": -122.694221,
+      "independent": true,
+      "fit_reason": "shop=bakery: fresh food; check how much stock is online-substitutable",
+      "confidence": "low",
+      "address": "320 Northwest 21st Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97209",
+      "kind": "bakery",
+      "hours": "Fr-Su 07:00-14:00",
+      "notes": "Flagged for review: shop=bakery: fresh food; check how much stock is online-substitutable"
+    },
+    {
+      "name": "Ken's Artisan Bakery",
+      "neighborhood": "Northwest District",
+      "category": "food",
+      "sources": [
+        "https://www.openstreetmap.org/node/324193686"
+      ],
+      "presence": "storefront",
+      "lat": 45.525476,
+      "lon": -122.694231,
+      "independent": true,
+      "fit_reason": "shop=bakery: fresh food; check how much stock is online-substitutable",
+      "confidence": "low",
+      "address": "338 Northwest 21st Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97209",
+      "kind": "bakery",
+      "website": "https://kensartisan.com/bakery",
+      "phone": "+1 503-248-2202",
+      "hours": "Mo-Su 08:00-16:00",
+      "notes": "Flagged for review: shop=bakery: fresh food; check how much stock is online-substitutable; Website not reached"
+    },
+    {
+      "name": "Zupan's",
+      "neighborhood": "Goose Hollow",
+      "category": "food",
+      "sources": [
+        "https://www.openstreetmap.org/node/468407827",
+        "https://www.zupans.com/"
+      ],
+      "presence": "storefront",
+      "lat": 45.523205,
+      "lon": -122.699385,
+      "independent": true,
+      "fit_reason": "shop=supermarket: everyday goods also sold by online retailers",
+      "confidence": "high",
+      "address": "2340 West Burnside Street",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97210",
+      "kind": "grocery",
+      "website": "https://www.zupans.com/",
+      "phone": "+1-503-497-1088",
+      "hours": "Mo-Su 06:00-22:00"
+    },
+    {
+      "name": "Cyclepath West",
+      "neighborhood": "Northwest District",
+      "category": "outdoors",
+      "sources": [
+        "https://www.openstreetmap.org/node/619040299",
+        "https://www.cyclepathpdx.com/"
+      ],
+      "presence": "storefront",
+      "lat": 45.535165,
+      "lon": -122.707218,
+      "independent": true,
+      "fit_reason": "shop=bicycle: leisure goods also sold by online retailers",
+      "confidence": "high",
+      "address": "2714 Northwest Thurman Street",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97210",
+      "kind": "bike shop",
+      "website": "https://www.cyclepathpdx.com/",
+      "phone": "+1 503 222 3276",
+      "hours": "We-Fr 09:00-18:00; Sa 09:00-17:00; Su 09:30-16:30"
+    },
+    {
+      "name": "The Heights antiques",
+      "neighborhood": "Southwest Hills",
+      "category": "vintage",
+      "sources": [
+        "https://www.openstreetmap.org/node/663556147"
+      ],
+      "presence": "storefront",
+      "lat": 45.509549,
+      "lon": -122.698703,
+      "independent": true,
+      "fit_reason": "shop=antiques: used goods also sold by online retailers",
+      "confidence": "medium",
+      "city": "Portland",
+      "region": "OR",
+      "kind": "antiques shop"
+    },
+    {
+      "name": "Grand Central Bakery",
+      "neighborhood": "Northwest District",
+      "category": "food",
+      "sources": [
+        "https://www.openstreetmap.org/node/1066968489"
+      ],
+      "presence": "storefront",
+      "lat": 45.539551,
+      "lon": -122.697635,
+      "independent": true,
+      "fit_reason": "shop=bakery: fresh food; check how much stock is online-substitutable",
+      "confidence": "low",
+      "address": "2249 Northwest York Street",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97210",
+      "kind": "bakery",
+      "notes": "Flagged for review: shop=bakery: fresh food; check how much stock is online-substitutable"
+    },
+    {
+      "name": "St. Honoré",
+      "neighborhood": "Northwest District",
+      "category": "food",
+      "sources": [
+        "https://www.openstreetmap.org/node/1211537464",
+        "https://www.sainthonorebakery.com/"
+      ],
+      "presence": "storefront",
+      "lat": 45.535598,
+      "lon": -122.699688,
+      "independent": true,
+      "fit_reason": "shop=bakery: fresh food; check how much stock is online-substitutable",
+      "confidence": "low",
+      "address": "2335 Northwest Thurman Street",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97210",
+      "kind": "bakery",
+      "website": "https://www.sainthonorebakery.com/",
+      "phone": "+1-503-445-4342",
+      "hours": "Mo-Su 06:30-18:00",
+      "notes": "Flagged for review: shop=bakery: fresh food; check how much stock is online-substitutable"
+    },
+    {
+      "name": "The Axe & Rose",
+      "neighborhood": "Goose Hollow",
+      "category": "style",
+      "sources": [
+        "https://www.openstreetmap.org/node/2508976384",
+        "https://107ist.org/axeandrose"
+      ],
+      "presence": "storefront",
+      "lat": 45.522242,
+      "lon": -122.6898,
+      "independent": true,
+      "fit_reason": "shop=clothes: style goods also sold by online retailers",
+      "confidence": "high",
+      "address": "1737 Southwest Morrison Street",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97205",
+      "kind": "clothing store",
+      "website": "https://107ist.org/axeandrose"
+    },
+    {
+      "name": "Big Frog",
+      "neighborhood": "Goose Hollow",
+      "category": "style",
+      "sources": [
+        "https://www.openstreetmap.org/node/2699340638",
+        "https://www.bigfrog.com/"
+      ],
+      "presence": "storefront",
+      "lat": 45.523167,
+      "lon": -122.69574,
+      "independent": true,
+      "fit_reason": "shop=clothes: style goods also sold by online retailers",
+      "confidence": "high",
+      "address": "2168 West Burnside Street",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97210",
+      "kind": "clothing store",
+      "website": "https://www.bigfrog.com/",
+      "phone": "+1-971-271-7191",
+      "hours": "Mo-Fr 09:00-19:00; Sa 12:00-17:00"
+    },
+    {
+      "name": "Kirari West",
+      "neighborhood": "Northwest District",
+      "category": "food",
+      "sources": [
+        "https://www.openstreetmap.org/node/3291831549",
+        "https://www.kiraricrust.com/"
+      ],
+      "presence": "storefront",
+      "lat": 45.534679,
+      "lon": -122.698634,
+      "independent": true,
+      "fit_reason": "shop=bakery: fresh food; check how much stock is online-substitutable",
+      "confidence": "low",
+      "address": "1668 Northwest 23rd Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97210",
+      "kind": "bakery",
+      "website": "https://www.kiraricrust.com/",
+      "phone": "+1 971-346-2635",
+      "hours": "Mo-Su 09:00-18:00",
+      "notes": "Flagged for review: shop=bakery: fresh food; check how much stock is online-substitutable"
+    },
+    {
+      "name": "Hearing Rehab Oregon",
+      "neighborhood": "Sylvan-Highlands",
+      "category": "wellness",
+      "sources": [
+        "https://www.openstreetmap.org/node/3406589074",
+        "https://www.hearbetteroregon.com/"
+      ],
+      "presence": "storefront",
+      "lat": 45.510247,
+      "lon": -122.733513,
+      "independent": true,
+      "fit_reason": "shop=hearing_aids: service-led; check how much stock is online-substitutable",
+      "confidence": "low",
+      "address": "5440 Southwest Westgate Drive",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97221",
+      "kind": "hearing aid shop",
+      "website": "https://www.hearbetteroregon.com/",
+      "notes": "Flagged for review: shop=hearing_aids: service-led; check how much stock is online-substitutable"
+    },
+    {
+      "name": "Chown Hardware",
+      "neighborhood": "Northwest District",
+      "category": "home",
+      "sources": [
+        "https://www.openstreetmap.org/node/3527150542",
+        "https://chown.com/"
+      ],
+      "presence": "storefront",
+      "lat": 45.525413,
+      "lon": -122.687642,
+      "independent": true,
+      "fit_reason": "shop=interior_decoration: home goods also sold by online retailers",
+      "confidence": "high",
+      "address": "333 Northwest 16th Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97209",
+      "kind": "home decor store",
+      "website": "https://chown.com/",
+      "phone": "+1-800-452-7634"
+    },
+    {
+      "name": "Foot Traffic",
+      "neighborhood": "Northwest District",
+      "category": "style",
+      "sources": [
+        "https://www.openstreetmap.org/node/3573617389",
+        "https://www.foottraffic.us/"
+      ],
+      "presence": "storefront",
+      "lat": 45.528665,
+      "lon": -122.698238,
+      "independent": true,
+      "fit_reason": "shop=shoes: style goods also sold by online retailers",
+      "confidence": "high",
+      "address": "814 Northwest 23rd Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97210",
+      "kind": "shoe store",
+      "website": "https://www.foottraffic.us/",
+      "phone": "+1-503-525-1243",
+      "hours": "Mo,Tu 10:00-18:00; We 10:00-19:00; Th-Sa 10:00-18:00; Su 11:00-17:00"
+    },
+    {
+      "name": "Kravet",
+      "neighborhood": "Northwest District",
+      "category": "home",
+      "sources": [
+        "https://www.openstreetmap.org/node/3697333641",
+        "https://www.kravet.com/"
+      ],
+      "presence": "storefront",
+      "lat": 45.535968,
+      "lon": -122.687514,
+      "independent": true,
+      "fit_reason": "shop=furniture: home goods also sold by online retailers",
+      "confidence": "high",
+      "address": "1800 Northwest 16th Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97209",
+      "kind": "furniture store",
+      "website": "https://www.kravet.com/"
+    },
+    {
+      "name": "Pro Photo Supply Rentals",
+      "neighborhood": "Northwest District",
+      "category": "tech",
+      "sources": [
+        "https://www.openstreetmap.org/node/3716362084",
+        "https://rental.prophotosupply.com/"
+      ],
+      "presence": "storefront",
+      "lat": 45.531497,
+      "lon": -122.68969,
+      "independent": true,
+      "fit_reason": "shop=photo: leisure goods also sold by online retailers",
+      "confidence": "high",
+      "address": "1801 Northwest Northrup Street",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97209",
+      "website": "https://rental.prophotosupply.com/",
+      "phone": "+1 503-241-1112",
+      "hours": "Mon-Fri. 8AM to 6PM; Sat. 9AM to 5PM; Tues-Fri. 10AM to 7PM; Sat. 10AM to 6PM"
+    },
+    {
+      "name": "Ferguson Home",
+      "neighborhood": "Northwest District",
+      "category": "home",
+      "sources": [
+        "https://www.openstreetmap.org/node/3716362828"
+      ],
+      "presence": "storefront",
+      "lat": 45.528915,
+      "lon": -122.689261,
+      "independent": true,
+      "fit_reason": "shop=lighting: home goods also sold by online retailers",
+      "confidence": "medium",
+      "address": "824 Northwest 18th Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97209",
+      "kind": "lighting store",
+      "website": "https://www.ferguson.com/",
+      "phone": "+1-503-222-1144",
+      "hours": "Mo-Fr 09:00-17:00; Sa 10:00-17:00",
+      "notes": "Website not reached"
+    },
+    {
+      "name": "The Brewers Bread",
+      "neighborhood": "Northwest District",
+      "category": "food",
+      "sources": [
+        "https://www.openstreetmap.org/node/3717724923"
+      ],
+      "presence": "storefront",
+      "lat": 45.536696,
+      "lon": -122.705062,
+      "independent": true,
+      "fit_reason": "shop=bakery: fresh food; check how much stock is online-substitutable",
+      "confidence": "low",
+      "address": "2600 Northwest Vaughn Street",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97210",
+      "kind": "bakery",
+      "notes": "Flagged for review: shop=bakery: fresh food; check how much stock is online-substitutable"
+    },
+    {
+      "name": "On",
+      "neighborhood": "Northwest District",
+      "category": "style",
+      "sources": [
+        "https://www.openstreetmap.org/node/3782788965"
+      ],
+      "presence": "storefront",
+      "lat": 45.526806,
+      "lon": -122.698693,
+      "independent": true,
+      "fit_reason": "shop=shoes: style goods also sold by online retailers",
+      "confidence": "medium",
+      "address": "529 Northwest 23rd Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97210",
+      "kind": "shoe store"
+    },
+    {
+      "name": "PoMo Vintage",
+      "neighborhood": "Northwest District",
+      "category": "kitchen",
+      "sources": [
+        "https://www.openstreetmap.org/node/4277839454"
+      ],
+      "presence": "storefront",
+      "lat": 45.528049,
+      "lon": -122.694621,
+      "independent": true,
+      "fit_reason": "shop=houseware: home goods also sold by online retailers",
+      "confidence": "medium",
+      "address": "2109 Northwest Irving Street",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97210",
+      "kind": "housewares store",
+      "website": "https://pomovintage.com",
+      "hours": "Th-Su 12:00-18:00",
+      "notes": "Website not reached"
+    },
+    {
+      "name": "The Athletic Community",
+      "neighborhood": "Northwest District",
+      "category": "style",
+      "sources": [
+        "https://www.openstreetmap.org/node/4947807122",
+        "http://theAthleticcommunity.com"
+      ],
+      "presence": "storefront",
+      "lat": 45.52978,
+      "lon": -122.690787,
+      "independent": true,
+      "fit_reason": "shop=clothes: style goods also sold by online retailers",
+      "confidence": "high",
+      "address": "925 Northwest 19th Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97209",
+      "kind": "clothing store",
+      "website": "http://theAthleticcommunity.com",
+      "hours": "Sa-Su 11:00-18:00; Mo-Fr 12:00-18:00"
+    },
+    {
+      "name": "Hammer + Vine",
+      "neighborhood": "Goose Hollow",
+      "category": "plants",
+      "sources": [
+        "https://www.openstreetmap.org/node/5392207172",
+        "https://hammerandvine.com/"
+      ],
+      "presence": "storefront",
+      "lat": 45.523224,
+      "lon": -122.696278,
+      "independent": true,
+      "fit_reason": "shop=florist: service-led; check how much stock is online-substitutable",
+      "confidence": "low",
+      "address": "2190 West Burnside Street",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97205",
+      "kind": "florist",
+      "website": "https://hammerandvine.com/",
+      "phone": "+1-503-224-9678",
+      "hours": "11:00-19:00",
+      "notes": "Flagged for review: shop=florist: service-led; check how much stock is online-substitutable"
+    },
+    {
+      "name": "Portland Japanese Garden Gift Shop",
+      "neighborhood": "Arlington Heights",
+      "category": "home",
+      "sources": [
+        "https://www.openstreetmap.org/node/5811493946"
+      ],
+      "presence": "storefront",
+      "lat": 45.519195,
+      "lon": -122.708546,
+      "independent": true,
+      "fit_reason": "shop=gift: everyday goods also sold by online retailers",
+      "confidence": "medium",
+      "city": "Portland",
+      "region": "OR",
+      "kind": "gift shop",
+      "hours": "Mo-Su 09:00-18:30"
+    },
+    {
+      "name": "Fisherman's Daughter Vintage",
+      "neighborhood": "Northwest District",
+      "category": "style",
+      "sources": [
+        "https://www.openstreetmap.org/node/6075110113"
+      ],
+      "presence": "storefront",
+      "lat": 45.529593,
+      "lon": -122.698746,
+      "independent": true,
+      "fit_reason": "shop=clothes: style goods also sold by online retailers",
+      "confidence": "medium",
+      "address": "931 Northwest 23rd Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97210",
+      "kind": "clothing store"
+    },
+    {
+      "name": "Breakside Brewery",
+      "neighborhood": "Northwest District",
+      "category": "food",
+      "sources": [
+        "https://www.openstreetmap.org/node/6089184897",
+        "https://breakside.com"
+      ],
+      "presence": "storefront",
+      "lat": 45.533981,
+      "lon": -122.696516,
+      "independent": true,
+      "fit_reason": "craft=brewery: may be a local maker selling goods",
+      "confidence": "low",
+      "address": "1570 Northwest 22nd Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97210",
+      "kind": "brewery",
+      "website": "https://breakside.com",
+      "phone": "+1-503-444-7597",
+      "hours": "SUN-WED 12PM-9PM; THURS-SAT 12PM-10PM; SUN-THURS 12-9PM; FRI-SAT 12-10PM; MON-FRI 3PM-11PM; SUN 12PM-11PM; TUES CLOSED",
+      "notes": "Flagged for review: craft=brewery: may be a local maker selling goods"
+    },
+    {
+      "name": "Koru Health and Hearing",
+      "neighborhood": "Goose Hollow",
+      "category": "wellness",
+      "sources": [
+        "https://www.openstreetmap.org/node/6324176239",
+        "https://www.koruhearing.com/"
+      ],
+      "presence": "storefront",
+      "lat": 45.523245,
+      "lon": -122.697758,
+      "independent": true,
+      "fit_reason": "shop=hearing_aids: service-led; check how much stock is online-substitutable",
+      "confidence": "low",
+      "address": "2230 West Burnside Street",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97210",
+      "kind": "hearing aid shop",
+      "website": "https://www.koruhearing.com/",
+      "phone": "+1 971-407-4100",
+      "notes": "Flagged for review: shop=hearing_aids: service-led; check how much stock is online-substitutable"
+    },
+    {
+      "name": "FIINA",
+      "neighborhood": "Northwest District",
+      "category": "style",
+      "sources": [
+        "https://www.openstreetmap.org/node/6421799086"
+      ],
+      "presence": "storefront",
+      "lat": 45.535335,
+      "lon": -122.701374,
+      "independent": true,
+      "fit_reason": "shop=jewelry: style goods also sold by online retailers",
+      "confidence": "medium",
+      "address": "2416 Northwest Thurman Street",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97209",
+      "kind": "jewelry store",
+      "hours": "Mo-Su 11:00-18:00"
+    },
+    {
+      "name": "Caplan Art Design",
+      "neighborhood": "Northwest District",
+      "category": "crafts",
+      "sources": [
+        "https://www.openstreetmap.org/node/6453821397",
+        "https://www.caplanartdesigns.com/"
+      ],
+      "presence": "storefront",
+      "lat": 45.532725,
+      "lon": -122.688026,
+      "independent": true,
+      "fit_reason": "shop=art: leisure goods also sold by online retailers",
+      "confidence": "high",
+      "address": "1323 Northwest 16th Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97209",
+      "kind": "art store",
+      "website": "https://www.caplanartdesigns.com/",
+      "phone": "+1 503-319-6437"
+    },
+    {
+      "name": "Geeks 4 Mac",
+      "neighborhood": "Northwest District",
+      "category": "tech",
+      "sources": [
+        "https://www.openstreetmap.org/node/6453821403",
+        "https://www.geeks4mac.com/"
+      ],
+      "presence": "storefront",
+      "lat": 45.532477,
+      "lon": -122.687735,
+      "independent": true,
+      "fit_reason": "shop=computer: tech goods also sold by online retailers",
+      "confidence": "high",
+      "address": "1323 Northwest 16th Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97209",
+      "kind": "computer store",
+      "website": "https://www.geeks4mac.com/",
+      "phone": "+1-503-388-9222",
+      "hours": "Mo 12:30-18:30; Tu 12:30-18:30; We 12:30-18:30; Th 12:30-18:30; Fr 12:30-18:30; Sa 12:00-16:00; Su 12:00-16:00"
+    },
+    {
+      "name": "Nature Store",
+      "neighborhood": "Forest Park",
+      "category": "home",
+      "sources": [
+        "https://www.openstreetmap.org/node/6778921544"
+      ],
+      "presence": "storefront",
+      "lat": 45.52676,
+      "lon": -122.730399,
+      "independent": true,
+      "fit_reason": "shop=gift: everyday goods also sold by online retailers",
+      "confidence": "medium",
+      "city": "Portland",
+      "region": "OR",
+      "kind": "gift shop"
+    },
+    {
+      "name": "Daedalus Books",
+      "neighborhood": "Northwest District",
+      "category": "books",
+      "sources": [
+        "https://www.openstreetmap.org/node/6856343272",
+        "https://abebooks.com/home/daedalus/"
+      ],
+      "presence": "storefront",
+      "lat": 45.525422,
+      "lon": -122.694068,
+      "independent": true,
+      "fit_reason": "shop=books: leisure goods also sold by online retailers",
+      "confidence": "high",
+      "address": "2074 Northwest Flanders Street",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97209",
+      "kind": "bookstore",
+      "website": "https://abebooks.com/home/daedalus/",
+      "phone": "+1 503-274-7742",
+      "hours": "Mo-Sa 10:00-18:00"
+    },
+    {
+      "name": "Vinopolis",
+      "neighborhood": "Northwest District",
+      "category": "food",
+      "sources": [
+        "https://www.openstreetmap.org/node/6894747038"
+      ],
+      "presence": "storefront",
+      "lat": 45.526256,
+      "lon": -122.687538,
+      "independent": true,
+      "fit_reason": "shop=wine: food goods also sold by online retailers",
+      "confidence": "medium",
+      "address": "1610 Northwest Glisan Street",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97209",
+      "kind": "wine shop",
+      "hours": "10:00-18:00"
+    },
+    {
+      "name": "prAna",
+      "neighborhood": "Northwest District",
+      "category": "style",
+      "sources": [
+        "https://www.openstreetmap.org/node/6904048998",
+        "https://www.prana.com/portland-store.html"
+      ],
+      "presence": "storefront",
+      "lat": 45.52753,
+      "lon": -122.698722,
+      "independent": true,
+      "fit_reason": "shop=clothes: style goods also sold by online retailers",
+      "confidence": "high",
+      "address": "635 Northwest 23rd Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "kind": "clothing store",
+      "website": "https://www.prana.com/portland-store.html",
+      "phone": "+1 866-915-6457"
+    },
+    {
+      "name": "Ford Grey",
+      "neighborhood": "Northwest District",
+      "category": "home",
+      "sources": [
+        "https://www.openstreetmap.org/node/6904048999"
+      ],
+      "presence": "storefront",
+      "lat": 45.527365,
+      "lon": -122.698717,
+      "independent": true,
+      "fit_reason": "shop=interior_decoration: home goods also sold by online retailers",
+      "confidence": "medium",
+      "address": "625 Northwest 23rd Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97210",
+      "kind": "home decor store",
+      "website": "https://fordgrey.com/",
+      "phone": "+1 541 952 2254",
+      "hours": "We-Su 11:00-18:00",
+      "notes": "Website not reached"
+    },
+    {
+      "name": "The Children's Shop",
+      "neighborhood": "Northwest District",
+      "category": "style",
+      "sources": [
+        "https://www.openstreetmap.org/node/6904052661"
+      ],
+      "presence": "storefront",
+      "lat": 45.528178,
+      "lon": -122.698385,
+      "independent": true,
+      "fit_reason": "shop=clothes: style goods also sold by online retailers",
+      "confidence": "medium",
+      "address": "732 Northwest 23rd Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "kind": "clothing store"
+    },
+    {
+      "name": "Clogs-N-More",
+      "neighborhood": "Northwest District",
+      "category": "style",
+      "sources": [
+        "https://www.openstreetmap.org/node/6904052662"
+      ],
+      "presence": "storefront",
+      "lat": 45.528205,
+      "lon": -122.698308,
+      "independent": true,
+      "fit_reason": "shop=shoes: style goods also sold by online retailers",
+      "confidence": "medium",
+      "address": "730 Northwest 23rd Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "kind": "shoe store"
+    },
+    {
+      "name": "Saint Cupcake",
+      "neighborhood": "Northwest District",
+      "category": "food",
+      "sources": [
+        "https://www.openstreetmap.org/node/6904052664"
+      ],
+      "presence": "storefront",
+      "lat": 45.528255,
+      "lon": -122.698311,
+      "independent": true,
+      "fit_reason": "shop=bakery: fresh food; check how much stock is online-substitutable",
+      "confidence": "low",
+      "address": "740 Northwest 23rd Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "kind": "bakery",
+      "notes": "Flagged for review: shop=bakery: fresh food; check how much stock is online-substitutable"
+    },
+    {
+      "name": "Duer",
+      "neighborhood": "Northwest District",
+      "category": "style",
+      "sources": [
+        "https://www.openstreetmap.org/node/6904064585"
+      ],
+      "presence": "storefront",
+      "lat": 45.528746,
+      "lon": -122.698375,
+      "independent": true,
+      "fit_reason": "shop=clothes: style goods also sold by online retailers",
+      "confidence": "medium",
+      "address": "820 Northwest 23rd Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "kind": "clothing store",
+      "hours": "Mo-Su 11:00-18:00"
+    },
+    {
+      "name": "Ipnosi",
+      "neighborhood": "Northwest District",
+      "category": "style",
+      "sources": [
+        "https://www.openstreetmap.org/node/7141985843"
+      ],
+      "presence": "storefront",
+      "lat": 45.527271,
+      "lon": -122.698347,
+      "independent": true,
+      "fit_reason": "shop=clothes: style goods also sold by online retailers",
+      "confidence": "medium",
+      "address": "616 Northwest 23rd Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97210",
+      "kind": "clothing store"
+    },
+    {
+      "name": "Hip Hound",
+      "neighborhood": "Northwest District",
+      "category": "pets",
+      "sources": [
+        "https://www.openstreetmap.org/node/7141985844"
+      ],
+      "presence": "storefront",
+      "lat": 45.527219,
+      "lon": -122.69833,
+      "independent": true,
+      "fit_reason": "shop=pet: everyday goods also sold by online retailers",
+      "confidence": "medium",
+      "address": "610 Northwest 23rd Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97210",
+      "kind": "pet store"
+    },
+    {
+      "name": "Fifty Licks",
+      "neighborhood": "Northwest District",
+      "category": "food",
+      "sources": [
+        "https://www.openstreetmap.org/node/7929733713",
+        "https://www.fifty-licks.com/"
+      ],
+      "presence": "storefront",
+      "lat": 45.534569,
+      "lon": -122.694951,
+      "independent": true,
+      "fit_reason": "shop=ice_cream: fresh food; check how much stock is online-substitutable",
+      "confidence": "low",
+      "address": "1647 Northwest 21st Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "website": "https://www.fifty-licks.com/",
+      "phone": "+1 503-395-3333",
+      "notes": "Flagged for review: shop=ice_cream: fresh food; check how much stock is online-substitutable"
+    },
+    {
+      "name": "King",
+      "neighborhood": "Northwest District",
+      "category": "home",
+      "sources": [
+        "https://www.openstreetmap.org/node/8950529621"
+      ],
+      "presence": "storefront",
+      "lat": 45.525374,
+      "lon": -122.69822,
+      "independent": true,
+      "fit_reason": "shop=furniture: home goods also sold by online retailers",
+      "confidence": "medium",
+      "address": "338 Northwest 23rd Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97210",
+      "kind": "furniture store"
+    },
+    {
+      "name": "Wildwood House",
+      "neighborhood": "Hillside",
+      "category": "home",
+      "sources": [
+        "https://www.openstreetmap.org/node/8950529623"
+      ],
+      "presence": "storefront",
+      "lat": 45.525009,
+      "lon": -122.700172,
+      "independent": true,
+      "fit_reason": "shop=furniture: home goods also sold by online retailers",
+      "confidence": "medium",
+      "address": "2361 Northwest Westover Road",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97210",
+      "kind": "furniture store",
+      "website": "https://wildwood-house.com/",
+      "phone": "+1-503-983-0399",
+      "hours": "Mo-Fr 11:00-17:00",
+      "notes": "Website not reached"
+    },
+    {
+      "name": "Uptown Stamp Show",
+      "neighborhood": "Hillside",
+      "category": "vintage",
+      "sources": [
+        "https://www.openstreetmap.org/node/8950529624",
+        "https://www.uptownstampshow.com/"
+      ],
+      "presence": "storefront",
+      "lat": 45.525087,
+      "lon": -122.700259,
+      "independent": true,
+      "fit_reason": "shop=collector: leisure goods also sold by online retailers",
+      "confidence": "high",
+      "address": "2373 Northwest Westover Road",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97210",
+      "kind": "collectibles shop",
+      "website": "https://www.uptownstampshow.com/",
+      "phone": "+1-503-444-7119",
+      "hours": "Th-Sa 10:00-16:00; Su \"by appointment\""
+    },
+    {
+      "name": "Thunder Road guitars",
+      "neighborhood": "Northwest District",
+      "category": "music",
+      "sources": [
+        "https://www.openstreetmap.org/node/9805185629",
+        "https://thunderroadguitars.com/"
+      ],
+      "presence": "storefront",
+      "lat": 45.526544,
+      "lon": -122.688147,
+      "independent": true,
+      "fit_reason": "shop=musical_instrument: leisure goods also sold by online retailers",
+      "confidence": "high",
+      "address": "1639 Northwest Glisan Street",
+      "city": "Portland",
+      "region": "OR",
+      "kind": "music store",
+      "website": "https://thunderroadguitars.com/",
+      "phone": "+1 971-888-5216",
+      "hours": "Tu-Sa 10:00-18:00"
+    },
+    {
+      "name": "Négociant",
+      "neighborhood": "Northwest District",
+      "category": "food",
+      "sources": [
+        "https://www.openstreetmap.org/node/9851665859",
+        "https://www.negociantpdx.com"
+      ],
+      "presence": "storefront",
+      "lat": 45.527408,
+      "lon": -122.694679,
+      "independent": true,
+      "fit_reason": "shop=deli: fresh food; check how much stock is online-substitutable",
+      "confidence": "low",
+      "address": "655 Northwest 21st Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "kind": "deli",
+      "website": "https://www.negociantpdx.com",
+      "phone": "+1 503-384-2946",
+      "hours": "Mo-Sa 11:00-21:00; Su 11:00-19:00",
+      "notes": "Flagged for review: shop=deli: fresh food; check how much stock is online-substitutable"
+    },
+    {
+      "name": "Crossroads",
+      "neighborhood": "Northwest District",
+      "category": "style",
+      "sources": [
+        "https://www.openstreetmap.org/node/9851665862"
+      ],
+      "presence": "storefront",
+      "lat": 45.524164,
+      "lon": -122.698095,
+      "independent": true,
+      "fit_reason": "shop=clothes: style goods also sold by online retailers",
+      "confidence": "medium",
+      "address": "118 Northwest 23rd Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "kind": "clothing store",
+      "hours": "10:00-20:00"
+    },
+    {
+      "name": "Snow Peak",
+      "neighborhood": "Northwest District",
+      "category": "outdoors",
+      "sources": [
+        "https://www.openstreetmap.org/node/9851665871",
+        "https://www.snowpeak.com/pages/visit-our-stores"
+      ],
+      "presence": "storefront",
+      "lat": 45.525725,
+      "lon": -122.698181,
+      "independent": true,
+      "fit_reason": "shop=outdoor: leisure goods also sold by online retailers",
+      "confidence": "high",
+      "address": "404 Northwest 23rd Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97210",
+      "kind": "outdoor store",
+      "website": "https://www.snowpeak.com/pages/visit-our-stores",
+      "phone": "+1 971-867-2318",
+      "hours": "Mo-Su 11:00-19:00"
+    },
+    {
+      "name": "Steven Smith Teamaker",
+      "neighborhood": "Northwest District",
+      "category": "food",
+      "sources": [
+        "https://www.openstreetmap.org/node/9851665873"
+      ],
+      "presence": "storefront",
+      "lat": 45.526375,
+      "lon": -122.698331,
+      "independent": true,
+      "fit_reason": "shop=tea: food goods also sold by online retailers",
+      "confidence": "medium",
+      "address": "500 Northwest 23rd Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "kind": "tea shop",
+      "hours": "Mo-Su 10:00-18:00"
+    },
+    {
+      "name": "William Temple House Thrift Shop",
+      "neighborhood": "Northwest District",
+      "category": "vintage",
+      "sources": [
+        "https://www.openstreetmap.org/node/9851665875"
+      ],
+      "presence": "storefront",
+      "lat": 45.526119,
+      "lon": -122.69715,
+      "independent": true,
+      "fit_reason": "shop=charity: used goods also sold by online retailers",
+      "confidence": "medium",
+      "address": "2230 Northwest Glisan Street",
+      "city": "Portland",
+      "region": "OR",
+      "kind": "thrift store",
+      "hours": "Mo-Sa 10:00-18:00; Su 11:00-18:00"
+    },
+    {
+      "name": "Uptowne Papers",
+      "neighborhood": "Hillside",
+      "category": "home",
+      "sources": [
+        "https://www.openstreetmap.org/node/9906779085"
+      ],
+      "presence": "storefront",
+      "lat": 45.524108,
+      "lon": -122.700206,
+      "independent": true,
+      "fit_reason": "shop=gift: everyday goods also sold by online retailers",
+      "confidence": "medium",
+      "address": "9 Northwest 23rd Place",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97210",
+      "kind": "gift shop",
+      "hours": "Mo-Fr 10:00-17:00; Sa 10:00-16:00; Su off"
+    },
+    {
+      "name": "Tender Loving Empire",
+      "neighborhood": "Northwest District",
+      "category": "home",
+      "sources": [
+        "https://www.openstreetmap.org/node/9906828672",
+        "https://tenderlovingempire.com/"
+      ],
+      "presence": "storefront",
+      "lat": 45.526715,
+      "lon": -122.69869,
+      "independent": true,
+      "fit_reason": "shop=gift: everyday goods also sold by online retailers",
+      "confidence": "high",
+      "address": "525 Northwest 23rd Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97210",
+      "kind": "gift shop",
+      "website": "https://tenderlovingempire.com/",
+      "phone": "+1-503-964-6592",
+      "hours": "Mo-Su 11:00-19:00"
+    },
+    {
+      "name": "Creo",
+      "neighborhood": "Northwest District",
+      "category": "food",
+      "sources": [
+        "https://www.openstreetmap.org/node/9906828677",
+        "https://creochocolate.com/"
+      ],
+      "presence": "storefront",
+      "lat": 45.527403,
+      "lon": -122.698717,
+      "independent": true,
+      "fit_reason": "shop=chocolate: food goods also sold by online retailers",
+      "confidence": "high",
+      "address": "629 Northwest 23rd Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97210",
+      "kind": "chocolate shop",
+      "website": "https://creochocolate.com/",
+      "phone": "+1 503-477-8927",
+      "hours": "Wed–Thur: 9am – 4pm; Fri & Sat: 9am – 6pm; Sunday: 9am – 4pm; Wed–Sat: 9am – 5pm; Mon–Thur: 10am – 6pm; Fri–Sun: 10am – 8pm"
+    },
+    {
+      "name": "Artisserie Fine Bakery",
+      "neighborhood": "Northwest District",
+      "category": "food",
+      "sources": [
+        "https://www.openstreetmap.org/node/9906828678",
+        "https://www.artisserie-finebakery.com/"
+      ],
+      "presence": "storefront",
+      "lat": 45.527949,
+      "lon": -122.698402,
+      "independent": true,
+      "fit_reason": "shop=bakery: fresh food; check how much stock is online-substitutable",
+      "confidence": "low",
+      "address": "710 Northwest 23rd Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97210",
+      "kind": "bakery",
+      "website": "https://www.artisserie-finebakery.com/",
+      "phone": "+1 971-266-8894",
+      "hours": "Monday 9:30 AM - 5:00 PM; Tuesday - Sunday 9:30 AM - 7:30 PM; Sunday - Thursday 8:00 AM - 6:00 PM; Friday & Saturday 8:00 AM - 8:00 PM",
+      "notes": "Flagged for review: shop=bakery: fresh food; check how much stock is online-substitutable"
+    },
+    {
+      "name": "Budd + Finn",
+      "neighborhood": "Northwest District",
+      "category": "home",
+      "sources": [
+        "https://www.openstreetmap.org/node/9906828680",
+        "https://www.buddfinn.com/"
+      ],
+      "presence": "storefront",
+      "lat": 45.527772,
+      "lon": -122.698397,
+      "independent": true,
+      "fit_reason": "shop=gift: everyday goods also sold by online retailers",
+      "confidence": "high",
+      "address": "704 Northwest 23rd Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97210",
+      "kind": "gift shop",
+      "website": "https://www.buddfinn.com/",
+      "phone": "+1-503-444-7158",
+      "hours": "Mo-Su 11:00-18:00"
+    },
+    {
+      "name": "Portland Leather",
+      "neighborhood": "Northwest District",
+      "category": "style",
+      "sources": [
+        "https://www.openstreetmap.org/node/9906828683",
+        "https://www.portlandleathergoods.com"
+      ],
+      "presence": "storefront",
+      "lat": 45.528607,
+      "lon": -122.698423,
+      "independent": true,
+      "fit_reason": "shop=boutique: style goods also sold by online retailers",
+      "confidence": "high",
+      "address": "808 Northwest 23rd Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97210",
+      "kind": "boutique",
+      "website": "https://www.portlandleathergoods.com",
+      "hours": "Mo-Su 11:00-18:00"
+    },
+    {
+      "name": "Baggu store",
+      "neighborhood": "Northwest District",
+      "category": "style",
+      "sources": [
+        "https://www.openstreetmap.org/node/9906828685",
+        "https://baggu.com/stores"
+      ],
+      "presence": "storefront",
+      "lat": 45.529293,
+      "lon": -122.698963,
+      "independent": true,
+      "fit_reason": "shop=bag: style goods also sold by online retailers",
+      "confidence": "high",
+      "address": "2305 Northwest Kearney Street",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97210",
+      "website": "https://baggu.com/stores",
+      "hours": "Mo-Su 11:00-19:00"
+    },
+    {
+      "name": "Manor",
+      "neighborhood": "Northwest District",
+      "category": "home",
+      "sources": [
+        "https://www.openstreetmap.org/node/9906828686"
+      ],
+      "presence": "storefront",
+      "lat": 45.529297,
+      "lon": -122.69881,
+      "independent": true,
+      "fit_reason": "shop=furniture: home goods also sold by online retailers",
+      "confidence": "medium",
+      "address": "2301 Northwest Kearney Street",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97210",
+      "kind": "furniture store"
+    },
+    {
+      "name": "Faherty",
+      "neighborhood": "Northwest District",
+      "category": "style",
+      "sources": [
+        "https://www.openstreetmap.org/node/9906828687"
+      ],
+      "presence": "storefront",
+      "lat": 45.529528,
+      "lon": -122.69842,
+      "independent": true,
+      "fit_reason": "shop=clothes: style goods also sold by online retailers",
+      "confidence": "medium",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97210",
+      "kind": "clothing store",
+      "hours": "Mo-Sa 10:00-18:00; Su 11:00-17:00"
+    },
+    {
+      "name": "Mox Boarding House",
+      "neighborhood": "Goose Hollow",
+      "category": "kids",
+      "sources": [
+        "https://www.openstreetmap.org/node/9934647782",
+        "https://www.moxboardinghouse.com/portland/"
+      ],
+      "presence": "storefront",
+      "lat": 45.522907,
+      "lon": -122.690888,
+      "independent": true,
+      "fit_reason": "shop=games: leisure goods also sold by online retailers",
+      "confidence": "high",
+      "address": "1938 West Burnside Street",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97209",
+      "kind": "game store",
+      "website": "https://www.moxboardinghouse.com/portland/",
+      "phone": "+1 503 506 0669",
+      "hours": "Mo-Fr 11:00-24:00; Sa-Su 10:00-24:00"
+    },
+    {
+      "name": "Pittock Museum Store",
+      "neighborhood": "Hillside",
+      "category": "home",
+      "sources": [
+        "https://www.openstreetmap.org/node/9964999700"
+      ],
+      "presence": "storefront",
+      "lat": 45.525271,
+      "lon": -122.716955,
+      "independent": true,
+      "fit_reason": "shop=gift: everyday goods also sold by online retailers",
+      "confidence": "medium",
+      "city": "Portland",
+      "region": "OR",
+      "kind": "gift shop"
+    },
+    {
+      "name": "Globe Lighting",
+      "neighborhood": "Northwest District",
+      "category": "home",
+      "sources": [
+        "https://www.openstreetmap.org/node/10009408906",
+        "https://www.globelighting.com/"
+      ],
+      "presence": "storefront",
+      "lat": 45.536587,
+      "lon": -122.691064,
+      "independent": true,
+      "fit_reason": "shop=lighting: home goods also sold by online retailers",
+      "confidence": "high",
+      "address": "1919 Northwest 19th Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97209",
+      "kind": "lighting store",
+      "website": "https://www.globelighting.com/",
+      "phone": "+1 503 221 1919",
+      "hours": "Mo-Fr 09:00-18:00; Sa 10:00-17:00"
+    },
+    {
+      "name": "Sip City Spirits + Wine + Beer",
+      "neighborhood": "Northwest District",
+      "category": "food",
+      "sources": [
+        "https://www.openstreetmap.org/node/10055993139",
+        "https://sipcityspirits.com"
+      ],
+      "presence": "storefront",
+      "lat": 45.523587,
+      "lon": -122.696727,
+      "independent": true,
+      "fit_reason": "shop=wine: food goods also sold by online retailers",
+      "confidence": "high",
+      "address": "2215",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97210",
+      "kind": "wine shop",
+      "website": "https://sipcityspirits.com",
+      "phone": "+1-503-227-0338",
+      "hours": "Mo-Sa 10:00-21:00; Su 10:00-19:00"
+    },
+    {
+      "name": "Roots & Crowns Apothecary",
+      "neighborhood": "Northwest District",
+      "category": "style",
+      "sources": [
+        "https://www.openstreetmap.org/node/10719412741",
+        "https://www.rootsandcrowns.com/"
+      ],
+      "presence": "storefront",
+      "lat": 45.535698,
+      "lon": -122.700725,
+      "independent": true,
+      "fit_reason": "shop=boutique: style goods also sold by online retailers",
+      "confidence": "high",
+      "address": "1812 Northwest 24th Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97210",
+      "kind": "boutique",
+      "website": "https://www.rootsandcrowns.com/"
+    },
+    {
+      "name": "LYC Japanese Artisan Gifts",
+      "neighborhood": "Northwest District",
+      "category": "home",
+      "sources": [
+        "https://www.openstreetmap.org/node/10788372356"
+      ],
+      "presence": "storefront",
+      "lat": 45.529182,
+      "lon": -122.698426,
+      "independent": true,
+      "fit_reason": "shop=gift: everyday goods also sold by online retailers",
+      "confidence": "medium",
+      "address": "904 Northwest 23rd Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97210",
+      "kind": "gift shop",
+      "hours": "Mo-Su 11:00-18:00; 2026 Feb Mo-Su 11:00-17:00"
+    },
+    {
+      "name": "Aria Tasting Room",
+      "neighborhood": "Northwest District",
+      "category": "food",
+      "sources": [
+        "https://www.openstreetmap.org/node/11468714281"
+      ],
+      "presence": "storefront",
+      "lat": 45.534596,
+      "lon": -122.698963,
+      "independent": true,
+      "fit_reason": "craft=brewery: may be a local maker selling goods",
+      "confidence": "low",
+      "address": "2304 Northwest Savier Street",
+      "city": "Portland",
+      "region": "OR",
+      "kind": "brewery",
+      "hours": "We-Su 12:00-18:00",
+      "notes": "Flagged for review: craft=brewery: may be a local maker selling goods"
+    },
+    {
+      "name": "Title Nine",
+      "neighborhood": "Northwest District",
+      "category": "style",
+      "sources": [
+        "https://www.openstreetmap.org/node/11683124127"
+      ],
+      "presence": "storefront",
+      "lat": 45.529605,
+      "lon": -122.698416,
+      "independent": true,
+      "fit_reason": "shop=clothes: style goods also sold by online retailers",
+      "confidence": "medium",
+      "address": "944 Northwest 23rd Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "kind": "clothing store",
+      "hours": "Mo-Sa 10:00-18:00; Su 11:00-17:00"
+    },
+    {
+      "name": "Cotopaxi",
+      "neighborhood": "Northwest District",
+      "category": "style",
+      "sources": [
+        "https://www.openstreetmap.org/node/11683124129"
+      ],
+      "presence": "storefront",
+      "lat": 45.528664,
+      "lon": -122.698372,
+      "independent": true,
+      "fit_reason": "shop=clothes: style goods also sold by online retailers",
+      "confidence": "medium",
+      "address": "816 Northwest 23rd Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "kind": "clothing store"
+    },
+    {
+      "name": "Portland Furniture",
+      "neighborhood": "Northwest District",
+      "category": "home",
+      "sources": [
+        "https://www.openstreetmap.org/node/12308549752"
+      ],
+      "presence": "storefront",
+      "lat": 45.529283,
+      "lon": -122.69843,
+      "independent": true,
+      "fit_reason": "shop=furniture: home goods also sold by online retailers",
+      "confidence": "medium",
+      "address": "908 Northwest 23rd Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "kind": "furniture store",
+      "hours": "We-Fr 11:00-17:00; Sa 11:00-18:00; Su 12:30-17:00; Mo,Tu off"
+    },
+    {
+      "name": "The Meadow",
+      "neighborhood": "Northwest District",
+      "category": "food",
+      "sources": [
+        "https://www.openstreetmap.org/node/12312861294"
+      ],
+      "presence": "storefront",
+      "lat": 45.528548,
+      "lon": -122.69875,
+      "independent": true,
+      "fit_reason": "shop=chocolate: food goods also sold by online retailers",
+      "confidence": "medium",
+      "address": "805 Northwest 23rd Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "kind": "chocolate shop",
+      "hours": "10:00-20:00"
+    },
+    {
+      "name": "Margaret O'Leary",
+      "neighborhood": "Northwest District",
+      "category": "style",
+      "sources": [
+        "https://www.openstreetmap.org/node/12312861295"
+      ],
+      "presence": "storefront",
+      "lat": 45.52858,
+      "lon": -122.698755,
+      "independent": true,
+      "fit_reason": "shop=clothes: style goods also sold by online retailers",
+      "confidence": "medium",
+      "address": "807 Northwest 23rd Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "kind": "clothing store",
+      "hours": "Mo-Sa 10:00-18:00; Su 11:00-18:00"
+    },
+    {
+      "name": "Gem Set Love",
+      "neighborhood": "Northwest District",
+      "category": "style",
+      "sources": [
+        "https://www.openstreetmap.org/node/12530213890"
+      ],
+      "presence": "storefront",
+      "lat": 45.528038,
+      "lon": -122.698352,
+      "independent": true,
+      "fit_reason": "shop=jewelry: style goods also sold by online retailers",
+      "confidence": "medium",
+      "address": "720 Northwest 23rd Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "kind": "jewelry store",
+      "phone": "+1 503-226-0629",
+      "hours": "Tu-We 11:00-16:00; Fr-Sa 11:00-17:00"
+    },
+    {
+      "name": "Ghost Town Brewing",
+      "neighborhood": "Northwest District",
+      "category": "food",
+      "sources": [
+        "https://www.openstreetmap.org/node/13360671201"
+      ],
+      "presence": "storefront",
+      "lat": 45.529435,
+      "lon": -122.698789,
+      "independent": true,
+      "fit_reason": "craft=brewery: may be a local maker selling goods",
+      "confidence": "low",
+      "address": "919 Northwest 23rd Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "kind": "brewery",
+      "notes": "Flagged for review: craft=brewery: may be a local maker selling goods"
+    },
+    {
+      "name": "Nam Tao Huu",
+      "neighborhood": "Northwest District",
+      "category": "food",
+      "sources": [
+        "https://www.openstreetmap.org/node/13903214001",
+        "https://namtaohuu.com/"
+      ],
+      "presence": "storefront",
+      "lat": 45.52949,
+      "lon": -122.698762,
+      "independent": true,
+      "fit_reason": "shop=tea: food goods also sold by online retailers",
+      "confidence": "high",
+      "address": "921 Northwest 23rd Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97210",
+      "kind": "tea shop",
+      "website": "https://namtaohuu.com/",
+      "phone": "+1-503-489-7859",
+      "hours": "Mo-Su 11:30-20:00"
+    },
+    {
+      "name": "Pearl Watch Repair",
+      "neighborhood": "Northwest District",
+      "category": "style",
+      "sources": [
+        "https://www.openstreetmap.org/node/14410645301"
+      ],
+      "presence": "storefront",
+      "lat": 45.533488,
+      "lon": -122.698939,
+      "independent": true,
+      "fit_reason": "shop=watches: style goods also sold by online retailers",
+      "confidence": "medium",
+      "city": "Portland",
+      "region": "OR"
+    },
+    {
+      "name": "The Christmas Bear",
+      "neighborhood": "Northwest District",
+      "category": "home",
+      "sources": [
+        "https://www.openstreetmap.org/node/14422397549"
+      ],
+      "presence": "storefront",
+      "lat": 45.530067,
+      "lon": -122.698778,
+      "independent": true,
+      "fit_reason": "shop=interior_decoration: home goods also sold by online retailers",
+      "confidence": "medium",
+      "city": "Portland",
+      "region": "OR",
+      "kind": "home decor store"
+    },
+    {
+      "name": "Sammy's Flowers",
+      "neighborhood": "Goose Hollow",
+      "category": "plants",
+      "sources": [
+        "https://www.openstreetmap.org/way/104186495",
+        "https://www.sammysflowers.com/"
+      ],
+      "presence": "storefront",
+      "lat": 45.522745,
+      "lon": -122.688945,
+      "independent": true,
+      "fit_reason": "shop=florist: service-led; check how much stock is online-substitutable",
+      "confidence": "low",
+      "address": "1710 West Burnside Street",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97209",
+      "kind": "florist",
+      "website": "https://www.sammysflowers.com/",
+      "phone": "+1-503-222-9759",
+      "hours": "Mo-Sa 08:00-20:00; Su 09:00-18:00",
+      "notes": "Flagged for review: shop=florist: service-led; check how much stock is online-substitutable"
+    },
+    {
+      "name": "Zoo Shop",
+      "neighborhood": "Arlington Heights",
+      "category": "home",
+      "sources": [
+        "https://www.openstreetmap.org/way/119243633"
+      ],
+      "presence": "storefront",
+      "lat": 45.510386,
+      "lon": -122.71564,
+      "independent": true,
+      "fit_reason": "shop=gift: everyday goods also sold by online retailers",
+      "confidence": "medium",
+      "city": "Portland",
+      "region": "OR",
+      "kind": "gift shop"
+    },
+    {
+      "name": "Rose Garden Store",
+      "neighborhood": "Arlington Heights",
+      "category": "home",
+      "sources": [
+        "https://www.openstreetmap.org/way/130713768"
+      ],
+      "presence": "storefront",
+      "lat": 45.518179,
+      "lon": -122.706072,
+      "independent": true,
+      "fit_reason": "shop=gift: everyday goods also sold by online retailers",
+      "confidence": "medium",
+      "city": "Portland",
+      "region": "OR",
+      "kind": "gift shop",
+      "hours": "Mo-Su 10:00-16:00"
+    },
+    {
+      "name": "Sloan",
+      "neighborhood": "Northwest District",
+      "category": "style",
+      "sources": [
+        "https://www.openstreetmap.org/way/144654159"
+      ],
+      "presence": "storefront",
+      "lat": 45.528217,
+      "lon": -122.698795,
+      "independent": true,
+      "fit_reason": "shop=clothes: style goods also sold by online retailers",
+      "confidence": "medium",
+      "address": "735 Northwest 23rd Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "kind": "clothing store",
+      "hours": "Mo-Fr 11:00-19:00; Sa 10:00-20:00; Su 11:00-18:00"
+    },
+    {
+      "name": "Suzanne Jones",
+      "neighborhood": "Northwest District",
+      "category": "style",
+      "sources": [
+        "https://www.openstreetmap.org/way/186238367"
+      ],
+      "presence": "storefront",
+      "lat": 45.535051,
+      "lon": -122.699618,
+      "independent": true,
+      "fit_reason": "shop=jewelry: style goods also sold by online retailers",
+      "confidence": "medium",
+      "address": "2335 Northwest Savier Street",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97210",
+      "kind": "jewelry store"
+    },
+    {
+      "name": "The Far Post - PDX World Cup Fan Fest",
+      "neighborhood": "Goose Hollow",
+      "category": "outdoors",
+      "sources": [
+        "https://www.openstreetmap.org/way/220746188"
+      ],
+      "presence": "storefront",
+      "lat": 45.520035,
+      "lon": -122.687167,
+      "independent": true,
+      "fit_reason": "shop=sports: leisure goods also sold by online retailers",
+      "confidence": "medium",
+      "address": "825 Southwest 14th Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97205",
+      "kind": "sporting goods store",
+      "phone": "+1-503-295-6875",
+      "notes": "The website listed in OpenStreetMap appears to be taken over by spam"
+    },
+    {
+      "name": "Freeland Spirits",
+      "neighborhood": "Northwest District",
+      "category": "food",
+      "sources": [
+        "https://www.openstreetmap.org/way/247454191",
+        "https://www.freelandspirits.com"
+      ],
+      "presence": "storefront",
+      "lat": 45.537051,
+      "lon": -122.706093,
+      "independent": true,
+      "fit_reason": "craft=distillery: may be a local maker selling goods",
+      "confidence": "low",
+      "address": "2671 Northwest Vaughn Street",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97210",
+      "website": "https://www.freelandspirits.com",
+      "phone": "+1 971-279-5692",
+      "notes": "Flagged for review: craft=distillery: may be a local maker selling goods"
+    },
+    {
+      "name": "Hip",
+      "neighborhood": "Northwest District",
+      "category": "home",
+      "sources": [
+        "https://www.openstreetmap.org/way/352222091"
+      ],
+      "presence": "storefront",
+      "lat": 45.535875,
+      "lon": -122.703192,
+      "independent": true,
+      "fit_reason": "shop=furniture: home goods also sold by online retailers",
+      "confidence": "medium",
+      "address": "1829 Northwest 25th Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97210",
+      "kind": "furniture store",
+      "website": "https://hippdx.com/",
+      "notes": "Website not reached"
+    },
+    {
+      "name": "Turn2 Motorcycles",
+      "neighborhood": "Northwest District",
+      "category": "outdoors",
+      "sources": [
+        "https://www.openstreetmap.org/way/365711761"
+      ],
+      "presence": "storefront",
+      "lat": 45.537915,
+      "lon": -122.696503,
+      "independent": true,
+      "fit_reason": "shop=motorcycle: service-led; check how much stock is online-substitutable",
+      "confidence": "low",
+      "address": "2155 Northwest Wilson Street",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97210",
+      "kind": "motorcycle shop",
+      "website": "http://www.turn2motorcycles.com/",
+      "notes": "Flagged for review: shop=motorcycle: service-led; check how much stock is online-substitutable; Website not reached"
+    },
+    {
+      "name": "Mio Seafood Market",
+      "neighborhood": "Northwest District",
+      "category": "food",
+      "sources": [
+        "https://www.openstreetmap.org/way/365729022",
+        "https://www.miosushi.com/"
+      ],
+      "presence": "storefront",
+      "lat": 45.535379,
+      "lon": -122.687975,
+      "independent": true,
+      "fit_reason": "shop=seafood: fresh food; check how much stock is online-substitutable",
+      "confidence": "low",
+      "address": "1703 Northwest 16th Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97209",
+      "kind": "seafood market",
+      "website": "https://www.miosushi.com/",
+      "phone": "+1 503-221-1469",
+      "notes": "Flagged for review: shop=seafood: fresh food; check how much stock is online-substitutable"
+    },
+    {
+      "name": "Western Bike Works",
+      "neighborhood": "Northwest District",
+      "category": "outdoors",
+      "sources": [
+        "https://www.openstreetmap.org/way/367748849",
+        "https://www.westernbikeworks.com/"
+      ],
+      "presence": "storefront",
+      "lat": 45.530334,
+      "lon": -122.688803,
+      "independent": true,
+      "fit_reason": "shop=bicycle: leisure goods also sold by online retailers",
+      "confidence": "high",
+      "address": "1015 Northwest 17th Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97209",
+      "kind": "bike shop",
+      "website": "https://www.westernbikeworks.com/",
+      "phone": "+1-503-342-9985",
+      "hours": "Mo-Fr 10:00-19:00; Sa 10:00-18:00; Su 10:00-17:00"
+    },
+    {
+      "name": "Pro Photo Supply",
+      "neighborhood": "Northwest District",
+      "category": "tech",
+      "sources": [
+        "https://www.openstreetmap.org/way/367748864",
+        "https://prophotosupply.com/"
+      ],
+      "presence": "storefront",
+      "lat": 45.530952,
+      "lon": -122.690229,
+      "independent": true,
+      "fit_reason": "shop=photo: leisure goods also sold by online retailers",
+      "confidence": "high",
+      "address": "1112 Northwest 19th Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97209",
+      "website": "https://prophotosupply.com/",
+      "phone": "+1-503-241-1112",
+      "hours": "Mo-Fr 08:30-18:00; Sa 09:00-17:00"
+    },
+    {
+      "name": "Linnton Feed and Seed",
+      "neighborhood": "Linnton",
+      "category": "plants",
+      "sources": [
+        "https://www.openstreetmap.org/way/371555974"
+      ],
+      "presence": "storefront",
+      "lat": 45.600363,
+      "lon": -122.786554,
+      "independent": true,
+      "fit_reason": "shop=agrarian: tools goods also sold by online retailers",
+      "confidence": "medium",
+      "address": "10920 Northwest Saint Helens Road",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97231",
+      "kind": "garden and farm store",
+      "website": "http://linntonfeed.com/",
+      "phone": "+1-503-286-1291",
+      "notes": "Website not reached"
+    },
+    {
+      "name": "Nature's Pet",
+      "neighborhood": "Northwest District",
+      "category": "pets",
+      "sources": [
+        "https://www.openstreetmap.org/way/421930135",
+        "https://naturespetmarket.com/"
+      ],
+      "presence": "storefront",
+      "lat": 45.523871,
+      "lon": -122.694758,
+      "independent": true,
+      "fit_reason": "shop=pet: everyday goods also sold by online retailers",
+      "confidence": "high",
+      "address": "111 Northwest 21st Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97209",
+      "kind": "pet store",
+      "website": "https://naturespetmarket.com/"
+    },
+    {
+      "name": "Lauro Russo Gallery",
+      "neighborhood": "Northwest District",
+      "category": "crafts",
+      "sources": [
+        "https://www.openstreetmap.org/way/428700191",
+        "https://www.laurarusso.com/"
+      ],
+      "presence": "storefront",
+      "lat": 45.528713,
+      "lon": -122.694831,
+      "independent": true,
+      "fit_reason": "shop=art: leisure goods also sold by online retailers",
+      "confidence": "high",
+      "address": "805 Northwest 21st Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97209",
+      "kind": "art store",
+      "website": "https://www.laurarusso.com/"
+    },
+    {
+      "name": "Nob Hill Shoe Repair",
+      "neighborhood": "Northwest District",
+      "category": "crafts",
+      "sources": [
+        "https://www.openstreetmap.org/way/428700195"
+      ],
+      "presence": "storefront",
+      "lat": 45.526542,
+      "lon": -122.694693,
+      "independent": true,
+      "fit_reason": "craft=shoemaker: may be a local maker selling goods",
+      "confidence": "low",
+      "address": "511 Northwest 21st Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97209",
+      "kind": "shoe repair shop",
+      "notes": "Flagged for review: craft=shoemaker: may be a local maker selling goods"
+    },
+    {
+      "name": "BASCO Appliances",
+      "neighborhood": "Linnton",
+      "category": "kitchen",
+      "sources": [
+        "https://www.openstreetmap.org/way/1068900551"
+      ],
+      "presence": "storefront",
+      "lat": 45.55638,
+      "lon": -122.734495,
+      "independent": true,
+      "fit_reason": "shop=appliance: home goods also sold by online retailers",
+      "confidence": "medium",
+      "address": "4650 Northwest Saint Helens Road",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97210",
+      "kind": "appliance store",
+      "website": "https://www.bascoappliances.com/outlet",
+      "phone": "+1 503 2264045",
+      "hours": "Mo-Fr 08:00-17:00, Sa 09:00-17:00",
+      "notes": "Website not reached"
+    },
+    {
+      "name": "Souvenir photos",
+      "neighborhood": "Arlington Heights",
+      "category": "tech",
+      "sources": [
+        "https://www.openstreetmap.org/way/1126394828"
+      ],
+      "presence": "storefront",
+      "lat": 45.509961,
+      "lon": -122.715104,
+      "independent": true,
+      "fit_reason": "shop=photo: leisure goods also sold by online retailers",
+      "confidence": "medium",
+      "city": "Portland",
+      "region": "OR"
+    },
+    {
+      "name": "PTFC Authentics",
+      "neighborhood": "Goose Hollow",
+      "category": "style",
+      "sources": [
+        "https://www.openstreetmap.org/way/1290590359",
+        "https://ptfcauthentics.com/"
+      ],
+      "presence": "storefront",
+      "lat": 45.522431,
+      "lon": -122.69239,
+      "independent": true,
+      "fit_reason": "shop=clothes: style goods also sold by online retailers",
+      "confidence": "high",
+      "address": "1844 Southwest Morrison Street",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97205",
+      "kind": "clothing store",
+      "website": "https://ptfcauthentics.com/",
+      "hours": "Tu-Sa 11:00-17:00"
+    }
+  ]
+}

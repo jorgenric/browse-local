@@ -64,6 +64,23 @@ export interface BuiltShop {
   osmUrl: string;
 }
 
+/**
+ * Kinds left out of seed files (from the prototype's export): what the fit guide says doesn't fit (tobacco, vape,
+ * liquor, adult shops) and kinds that aren't places to browse (convenience stores, tyres, malls, opticians).
+ */
+export const DEFAULT_SKIP_KINDS = [
+  'convenience',
+  'tobacco',
+  'e-cigarette',
+  'alcohol',
+  'erotic',
+  'cannabis',
+  'tyres',
+  'mall',
+  'optician',
+  'mobile_industrial_equipment',
+];
+
 const titleCase = (s: string) =>
   s
     .toLowerCase()
@@ -78,6 +95,9 @@ export function neighborhoodName(config: SeedConfig, f: Feature): string {
 }
 
 export function districtName(config: SeedConfig, f: Feature): string | null {
+  const raw = String(f.properties[config.boundaries.nameField] ?? '').toUpperCase();
+  const exception = Object.entries(config.boundaries.districtByName ?? {}).find(([n]) => n.toUpperCase() === raw)?.[1];
+  if (exception) return exception;
   const field = config.boundaries.districtField;
   if (!field) return null;
   const code = String(f.properties[field] ?? '');
@@ -192,7 +212,15 @@ export function toSeedFiles(
   const out: Array<{ name: string; file: SeedFile }> = [];
   for (const [district, features] of groups) {
     const names = [...new Set(features.map((f) => neighborhoodName(config, f)))].sort();
-    const list = shops.filter((s) => s.fit !== 'out' && s.name && s.category && names.includes(s.neighborhood));
+    const skip = new Set(config.skipKinds ?? DEFAULT_SKIP_KINDS);
+    const list = shops.filter(
+      (s) =>
+        s.fit !== 'out' &&
+        s.name &&
+        s.category &&
+        names.includes(s.neighborhood) &&
+        !(s.osmKind && skip.has(s.osmKind)),
+    );
     const file: SeedFile = {
       format: SEED_FORMAT,
       community: {

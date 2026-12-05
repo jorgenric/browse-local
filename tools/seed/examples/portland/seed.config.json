@@ -15,13 +15,18 @@
       "SEUL": "Southeast",
       "NECN": "Northeast",
       "NPNS": "North",
-      "NWNW": "Northwest & Downtown",
+      "NWNW": "Northwest",
       "SWNI": "Southwest",
       "SWCS": "Southwest"
     },
     "source": "https://www.portlandmaps.com/arcgis/rest/services/Public/Boundaries/MapServer/1",
     "titleCase": true,
-    "sharedSeparator": "/"
+    "sharedSeparator": "/",
+    "districtByName": {
+      "PORTLAND DOWNTOWN": "Downtown",
+      "OLD TOWN": "Downtown",
+      "PEARL DISTRICT": "Downtown"
+    }
   },
   "area": [
     "PARKROSE",

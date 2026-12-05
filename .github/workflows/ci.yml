@@ -39,6 +39,17 @@ jobs:
       - run: npm run format:check
       - run: npm run typecheck
       - run: npm test
+      # Portland is the first real instance (B-44): its setup, boundaries and seed files must load into a fresh database.
+      - name: Portland's instance data loads into a fresh database
+        run: |
+          PGPASSWORD=browse_local createdb -h localhost -U browse_local portland
+          seeds=$(for f in instances/portland/seeds/*.json; do printf -- '--seed ../../%s ' "$f"; done)
+          DATABASE_URL=postgres://browse_local:browse_local@localhost:5432/portland \
+            npm run setup -w @browse-local/db -- ../../instances/portland/setup.json --boundaries ../../instances/portland/neighborhoods.geojson $seeds
+          q() { PGPASSWORD=browse_local psql -h localhost -U browse_local -d portland -tAc "$1"; }
+          test "$(q "SELECT count(*) FROM neighborhoods")" -eq 81
+          test "$(q "SELECT count(*) FROM neighborhoods WHERE boundary IS NOT NULL")" -eq 81
+          test "$(q "SELECT count(*) FROM shops WHERE review_status = 'listed'")" -gt 300
 
   browser:
     name: Build, start, browser tests, accessibility and page size

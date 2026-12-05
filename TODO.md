@@ -141,6 +141,7 @@ Ported from the prototype, each with unit tests.
 **Setting up instances**
 
 - [ ] **B-44** Portland as the first instance: import the prototype's neighborhoods, categories and seed files [P1]
+  - Data ready 2026-12-04: [instances/portland](instances/portland/) has the setup file (7 districts, 81 neighborhoods, 15 categories, from the prototype), official boundaries, and seven district seed files (1,269 shops) made with the seed tool from OpenStreetMap and the prototype's website checks; CI loads it all into a fresh database on every push. Still to do, by the home organization: real super admins and first admins, deploying, and loading it
 
 **Later**
 

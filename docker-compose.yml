@@ -30,6 +30,15 @@ services:
     environment:
       DATABASE_URL: postgres://browse_local:${POSTGRES_PASSWORD:-browse_local}@db:5432/browse_local
       PORT: 8080
+      # The instance's settings from .env (see .env.example for each one).
+      HASH_SALT: ${HASH_SALT:-}
+      SECRET_KEY: ${SECRET_KEY:-}
+      SITE_URL: ${SITE_URL:-}
+      POSTMARK_TOKEN: ${POSTMARK_TOKEN:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      CDN_PURGE_URL: ${CDN_PURGE_URL:-}
+      CDN_PURGE_TOKEN: ${CDN_PURGE_TOKEN:-}
+      GEOCODER_URL: ${GEOCODER_URL:-}
       # Photos go in this volume unless S3_ENDPOINT and S3_BUCKET point at a bucket (see .env.example).
       S3_ENDPOINT: ${S3_ENDPOINT:-}
       S3_BUCKET: ${S3_BUCKET:-}

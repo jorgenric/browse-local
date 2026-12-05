@@ -374,7 +374,7 @@ export const users = pgTable('users', {
   id: uuid('id').primaryKey().defaultRandom(),
   email: text('email').notNull().unique(), // stored lowercased
   name: text('name'),
-  // Super admins' authenticator-app secret (decision 0026). To be encrypted at rest before launch (B-28).
+  // Super admins' authenticator-app secret (decision 0026), encrypted at rest by the web app (lib/secrets.ts).
   totpSecret: text('totp_secret'),
   lastSignInAt: timestamp('last_sign_in_at', { withTimezone: true }),
   createdAt: created(),

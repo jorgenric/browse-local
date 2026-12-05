@@ -7,6 +7,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { and, eq, gt, isNull, sql } from 'drizzle-orm';
 import type { AstroCookies } from 'astro';
 import { getDb } from './db.ts';
+import { decryptSecret, encryptSecret } from './secrets.ts';
 
 export const SESSION_COOKIE = 'bl_session';
 const LINK_MINUTES = 15;
@@ -136,9 +137,15 @@ export async function completeSecondFactor(cookies: AstroCookies, code: string, 
   const user = await getSessionUser(cookies);
   if (!db || !token || !user?.superAdmin) return false;
   const [row] = await db.select({ secret: users.totpSecret }).from(users).where(eq(users.id, user.id));
-  const secret = row?.secret ?? newSecret;
+  // Stored encrypted (secrets.ts); one saved before encryption is re-saved encrypted once it's used.
+  const stored = row?.secret ? decryptSecret(row.secret) : null;
+  const secret = stored?.secret ?? newSecret;
   if (!secret || !(await verifyTotp(secret, code))) return false;
-  if (!row?.secret) await db.update(users).set({ totpSecret: secret }).where(eq(users.id, user.id));
+  if (!stored || stored.legacy)
+    await db
+      .update(users)
+      .set({ totpSecret: encryptSecret(secret) })
+      .where(eq(users.id, user.id));
   await db
     .update(sessions)
     .set({ secondFactorAt: new Date() })

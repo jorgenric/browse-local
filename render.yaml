@@ -12,6 +12,17 @@ services:
         fromDatabase:
           name: browse-local-db
           property: connectionString
+      # Generated once by Render and kept: the salt for reporters' and likes' hashes, and the key for stored secrets.
+      - key: HASH_SALT
+        generateValue: true
+      - key: SECRET_KEY
+        generateValue: true
+      - key: SITE_URL
+        sync: false
+      - key: POSTMARK_TOKEN
+        sync: false
+      - key: MAIL_FROM
+        sync: false
       # Photos need a bucket on Render: its disks are wiped on each deploy. Fill these in after the first deploy.
       - key: S3_ENDPOINT
         sync: false

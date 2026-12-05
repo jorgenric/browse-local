@@ -35,3 +35,7 @@ backups/
 # Local photo storage
 data/storage/
 apps/web/data/
+
+# Seed tool runs
+tools/seed/examples/*/data/
+tools/seed/examples/*/out/

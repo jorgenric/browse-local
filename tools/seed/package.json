@@ -6,6 +6,18 @@
   "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {
-    "typecheck": "tsc -p tsconfig.json"
+    "seed": "tsx src/index.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "bin": {
+    "browse-local-seed": "src/index.ts"
+  },
+  "dependencies": {
+    "@browse-local/rules": "*",
+    "tsx": "^4.23.15"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
   }
 }

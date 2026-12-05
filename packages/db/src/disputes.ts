@@ -87,7 +87,7 @@ export async function hasOverdueDispute(db: Conn, shopId: string, now = new Date
       and(
         eq(claims.shopId, shopId),
         eq(claims.status, 'disputed'),
-        sql`coalesce(${claims.verifiedAt}, ${claims.createdAt}) <= ${cutoff}`,
+        sql`coalesce(${claims.verifiedAt}, ${claims.createdAt}) <= ${cutoff.toISOString()}::timestamptz`,
       ),
     )
     .limit(1);

@@ -216,6 +216,11 @@ export const shops = pgTable(
     // A permanent closure waits for a code sent through a second channel (decision 0012).
     closingCodeHash: text('closing_code_hash'),
     closingCodeExpiresAt: timestamp('closing_code_expires_at', { withTimezone: true }),
+    // The weekly website check (B-40): when, what it found ('ok', 'dead', 'spam'), and failures in a row. A site taken
+    // over by spam isn't linked from the page.
+    websiteCheckedAt: timestamp('website_checked_at', { withTimezone: true }),
+    websiteStatus: text('website_status'),
+    websiteFailures: integer('website_failures').notNull().default(0),
     // When an owner last confirmed the page's details are current (decision 0005): reminders every 6 months, and
     // "may be out of date" after 12.
     detailsConfirmedAt: timestamp('details_confirmed_at', { withTimezone: true }),

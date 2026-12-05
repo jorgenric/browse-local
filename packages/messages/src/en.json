@@ -918,5 +918,6 @@
   "owner.error.disputed": "The page is locked during a dispute. You can still set the shop's status.",
   "admin.disputeOverdue": "Waited more than 14 days: the home organization decides, so only a super admin can settle it.",
   "disputes.overdueSubject": "A dispute on {shop} needs the home organization",
-  "disputes.overdueText": "A dispute about who runs {shop} on Browse Local has waited more than 14 days for an admin decision, so it comes to the home organization. A super admin can settle it from the admin queue: {link}"
+  "disputes.overdueText": "A dispute about who runs {shop} on Browse Local has waited more than 14 days for an admin decision, so it comes to the home organization. A super admin can settle it from the admin queue: {link}",
+  "shop.reportKinds.website": "The website looks dead or taken over (from the weekly check)"
 }

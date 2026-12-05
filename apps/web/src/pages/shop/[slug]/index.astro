@@ -38,6 +38,8 @@ const storefrontPhoto = photos.find((p) => p.kind === 'storefront');
 const logo = photos.find((p) => p.kind === 'logo');
 const gallery = photos.filter((p) => p.kind === 'interior' || p.kind === 'owner');
 const u = places ? urls(places) : null;
+// A site the weekly check found taken over by spam isn't linked (B-40).
+const website = shop.websiteStatus === 'spam' ? null : shop.website;
 const claimed = shop.pageStatus === 'claimed';
 const address = shop.streetNumber != null && shop.street ? `${shop.streetNumber} ${shop.street}` : shop.place;
 const backHref = hood && u ? u.hood(hood.slug) : '/';
@@ -81,7 +83,7 @@ const jsonLd = jsonLdText(
     postcode: shop.postcode,
     country: settings.country,
     phone: shop.phone,
-    website: shop.website,
+    website,
     lat: shop.lat,
     lon: shop.lon,
     hours: shop.hours,
@@ -154,7 +156,7 @@ const jsonLd = jsonLdText(
       <p class="actions">
         {tel && <a class="btn btn-primary" href={tel}>{t('shop.call')}</a>}
         {directions && <a class="btn" href={directions} rel="noopener">{t('shop.directions')}</a>}
-        {shop.website && <a class="btn" href={shop.website} rel="noopener">{t('shop.website')}</a>}
+        {website && <a class="btn" href={website} rel="noopener">{t('shop.website')}</a>}
         <button class="btn like" type="button" data-like={shop.slug} aria-pressed="false" title={t('shop.likeHint')}>♡ {t('shop.like')}</button>
       </p>
       {tel && <p class="muted small">{t('shop.callTip')}</p>}

@@ -9,6 +9,7 @@ import {
   getSettingsRow,
   lapseInactiveRoles,
   openDisputes,
+  runWebsiteChecks,
   superAdminEmails,
   settleDueMemberships,
   type Db,
@@ -115,6 +116,15 @@ export const JOBS: Job[] = [
         sent++;
       }
       return `dispute-escalations: ${sent} sent to the home organization`;
+    },
+  },
+  {
+    // Shops' own websites, about once a week each (B-40): taken over by spam, or dead two weeks running, goes to admins.
+    name: 'website-checks',
+    cron: '0 5 * * *',
+    async run(db) {
+      const found = await runWebsiteChecks(db, { limit: 300 });
+      return `website-checks: ${found.ok} ok, ${found.dead} not answering, ${found.spam} taken over`;
     },
   },
   {

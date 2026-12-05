@@ -48,6 +48,8 @@ describe.skipIf(!url)('worker', () => {
   });
 
   it('runs every job once without error', async () => {
-    for (const job of JOBS) expect(await job.run(db)).toMatch(new RegExp(`^${job.name}:`));
+    // The website check reaches out to real sites; it has its own test with a fake fetch in packages/db.
+    for (const job of JOBS.filter((j) => j.name !== 'website-checks'))
+      expect(await job.run(db)).toMatch(new RegExp(`^${job.name}:`));
   });
 });

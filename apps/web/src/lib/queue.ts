@@ -57,6 +57,8 @@ const REPORT_ACTIONS: Record<string, ActionId[]> = {
   closed: ['confirm-open', 'mark-closed', 'dismiss'],
   moved: ['mark-fixed', 'send-to-owner', 'dismiss'],
   'wrong-info': ['mark-fixed', 'send-to-owner', 'dismiss'],
+  // From the weekly website check (B-40): fix the link in Shop fixes, or tell the owner.
+  website: ['send-to-owner', 'mark-fixed', 'dismiss'],
   'not-independent': ['independence-unconfirmed', 'revoke-claim', 'dismiss'],
   photo: ['hide-photo', 'dismiss'],
   other: ['mark-fixed', 'send-to-owner', 'dismiss'],

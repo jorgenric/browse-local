@@ -238,3 +238,13 @@ test('seed with an LLM: the prompt, checking a file, importing unconfirmed, and 
   await page.goto('/shop/lanternlight-books/');
   await expect(page.getByRole('heading', { level: 1, name: 'Lanternlight Books' })).toBeVisible();
 });
+
+test('the OpenStreetMap corrections list opens for admins', async ({ page }) => {
+  once();
+  await signInAs(page, 'moderator@riverton.example', '/admin/');
+  await page.getByRole('link', { name: 'OpenStreetMap corrections' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Corrections for OpenStreetMap' })).toBeVisible();
+  const csv = await page.request.get('/api/admin/osm-corrections?format=csv');
+  expect(csv.status()).toBe(200);
+  expect(await csv.text()).toMatch(/^name,osm,closed,moved,tag,value,verified by/);
+});

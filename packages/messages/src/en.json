@@ -972,5 +972,20 @@
   "digest.newShop": "New: {name}",
   "digest.newPage": "{name} has a new owner's page",
   "digest.update": "{name}: {text}",
-  "digest.footer": "You signed up for this. Unsubscribe in one click: {link}"
+  "digest.footer": "You signed up for this. Unsubscribe in one click: {link}",
+  "osm.title": "Corrections for OpenStreetMap",
+  "osm.link": "OpenStreetMap corrections",
+  "osm.lede": "Shop facts come from OpenStreetMap, whose license asks for improvements to be shared back. These are facts admins and owners verified that the map may not have yet. OpenStreetMap asks for edits by people, not bots: open each one in the map's editor (you'll need a free OpenStreetMap account), check it, apply it, then mark it sent here.",
+  "osm.csv": "Download as CSV",
+  "osm.json": "Download as JSON",
+  "osm.none": "Nothing to send right now.",
+  "osm.onMap": "OpenStreetMap {type} {id}",
+  "osm.edit": "Edit in OpenStreetMap",
+  "osm.closed": "Closed for good: in OpenStreetMap, remove the shop or mark it disused, following local mappers' practice.",
+  "osm.moved": "Position corrected to {lat}, {lon}",
+  "osm.remove": "(remove this tag)",
+  "osm.byOwner": "from the owner",
+  "osm.byAdmin": "checked by an admin",
+  "osm.markSent": "Mark as sent",
+  "osm.marked": "{name} marked as sent. It comes back here only if something changes again."
 }

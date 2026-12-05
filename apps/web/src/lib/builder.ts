@@ -106,7 +106,12 @@ export async function publish(m: Member): Promise<'published' | 'submitted' | 'n
       .insert(shopContent)
       .values({ shopId: m.shop.id, ...live })
       .onConflictDoUpdate({ target: shopContent.shopId, set: live });
-    if (hours && hours !== m.shop.hours) await tx.update(shops).set({ hours }).where(eq(shops.id, m.shop.id));
+    // The owner's hours are the owner's fact now (for corrections sent back to OpenStreetMap, B-48).
+    if (hours && hours !== m.shop.hours)
+      await tx
+        .update(shops)
+        .set({ hours, factSources: { ...m.shop.factSources, hours: 'owner' } })
+        .where(eq(shops.id, m.shop.id));
     // Publishing counts as confirming the page is current (decision 0005).
     await tx.update(shops).set({ detailsConfirmedAt: new Date() }).where(eq(shops.id, m.shop.id));
     if (review)

@@ -1,0 +1,125 @@
+---
+// Corrections for OpenStreetMap (B-48): facts admins and owners verified that the map may not have yet, for a person to
+// apply in the map's own editor. Moderators and up mark a shop as sent once it's done there.
+import Base from '../../../layouts/Base.astro';
+import { markSentToOsm, osmCorrections } from '@browse-local/db';
+import { checkRole } from '@browse-local/rules';
+import { t } from '../../../i18n/index.ts';
+import { getSessionUser } from '../../../lib/auth.ts';
+import { currentAdmin } from '../../../lib/admin.ts';
+import { getDb } from '../../../lib/db.ts';
+import { getSettings } from '../../../lib/settings.ts';
+
+const who = await currentAdmin(Astro.cookies);
+if (!who) {
+  const user = await getSessionUser(Astro.cookies);
+  if (!user?.complete) return Astro.redirect(`/signin/?next=${encodeURIComponent('/admin/osm/')}`, 303);
+  return Astro.rewrite('/404');
+}
+const { timeZone } = await getSettings();
+const canMark = checkRole(who.admin, 'hide-listing').ok;
+let sent: string | null = null;
+if (Astro.request.method === 'POST' && canMark) {
+  const form = await Astro.request.formData();
+  const slug = String(form.get('slug') ?? '');
+  if (await markSentToOsm(getDb()!, who.admin, slug, { timeZone })) sent = String(form.get('name') ?? slug);
+}
+const list = await osmCorrections(getDb()!, { timeZone });
+---
+<Base title={t('osm.title')}>
+  <div class="osm">
+    <p class="small"><a href="/admin/">{t('admin.title')}</a></p>
+    <h1>{t('osm.title')}</h1>
+    <p class="muted">{t('osm.lede')}</p>
+    <p class="buttons">
+      <a class="btn" href="/api/admin/osm-corrections?format=csv" download>{t('osm.csv')}</a>
+      <a class="btn" href="/api/admin/osm-corrections?format=json" download>{t('osm.json')}</a>
+    </p>
+    {sent && <p class="card notice" role="status">{t('osm.marked', { name: sent })}</p>}
+    {list.length === 0 && <p class="muted">{t('osm.none')}</p>}
+    <ul class="list">
+      {
+        list.map((c) => (
+          <li class="card">
+            <h2>
+              <a href={`/shop/${c.slug}/`}>{c.name}</a>
+            </h2>
+            <p class="small">
+              <a href={c.osm.url} rel="noopener">
+                {t('osm.onMap', { type: c.osm.type, id: c.osm.id })}
+              </a>{' '}
+              ·{' '}
+              <a href={c.osm.editUrl} rel="noopener">
+                {t('osm.edit')}
+              </a>
+            </p>
+            {c.closed && <p class="warn">{t('osm.closed')}</p>}
+            {c.moved && <p>{t('osm.moved', { lat: c.moved.lat.toFixed(6), lon: c.moved.lon.toFixed(6) })}</p>}
+            {c.tags.length > 0 && (
+              <table class="small">
+                <tbody>
+                  {c.tags.map((tag) => (
+                    <tr>
+                      <th scope="row">
+                        <code>{tag.tag}</code>
+                      </th>
+                      <td>{tag.value ?? t('osm.remove')}</td>
+                      <td class="muted">{t(tag.by === 'owner' ? 'osm.byOwner' : 'osm.byAdmin')}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+            {canMark && (
+              <form method="post">
+                <input type="hidden" name="slug" value={c.slug} />
+                <input type="hidden" name="name" value={c.name} />
+                <button class="btn" type="submit">{t('osm.markSent')}</button>
+              </form>
+            )}
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</Base>
+<style>
+  .osm {
+    max-width: 760px;
+  }
+  .notice {
+    padding: 0.8rem 1rem;
+  }
+  .buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .list {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: 0.8rem;
+  }
+  .list li {
+    padding: 0.9rem 1rem;
+  }
+  h2 {
+    font-size: 1.1rem;
+    margin: 0;
+  }
+  table {
+    border-collapse: collapse;
+    margin: 0.4rem 0;
+  }
+  th,
+  td {
+    text-align: left;
+    padding: 0.15rem 0.9rem 0.15rem 0;
+    overflow-wrap: anywhere;
+  }
+  .warn {
+    border-left: 4px solid var(--closed);
+    padding-left: 0.6rem;
+  }
+</style>

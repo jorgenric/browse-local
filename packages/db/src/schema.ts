@@ -202,6 +202,9 @@ export const shops = pgTable(
     fit: fitTier('fit'),
     fitReason: text('fit_reason'),
     osmUrl: text('osm_url'),
+    // When this shop's corrections were last sent back to OpenStreetMap (B-48).
+    osmExportedAt: timestamp('osm_exported_at', { withTimezone: true }),
+    osmExported: jsonb('osm_exported').$type<Record<string, unknown>>(), // what was sent, so only new changes show
     // Where each fact came from, e.g. { "address": "osm", "phone": "website" }, plus seed sources and confidence.
     factSources: jsonb('fact_sources').$type<Partial<Record<string, FactSource>>>().notNull().default({}),
     seedSources: text('seed_sources').array().notNull().default([]),

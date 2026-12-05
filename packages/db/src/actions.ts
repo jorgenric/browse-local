@@ -292,7 +292,11 @@ const EFFECTS: Partial<Record<ActionId, Effect>> = {
     await tx.update(shopContent).set({ review: 'approved', reviewNote: null }).where(eq(shopContent.shopId, shop.id));
     // The hours were part of the details; they apply now.
     const hours = content.draft ? draftHours(normalizeDraft(content.draft)) : null;
-    if (hours) await tx.update(shops).set({ hours }).where(eq(shops.id, shop.id));
+    if (hours)
+      await tx
+        .update(shops)
+        .set({ hours, factSources: { ...shop.factSources, hours: 'owner' } })
+        .where(eq(shops.id, shop.id));
     return { before: 'Page details waiting', after: 'Page details shown' };
   },
   'mark-closed': async (tx, shop, _p, _r, now) => {

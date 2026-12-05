@@ -56,7 +56,7 @@ const TABS = ['mine', 'all', 'scheduled', 'flagged', 'log'] as const;
   <div class="admin">
     <h1>{t('admin.title')}</h1>
     <p class="muted">{t('admin.whoami', { name: admin.name, role: admin.role, home: admin.homeLabel })}</p>
-    <p class="buttons"><a class="btn" href="/admin/content/">{t('content.link')}</a> <a class="btn" href="/admin/governance/">{t('gov.link')}</a></p>
+    <p class="buttons"><a class="btn" href="/admin/content/">{t('content.link')}</a> <a class="btn" href="/admin/governance/">{t('gov.link')}</a> <a class="btn" href="/admin/osm/">{t('osm.link')}</a></p>
     <nav class="tabs" aria-label={t('admin.title')}>
       {TABS.map((k) => <a href={`/admin/?tab=${k}`} aria-current={tab === k ? 'page' : undefined}>{t(`admin.tab.${k}`)}</a>)}
     </nav>

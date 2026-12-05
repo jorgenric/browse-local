@@ -162,6 +162,13 @@
       "when": 1796450158503,
       "tag": "0022_digests",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796489487694,
+      "tag": "0023_osm_export",
+      "breakpoints": true
     }
   ]
 }

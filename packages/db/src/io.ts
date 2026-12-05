@@ -326,6 +326,7 @@ export async function importSeedFile(
       independent: shop.independent ?? null,
       fitReason: shop.fit_reason ?? null,
       seedSources: shop.sources,
+      osmUrl: shop.sources.find((u) => /openstreetmap\.org\/(node|way|relation)\/\d+/.test(u)) ?? null,
       seedConfidence: shop.confidence ?? null,
       confirmedAt: listed ? new Date() : null,
     });

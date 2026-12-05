@@ -1,6 +1,6 @@
 // Photos (B-32, decision 0036): uploads are checked, turned upright, stripped of location and camera data, and saved in
 // a few fixed widths as WebP. The original file is never kept. Storefront and logo photos replace the previous one.
-import { photos, reports } from '@browse-local/db';
+import { fileReport, photos, type FiledReport } from '@browse-local/db';
 import { and, asc, eq, inArray, ne } from 'drizzle-orm';
 import sharp from 'sharp';
 import { getDb } from './db.ts';
@@ -117,13 +117,12 @@ export async function photosFor(shopId: string, opts: { includeHidden?: boolean 
 }
 
 /** A shopper's "report this photo": goes to the admins with the photo attached; the photo stays up until they act. */
-export async function reportPhoto(shopId: string, photoId: string, reporterHash: string): Promise<boolean> {
+export async function reportPhoto(shopId: string, photoId: string, reporterHash: string): Promise<FiledReport | null> {
   const db = getDb()!;
   const [photo] = await db
     .select({ id: photos.id })
     .from(photos)
     .where(and(eq(photos.id, photoId), eq(photos.shopId, shopId), eq(photos.status, 'live')));
-  if (!photo) return false;
-  await db.insert(reports).values({ shopId, kind: 'photo', photoId, reporterHash });
-  return true;
+  if (!photo) return null;
+  return fileReport(db, { shopId, kind: 'photo', note: null, reporterHash, photoId });
 }

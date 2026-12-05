@@ -9,7 +9,7 @@ import { MAX_EDITORS, UPDATE_TAGS, memberOf, teamOf, updatesFor } from '../../..
 import { getSettings } from '../../../../lib/settings.ts';
 import { OWNER_KINDS, photoUrl, photosFor } from '../../../../lib/photos.ts';
 import { actionLabel, immediateFor, noticesFor } from '../../../../lib/admin.ts';
-import { ownersOf } from '@browse-local/db';
+import { ownersOf, reportsForOwners } from '@browse-local/db';
 import { getDb } from '../../../../lib/db.ts';
 
 const slug = Astro.params.slug ?? '';
@@ -38,6 +38,8 @@ const DONE: Record<string, MessageKey> = {
   'photo-removed': 'owner.photoRemoved',
   objected: 'owner.done.objected',
   confirmed: 'owner.confirmed',
+  'report-fixed': 'reports.done.fixed',
+  'report-escalate': 'reports.done.escalated',
   'owner-approved': 'owners.done.approved',
   'owner-objected': 'owners.done.objected',
   'owner-removal': 'owners.done.removal',
@@ -50,6 +52,7 @@ const errorText = error
   ? t((error.startsWith('owners-') ? `owners.error.${error.slice(7)}` : error === 'pending' ? 'owners.error.pending' : `owner.error.${error}`) as MessageKey)
   : null;
 const owners = await ownersOf(getDb()!, shop.id);
+const openReports = await reportsForOwners(getDb()!, shop.id);
 const acting = owner && !m.pending;
 const others = owners.filter((o) => o.userId !== m.userId && (o.status === 'active' || o.status === 'removal-pending'));
 const day = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : '');
@@ -145,6 +148,40 @@ const STATUSES = ['open', 'temporarily-closed', 'closing', 'moved'] as const;
             <button class="btn btn-primary" type="submit">{t('owner.confirm')}</button>
           </p>
         </form>
+      )
+    }
+
+    {
+      openReports.length > 0 && (
+        <section id="reports" aria-labelledby="reports-h">
+          <h2 id="reports-h">{t('reports.title')}</h2>
+          <p class="muted">{t('reports.hint')}</p>
+          <ul class="rows">
+            {openReports.map((r) => (
+              <li class="card report-row">
+                <span>
+                  <strong>{t(`shop.reportKinds.${r.kind}` as MessageKey)}</strong> · {day(r.createdAt)}
+                  {r.note && <> · {r.note}</>}
+                  {r.escalatedAt && <span class="muted"> · {t('reports.withAdmins')}</span>}
+                </span>
+                {!r.escalatedAt && (
+                  <span class="buttons">
+                    <form method="post" action="/api/owner/report-fixed">
+                      <input type="hidden" name="slug" value={shop.slug} />
+                      <input type="hidden" name="id" value={r.id} />
+                      <button class="btn btn-primary" type="submit">{t('reports.fixed')}</button>
+                    </form>
+                    <form method="post" action="/api/owner/report-escalate">
+                      <input type="hidden" name="slug" value={shop.slug} />
+                      <input type="hidden" name="id" value={r.id} />
+                      <button class="btn" type="submit">{t('reports.escalate')}</button>
+                    </form>
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
       )
     }
 
@@ -465,6 +502,13 @@ const STATUSES = ['open', 'temporarily-closed', 'closing', 'moved'] as const;
     aspect-ratio: 4 / 3;
     object-fit: cover;
     border-radius: 8px;
+  }
+  .report-row {
+    flex-wrap: wrap;
+  }
+  .buttons {
+    display: flex;
+    gap: 0.5rem;
   }
   .owner-row {
     flex-wrap: wrap;

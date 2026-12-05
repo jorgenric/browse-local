@@ -684,6 +684,9 @@ export const reports = pgTable(
     reporterHash: text('reporter_hash'),
     status: reportStatus('status').notNull().default('open'),
     routedTo: uuid('routed_to').references(() => users.id, { onDelete: 'set null' }),
+    // Reports go to the owner first (decision 0005); this is when one reached the admin queue: at once for unclaimed
+    // pages, eligibility reports and three alike within 30 days, after 10 days otherwise, or when the owner passes it on.
+    escalatedAt: timestamp('escalated_at', { withTimezone: true }),
     createdAt: created(),
   },
   (t) => [index('reports_status_idx').on(t.status, t.createdAt)],

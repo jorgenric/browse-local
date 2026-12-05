@@ -8,6 +8,7 @@ import {
   objectToOwner,
   objectToRemoval,
   objectToScheduled,
+  ownerSettlesReport,
   releasePage,
   startRemoval,
 } from '@browse-local/db';
@@ -175,6 +176,17 @@ export const POST: APIRoute = async ({ params, request, cookies, redirect, url }
       const r = await releasePage(getDb()!, { id: m.userId, email: m.email }, m.shop.id);
       if (r === 'ok') await refresh(slug);
       return r === 'ok' ? redirect(`/shop/${slug}/?released=1`, 303) : back(`error=owners-${r}`, '#owners');
+    }
+    case 'report-fixed':
+    case 'report-escalate': {
+      const ok = await ownerSettlesReport(
+        getDb()!,
+        { id: m.userId, email: m.email },
+        m.shop.id,
+        field(form, 'id'),
+        params.action === 'report-fixed' ? 'fixed' : 'escalate',
+      );
+      return back(ok ? `done=${params.action}` : 'error=report', '#reports');
     }
     case 'confirm-details':
       await confirmDetails(m);

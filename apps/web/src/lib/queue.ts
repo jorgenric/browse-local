@@ -17,7 +17,7 @@ import {
   type ActionParams,
 } from '@browse-local/db';
 import type { ActionId, AdminUser } from '@browse-local/rules';
-import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import { getDb } from './db.ts';
 
 export type QueueKind =
@@ -85,7 +85,7 @@ export async function loadQueue(): Promise<QueueItem[]> {
     .innerJoin(shops, eq(shops.id, reports.shopId))
     .leftJoin(neighborhoods, eq(neighborhoods.id, shops.neighborhoodId))
     .leftJoin(photos, eq(photos.id, reports.photoId))
-    .where(inArray(reports.status, ['open', 'routed']));
+    .where(and(inArray(reports.status, ['open', 'routed']), isNotNull(reports.escalatedAt)));
   for (const row of reportRows)
     items.push({
       key: `report:${row.r.id}`,

@@ -5,6 +5,7 @@ import {
   applyDueChanges,
   claimNudge,
   dueNudges,
+  escalateDueReports,
   getSettingsRow,
   lapseInactiveRoles,
   settleDueMemberships,
@@ -69,8 +70,9 @@ export const JOBS: Job[] = [
       const actions = await applyDueActions(db);
       const changes = await applyDueChanges(db);
       const owners = await settleDueMemberships(db);
+      const reports = await escalateDueReports(db);
       if (actions.length || changes.length || owners.length) await purgeAll();
-      return `apply-due: ${actions.length} actions, ${changes.length} governance changes, ${owners.length} owner changes`;
+      return `apply-due: ${actions.length} actions, ${changes.length} governance changes, ${owners.length} owner changes, ${reports} reports to admins`;
     },
   },
   {

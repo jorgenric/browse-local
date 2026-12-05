@@ -121,7 +121,7 @@ test('photos: uploaded without location data, shown on the page, and reportable'
   await expect(page.getByRole('img', { name: 'The yarn wall' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Report this photo' }).click();
-  await expect(page.getByRole('status')).toContainText('An admin will look at that photo');
+  await expect(page.getByRole('status')).toContainText('will look at that photo');
 });
 
 test('the storefront builder saves a draft, previews it, and publishes', async ({ page, browser }) => {
@@ -197,4 +197,24 @@ test('"Still right" confirms the page is current', async ({ page }) => {
   await card.getByRole('button', { name: 'Still right' }).click();
   await expect(page.getByRole('status')).toContainText('Thanks: confirmed');
   await expect(page.locator('#confirm')).toContainText(`Last confirmed ${new Date().toISOString().slice(0, 10)}`);
+});
+
+test("a shopper's report on an owner page goes to the owners first", async ({ page, browser }) => {
+  test.skip(test.info().project.name !== 'desktop', 'changes data: runs once');
+  const anon = await browser.newContext({ baseURL: test.info().project.use.baseURL });
+  const shopper = await anon.newPage();
+  await shopper.goto(SHOP);
+  await shopper.locator('#report summary').click();
+  await shopper.getByLabel('Wrong hours, phone or address').check();
+  await shopper.getByLabel(/Anything that helps/).fill('Closed Mondays now');
+  await shopper.getByRole('button', { name: 'Send privately' }).click();
+  await expect(shopper.getByRole('status')).toContainText('Reports are private');
+  await anon.close();
+  expect((await lastMessage(page, owner))!.text).toContain('reported "Wrong hours, phone or address"');
+
+  await signIn(page, owner, TOOLS);
+  const row = page.locator('#reports li').filter({ hasText: 'Closed Mondays now' });
+  await row.getByRole('button', { name: 'Fixed' }).click();
+  await expect(page.getByRole('status')).toContainText('Marked fixed');
+  await expect(page.locator('#reports li').filter({ hasText: 'Closed Mondays now' })).toHaveCount(0);
 });

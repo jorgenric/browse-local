@@ -33,7 +33,7 @@ test('the private report form works without JavaScript', async ({ browser }) => 
   await page.getByLabel(/Anything that helps/).fill('Test report from the browser tests.');
   await page.getByRole('button', { name: 'Send privately' }).click();
   await expect(page).toHaveURL(/\?reported=1#report$/);
-  await expect(page.getByRole('status')).toContainText('An admin will look at it');
+  await expect(page.getByRole('status')).toContainText('Reports are private');
   await context.close();
 });
 

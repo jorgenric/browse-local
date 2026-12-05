@@ -16,7 +16,7 @@ async function report(page: Page, kind: string, note: string) {
   await page.getByLabel(kind).check();
   await page.getByLabel(/Anything that helps/).fill(note);
   await page.getByRole('button', { name: 'Send privately' }).click();
-  await expect(page.getByRole('status')).toContainText('An admin will look at it');
+  await expect(page.getByRole('status')).toContainText('Reports are private');
 }
 
 const card = (page: Page, text: string) =>

@@ -1,0 +1,67 @@
+---
+// A weekly digest of what's new here (B-39): the city always, a district or neighborhood once it has five listed shops
+// (decision 0003). No account; the address is confirmed before anything is sent.
+import { digestOffered, districts, neighborhoods } from '@browse-local/db';
+import { eq } from 'drizzle-orm';
+import { t } from '../i18n/index.ts';
+import { getDb } from '../lib/db.ts';
+
+interface Props {
+  kind: 'city' | 'district' | 'hood';
+  slug?: string;
+  name: string;
+}
+const { kind, slug, name } = Astro.props;
+const db = getDb();
+let id = '';
+if (db && kind === 'district' && slug) id = (await db.select({ id: districts.id }).from(districts).where(eq(districts.slug, slug)))[0]?.id ?? '';
+if (db && kind === 'hood' && slug) id = (await db.select({ id: neighborhoods.id }).from(neighborhoods).where(eq(neighborhoods.slug, slug)))[0]?.id ?? '';
+const offered = !!db && (kind === 'city' || !!id) && (await digestOffered(db, kind === 'city' ? { kind } : { kind, id }));
+---
+{
+  offered && (
+    <form class="card digest" method="post" action="/api/digest">
+      <input type="hidden" name="kind" value={kind} />
+      <input type="hidden" name="id" value={id} />
+      <label>
+        {t('digest.title', { place: name })}
+        <span class="hint">{t('digest.hint')}</span>
+        <span class="row">
+          <input type="email" name="email" required autocomplete="email" placeholder={t('digest.placeholder')} />
+          <button class="btn" type="submit">{t('digest.submit')}</button>
+        </span>
+      </label>
+    </form>
+  )
+}
+<style>
+  .digest {
+    padding: 1rem 1.1rem;
+    margin: 1.5rem 0;
+  }
+  .digest label {
+    display: grid;
+    gap: 0.35rem;
+    font-weight: 700;
+  }
+  .hint {
+    font-weight: 400;
+    font-size: 0.9rem;
+    color: var(--ink-2);
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .row input {
+    font: inherit;
+    flex: 1;
+    min-width: 14rem;
+    min-height: 44px;
+    padding: 0.4rem 0.7rem;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+  }
+</style>

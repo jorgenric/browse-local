@@ -759,6 +759,11 @@ export const digestSignups = pgTable(
     neighborhoodId: uuid('neighborhood_id').references(() => neighborhoods.id, { onDelete: 'cascade' }),
     confirmTokenHash: text('confirm_token_hash'),
     confirmedAt: timestamp('confirmed_at', { withTimezone: true }),
+    // A random token in every digest's unsubscribe link; it can only unsubscribe, so it's kept as it is.
+    unsubscribeToken: text('unsubscribe_token')
+      .notNull()
+      .default(sql`replace(gen_random_uuid()::text, '-', '')`),
+    lastSentAt: timestamp('last_sent_at', { withTimezone: true }),
     createdAt: created(),
   },
   (t) => [uniqueIndex('digest_signups_scope').on(t.email, t.districtId, t.neighborhoodId)],

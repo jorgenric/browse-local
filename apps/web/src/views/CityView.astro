@@ -1,6 +1,7 @@
 ---
 // The city page: every neighborhood on the map, linked and tinted by district, with the districts as buttons under it
 // (or the neighborhoods, in a community without districts), then the shopping blocks.
+import DigestSignup from '../components/DigestSignup.astro';
 import BlockList from '../components/BlockList.astro';
 import Intro from '../components/Intro.astro';
 import { getSettings } from '../lib/settings.ts';
@@ -64,6 +65,7 @@ const districtsShown = places.districts.filter((d) => d.shops.length);
 <Collections places={places} shops={places.shops} hoodSlugs={null} />
 <FeaturedPlaces heading={t('featured.title')} />
 <BlockList blocks={places.blocks} place={places.communityName} hrefFor={u.block} />
+<DigestSignup kind="city" name={places.communityName} />
 <style>
   .places ul {
     list-style: none;

@@ -1,0 +1,28 @@
+---
+// After signing up for a digest (B-39).
+import Base from '../../layouts/Base.astro';
+import { t, type MessageKey } from '../../i18n/index.ts';
+
+const error = Astro.url.searchParams.get('error');
+---
+<Base title={t('digest.pageTitle')}>
+  <div class="digest-page">
+    <h1>{t('digest.pageTitle')}</h1>
+    {
+      error ? (
+        <p class="card notice form-error" role="alert">{t(`digest.error.${error}` as MessageKey)}</p>
+      ) : (
+        <p class="card notice" role="status">{t('digest.sent')}</p>
+      )
+    }
+    <p><a href="/">{t('site.home')}</a></p>
+  </div>
+</Base>
+<style>
+  .digest-page {
+    max-width: 560px;
+  }
+  .notice {
+    padding: 0.8rem 1rem;
+  }
+</style>

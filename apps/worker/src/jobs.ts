@@ -4,7 +4,9 @@ import {
   applyDueActions,
   applyDueChanges,
   claimNudge,
+  dueDigests,
   dueNudges,
+  markDigestSent,
   escalateDueReports,
   getSettingsRow,
   lapseInactiveRoles,
@@ -125,6 +127,39 @@ export const JOBS: Job[] = [
     async run(db) {
       const found = await runWebsiteChecks(db, { limit: 300 });
       return `website-checks: ${found.ok} ok, ${found.dead} not answering, ${found.spam} taken over`;
+    },
+  },
+  {
+    // Region digests (B-39): weekly, to confirmed sign-ups, only when there's something new in their area.
+    name: 'region-digests',
+    cron: '0 14 * * 4',
+    async run(db) {
+      const settings = await getSettingsRow(db);
+      if (!settings) return 'region-digests: skipped (no settings yet)';
+      const origin = (process.env.SITE_URL ?? '').replace(/\/$/, '');
+      let sent = 0;
+      for (const d of await dueDigests(db, { communityName: settings.communityName })) {
+        if (d.items.length) {
+          const lines = d.items.map(
+            (i) =>
+              `- ${t(i.what === 'new-shop' ? 'digest.newShop' : i.what === 'new-page' ? 'digest.newPage' : 'digest.update', { name: i.name, text: i.text ?? '' })}\n  ${origin}/shop/${i.slug}/`,
+          );
+          await sendMail({
+            to: d.email,
+            subject: t('digest.subject', { place: d.scopeName }),
+            text: [
+              t('digest.intro', { place: d.scopeName }),
+              '',
+              ...lines,
+              '',
+              t('digest.footer', { link: `${origin}/digest/unsubscribe/?token=${d.unsubscribeToken}` }),
+            ].join('\n'),
+          });
+          sent++;
+        }
+        await markDigestSent(db, d.signupId);
+      }
+      return `region-digests: ${sent} sent`;
     },
   },
   {

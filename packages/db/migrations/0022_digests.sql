@@ -1,0 +1,2 @@
+ALTER TABLE "digest_signups" ADD COLUMN "unsubscribe_token" text DEFAULT replace(gen_random_uuid()::text, '-', '') NOT NULL;--> statement-breakpoint
+ALTER TABLE "digest_signups" ADD COLUMN "last_sent_at" timestamp with time zone;

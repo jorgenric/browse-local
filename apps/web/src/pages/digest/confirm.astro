@@ -1,0 +1,41 @@
+---
+// Confirming a digest sign-up (B-39). The link shows a button rather than confirming on its own, so mail scanners that
+// open links can't sign anyone up.
+import Base from '../../layouts/Base.astro';
+import { confirmDigest } from '@browse-local/db';
+import { t } from '../../i18n/index.ts';
+import { getDb } from '../../lib/db.ts';
+
+const token = Astro.url.searchParams.get('token') ?? '';
+let result: 'ok' | 'bad' | null = null;
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  result = (await confirmDigest(getDb()!, String(form.get('token') ?? ''))) ? 'ok' : 'bad';
+}
+---
+<Base title={t('digest.confirmTitle')}>
+  <div class="digest-page">
+    <h1>{t('digest.confirmTitle')}</h1>
+    {
+      result === 'ok' ? (
+        <p class="card notice" role="status">{t('digest.confirmed')}</p>
+      ) : result === 'bad' ? (
+        <p class="card notice form-error" role="alert">{t('digest.confirmBad')}</p>
+      ) : (
+        <form method="post" class="card form">
+          <input type="hidden" name="token" value={token} />
+          <p>{t('digest.confirmLede')}</p>
+          <p><button class="btn btn-primary" type="submit">{t('digest.confirmButton')}</button></p>
+        </form>
+      )
+    }
+  </div>
+</Base>
+<style>
+  .digest-page {
+    max-width: 560px;
+  }
+  .notice {
+    padding: 0.8rem 1rem;
+  }
+</style>

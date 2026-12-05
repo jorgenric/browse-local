@@ -1,0 +1,38 @@
+---
+// Unsubscribing from a digest (B-39): one button, no account.
+import Base from '../../layouts/Base.astro';
+import { unsubscribeDigest } from '@browse-local/db';
+import { t } from '../../i18n/index.ts';
+import { getDb } from '../../lib/db.ts';
+
+const token = Astro.url.searchParams.get('token') ?? '';
+let done = false;
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  await unsubscribeDigest(getDb()!, String(form.get('token') ?? ''));
+  done = true; // the same answer whether or not it was signed up
+}
+---
+<Base title={t('digest.unsubscribeTitle')}>
+  <div class="digest-page">
+    <h1>{t('digest.unsubscribeTitle')}</h1>
+    {
+      done ? (
+        <p class="card notice" role="status">{t('digest.unsubscribed')}</p>
+      ) : (
+        <form method="post" class="card form">
+          <input type="hidden" name="token" value={token} />
+          <p><button class="btn btn-primary" type="submit">{t('digest.unsubscribeButton')}</button></p>
+        </form>
+      )
+    }
+  </div>
+</Base>
+<style>
+  .digest-page {
+    max-width: 560px;
+  }
+  .notice {
+    padding: 0.8rem 1rem;
+  }
+</style>

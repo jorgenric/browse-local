@@ -51,7 +51,7 @@ const fullTitle = title ? `${title} · ${settings.siteName}` : settings.siteName
           {
             user?.complete ? (
               <form class="account" method="post" action="/api/signout">
-                <span class="muted who">{t('nav.signedInAs', { email: user.email })}</span>
+                <a class="muted who" href="/account/">{t('nav.signedInAs', { email: user.email })}</a>
                 <button class="btn small" type="submit">{t('nav.signout')}</button>
               </form>
             ) : (

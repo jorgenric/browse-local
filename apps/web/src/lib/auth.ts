@@ -8,6 +8,7 @@ import { and, eq, gt, isNull, sql } from 'drizzle-orm';
 import type { AstroCookies } from 'astro';
 import { getDb } from './db.ts';
 import { decryptSecret, encryptSecret } from './secrets.ts';
+import { looksLikeRecoveryCode, useRecoveryCode } from '@browse-local/db';
 
 export const SESSION_COOKIE = 'bl_session';
 const LINK_MINUTES = 15;
@@ -140,8 +141,10 @@ export async function completeSecondFactor(cookies: AstroCookies, code: string, 
   // Stored encrypted (secrets.ts); one saved before encryption is re-saved encrypted once it's used.
   const stored = row?.secret ? decryptSecret(row.secret) : null;
   const secret = stored?.secret ?? newSecret;
-  if (!secret || !(await verifyTotp(secret, code))) return false;
-  if (!stored || stored.legacy)
+  // A recovery code stands in for the app once (T-25), for an admin who has already set it up.
+  const recovered = !!stored && looksLikeRecoveryCode(code) && (await useRecoveryCode(db, user.id, code));
+  if (!recovered && (!secret || !(await verifyTotp(secret, code)))) return false;
+  if (secret && (!stored || stored.legacy))
     await db
       .update(users)
       .set({ totpSecret: encryptSecret(secret) })

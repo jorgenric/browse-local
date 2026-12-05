@@ -38,8 +38,9 @@ const error = Astro.url.searchParams.get('error');
       <label>
         {t('code.label')}
         <span class="hint muted">{t('code.hint')}</span>
-        <input name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code" placeholder={t('code.placeholder')} />
+        <input name="code" pattern="[0-9]{6}|[A-Za-z0-9]{4}-?[A-Za-z0-9]{4}" maxlength="9" required autocomplete="one-time-code" placeholder={t('code.placeholder')} />
       </label>
+      {!secret && <p class="hint muted">{t('code.recoveryHint')}</p>}
       {error === 'code' && <p class="error" role="alert">{t('code.error')}</p>}
       {error === 'limit' && <p class="error" role="alert">{t('code.limit')}</p>}
       <p><button class="btn btn-primary" type="submit">{t('code.submit')}</button></p>

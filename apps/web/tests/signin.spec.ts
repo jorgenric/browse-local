@@ -48,7 +48,52 @@ test('a super admin needs an authenticator code before the session counts', asyn
   await expect(page.getByRole('alert')).toContainText("didn't match");
   await page.getByLabel(/Six-digit code/).fill(await totp(key));
   await page.getByRole('button', { name: 'Continue' }).click();
-  await expect(page.getByText('Signed in as admin@riverton.example')).toBeVisible();
+
+  // Straight to recovery codes (T-25), shown once.
+  await expect(page).toHaveURL(/\/account\/\?setup=1/);
+  await expect(page.getByRole('link', { name: 'Signed in as admin@riverton.example' })).toBeVisible();
+  await page.getByRole('button', { name: 'Make new recovery codes' }).click();
+  const codes = await page.locator('.codes code').allTextContents();
+  expect(codes).toHaveLength(10);
+
+  // A recovery code stands in for the app once.
+  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+  await page.goto(await requestLink(page, 'admin@riverton.example', '/'));
+  await page.getByLabel(/Six-digit code/).fill(codes[0]!);
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByRole('link', { name: 'Signed in as admin@riverton.example' })).toBeVisible();
+  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+  await page.goto(await requestLink(page, 'admin@riverton.example', '/'));
+  await page.getByLabel(/Six-digit code/).fill(codes[0]!);
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByRole('alert')).toContainText("didn't match");
+});
+
+test('signing out everywhere ends every session', async ({ browser }) => {
+  test.skip(test.info().project.name !== 'desktop', 'runs once, on desktop');
+  const email = `everywhere-${Date.now()}@example.org`;
+  const a = await (await browser.newContext({ baseURL: test.info().project.use.baseURL })).newPage();
+  const b = await (await browser.newContext({ baseURL: test.info().project.use.baseURL })).newPage();
+  await a.goto(await requestLink(a, email, '/account/'));
+  await b.goto(await requestLink(b, email, '/'));
+  await expect(b.getByRole('link', { name: `Signed in as ${email}` })).toBeVisible();
+  await a.getByRole('button', { name: 'Sign out everywhere' }).click();
+  await expect(a.getByRole('status')).toContainText('Signed out everywhere');
+  await b.reload();
+  await expect(b.getByRole('link', { name: 'Sign in' })).toBeVisible();
+});
+
+test('deleting an account needs the email typed, and signs out', async ({ page }) => {
+  test.skip(test.info().project.name !== 'desktop', 'runs once, on desktop');
+  const email = `leaving-${Date.now()}@example.org`;
+  await page.goto(await requestLink(page, email, '/account/'));
+  await page.getByLabel(/Your email address/).fill('someone-else@example.org');
+  await page.getByRole('button', { name: 'Delete my account' }).click();
+  await expect(page.getByRole('alert')).toContainText('Type your email address exactly');
+  await page.getByLabel(/Your email address/).fill(email);
+  await page.getByRole('button', { name: 'Delete my account' }).click();
+  await expect(page.getByRole('status')).toContainText('Your account is deleted');
+  await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
 });
 
 test('the sign-in form rejects bad addresses and the outbox does not exist without the test setting', async ({

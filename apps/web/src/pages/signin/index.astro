@@ -8,6 +8,7 @@ import { safeNext } from '../../lib/auth.ts';
 const next = safeNext(Astro.url.searchParams.get('next'));
 const sent = Astro.url.searchParams.get('sent') === '1';
 const error = Astro.url.searchParams.get('error');
+const farewell = Astro.url.searchParams.get('deleted') === '1' ? t('account.deleted') : Astro.url.searchParams.get('signedout') === 'all' ? t('account.signedOutAll') : null;
 const errorKey = ({ email: 'signin.error.email', limit: 'signin.error.limit', expired: 'signin.error.expired' } as Record<string, MessageKey>)[error ?? ''];
 ---
 <Base title={t('signin.title')}>
@@ -15,6 +16,7 @@ const errorKey = ({ email: 'signin.error.email', limit: 'signin.error.limit', ex
     <p class="eyebrow">{t('signin.eyebrow')}</p>
     <h1>{t('signin.title')}</h1>
     <p class="lede">{t('signin.lede')}</p>
+    {farewell && <p class="card farewell" role="status">{farewell}</p>}
     {
       sent ? (
         <section class="card step" role="status">
@@ -38,6 +40,9 @@ const errorKey = ({ email: 'signin.error.email', limit: 'signin.error.limit', ex
   </div>
 </Base>
 <style>
+  .farewell {
+    padding: 0.8rem 1rem;
+  }
   .signin {
     max-width: 620px;
   }

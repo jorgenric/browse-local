@@ -16,5 +16,6 @@ export const POST: APIRoute = async ({ request, cookies, redirect }) => {
     );
   if (!(await allow('codesPerUser', user.id))) return again('limit');
   if (!(await completeSecondFactor(cookies, String(form.get('code') ?? '').trim(), key))) return again('code');
-  return redirect(next, 303);
+  // Just set up the app: make recovery codes before anything else (T-25).
+  return redirect(key ? `/account/?setup=1&next=${encodeURIComponent(next)}` : next, 303);
 };

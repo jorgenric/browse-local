@@ -385,6 +385,20 @@ export const users = pgTable('users', {
   createdAt: created(),
 });
 
+// Super admins' recovery codes (T-25): one-time codes for when the authenticator app is lost. Only hashes are kept.
+export const recoveryCodes = pgTable(
+  'recovery_codes',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    codeHash: text('code_hash').notNull(),
+    usedAt: timestamp('used_at', { withTimezone: true }),
+    createdAt: created(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.codeHash] })],
+);
+
 // Sessions and sign-in links store only a hash of their token, so a database leak can't be used to sign in.
 export const sessions = pgTable(
   'sessions',

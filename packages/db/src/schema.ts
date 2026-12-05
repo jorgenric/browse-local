@@ -446,6 +446,7 @@ export const shopMembers = pgTable(
     // For a disputed membership: what was objected to, a newcomer joining or an owner's removal, and the objection.
     disputeKind: text('dispute_kind'), // 'join' | 'removal'
     disputeNote: text('dispute_note'),
+    disputedAt: timestamp('disputed_at', { withTimezone: true }), // admins have 14 days, then the home organization
     createdAt: created(),
   },
   (t) => [

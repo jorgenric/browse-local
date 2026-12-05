@@ -913,5 +913,10 @@
   "reports.escalate": "Pass to an admin",
   "reports.done.fixed": "Marked fixed.",
   "reports.done.escalated": "Passed to an admin.",
-  "owner.error.report": "That report is already settled, or only an admin can settle it."
+  "owner.error.report": "That report is already settled, or only an admin can settle it.",
+  "owner.disputedNotice": "This page is locked while admins settle a dispute about who runs it. You can still set the shop's status (closed for now, moving, closing). Admins decide within 14 days, or the home organization does after that.",
+  "owner.error.disputed": "The page is locked during a dispute. You can still set the shop's status.",
+  "admin.disputeOverdue": "Waited more than 14 days: the home organization decides, so only a super admin can settle it.",
+  "disputes.overdueSubject": "A dispute on {shop} needs the home organization",
+  "disputes.overdueText": "A dispute about who runs {shop} on Browse Local has waited more than 14 days for an admin decision, so it comes to the home organization. A super admin can settle it from the admin queue: {link}"
 }

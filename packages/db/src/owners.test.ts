@@ -3,6 +3,7 @@
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { takeAction } from './actions.ts';
+import { isShopDisputed, openDisputes } from './disputes.ts';
 import { createDb, type Db } from './client.ts';
 import { runMigrations } from './migrate.ts';
 import {
@@ -54,12 +55,13 @@ describe.skipIf(!url)('several owners', () => {
       })
       .returning();
     shopId = s!.id;
-    for (const name of ['ana', 'ben', 'cy', 'dee', 'mod']) {
+    for (const name of ['ana', 'ben', 'cy', 'dee', 'mod', 'mo', 'eve']) {
       const email = `${name}-${run}@example.org`;
       const [u] = await db.insert(users).values({ email }).returning();
       people[name] = { id: u!.id, email };
     }
     await db.insert(adminRoles).values({ userId: people.mod!.id, role: 'Super admin' });
+    await db.insert(adminRoles).values({ userId: people.mo!.id, role: 'Moderator' });
     await db.insert(shopMembers).values({ shopId, userId: people.ana!.id, role: 'owner' });
   });
   afterAll(async () => close?.());
@@ -116,6 +118,31 @@ describe.skipIf(!url)('several owners', () => {
       params: { memberUserId: people.dee!.id },
     });
     expect(await status(people.dee!)).toBe('revoked');
+  });
+
+  it('locks the page during a dispute, and after 14 days only a super admin settles it', async () => {
+    expect(await isShopDisputed(db, shopId)).toBe(false);
+    await join(people.eve!);
+    expect(await objectToOwner(db, people.ana!, shopId, people.eve!.id, "We don't know her")).toBe('ok');
+    expect(await isShopDisputed(db, shopId)).toBe(true);
+    await db
+      .update(shopMembers)
+      .set({ disputedAt: new Date(Date.now() - 20 * 864e5) })
+      .where(and(eq(shopMembers.shopId, shopId), eq(shopMembers.userId, people.eve!.id)));
+    expect((await openDisputes(db)).find((d) => d.shopId === shopId)?.overdue).toBe(true);
+    const settle = (adminUserId: string) =>
+      takeAction(db, {
+        adminUserId,
+        action: 'dismiss',
+        shopSlug: `owned-${run}`,
+        reason: 'The owners never sold',
+        params: { memberUserId: people.eve!.id },
+      });
+    const byModerator = await settle(people.mo!.id);
+    expect(byModerator.status).toBe('blocked');
+    if (byModerator.status === 'blocked') expect(byModerator.routedTo).not.toBeNull(); // to a super admin
+    expect((await settle(people.mod!.id)).status).toBe('done');
+    expect(await isShopDisputed(db, shopId)).toBe(false);
   });
 
   it('lets owners leave, but the last one releases the page instead', async () => {

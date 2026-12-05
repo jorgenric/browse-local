@@ -1,0 +1,1 @@
+ALTER TABLE "shop_members" ADD COLUMN "disputed_at" timestamp with time zone;

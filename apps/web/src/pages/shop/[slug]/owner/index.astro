@@ -9,7 +9,7 @@ import { MAX_EDITORS, UPDATE_TAGS, memberOf, teamOf, updatesFor } from '../../..
 import { getSettings } from '../../../../lib/settings.ts';
 import { OWNER_KINDS, photoUrl, photosFor } from '../../../../lib/photos.ts';
 import { actionLabel, immediateFor, noticesFor } from '../../../../lib/admin.ts';
-import { ownersOf, reportsForOwners } from '@browse-local/db';
+import { isShopDisputed, ownersOf, reportsForOwners } from '@browse-local/db';
 import { getDb } from '../../../../lib/db.ts';
 
 const slug = Astro.params.slug ?? '';
@@ -53,6 +53,7 @@ const errorText = error
   : null;
 const owners = await ownersOf(getDb()!, shop.id);
 const openReports = await reportsForOwners(getDb()!, shop.id);
+const disputed = await isShopDisputed(getDb()!, shop.id);
 const acting = owner && !m.pending;
 const others = owners.filter((o) => o.userId !== m.userId && (o.status === 'active' || o.status === 'removal-pending'));
 const day = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : '');
@@ -68,6 +69,7 @@ const STATUSES = ['open', 'temporarily-closed', 'closing', 'moved'] as const;
     <p><a class="btn btn-primary" href={`/shop/${shop.slug}/build/`}>{t('build.link')}</a></p>
     {doneText && <p class="card notice" role="status">{doneText}</p>}
     {errorText && <p class="card notice form-error" role="alert">{errorText}</p>}
+    {disputed && <p class="card notice form-error" role="note">{t('owner.disputedNotice')}</p>}
     {m.pending && <p class="card notice">{t('owners.pendingNotice', { date: day(owners.find((o) => o.userId === m.userId)?.pendingUntil ?? null) })}</p>}
     {
       !m.pending && (

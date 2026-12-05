@@ -175,7 +175,7 @@ export async function objectToOwner(
     if (m?.status !== 'pending') return 'missing';
     await tx
       .update(shopMembers)
-      .set({ status: 'disputed', disputeKind: 'join', disputeNote: note })
+      .set({ status: 'disputed', disputeKind: 'join', disputeNote: note, disputedAt: new Date() })
       .where(and(eq(shopMembers.shopId, shopId), eq(shopMembers.userId, userId)));
     await log(
       tx,
@@ -250,7 +250,7 @@ export async function objectToRemoval(db: Db, actor: Who, shopId: string, noteIn
     if (m?.status !== 'removal-pending') return 'missing';
     await tx
       .update(shopMembers)
-      .set({ status: 'disputed', disputeKind: 'removal', disputeNote: note })
+      .set({ status: 'disputed', disputeKind: 'removal', disputeNote: note, disputedAt: new Date() })
       .where(and(eq(shopMembers.shopId, shopId), eq(shopMembers.userId, actor.id)));
     await log(
       tx,

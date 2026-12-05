@@ -84,6 +84,7 @@ const TABS = ['mine', 'all', 'scheduled', 'flagged', 'log'] as const;
                     {item.hood && <> · {item.hood.name}</>} · {item.at.toISOString().slice(0, 10)}
                   </p>
                   {item.detail && <p class="detail">{item.detail}</p>}
+                  {item.overdue && <p class="warn small">{t('admin.disputeOverdue')}</p>}
                   {item.due && <p class="warn small">{t('admin.appealDue', { date: item.due.toISOString().slice(0, 10) })}</p>}
                   {warn && <p class="warn">{t('admin.headsUp', { text: warn })}</p>}
                   {outside && <p class="small muted">{t('admin.outside', { home: admin.homeLabel })}</p>}

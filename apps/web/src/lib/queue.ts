@@ -2,6 +2,7 @@
 // queue of the admin whose home area covers them (decision 0011), with "All open" one click away; any admin can act
 // anywhere, and the action service decides what each action does for who's taking it.
 import {
+  openDisputes,
   shopMembers,
   APPEAL_DAYS,
   actionUndos,
@@ -48,6 +49,8 @@ export interface QueueItem {
   suggestionId?: string;
   /** For an appeal: when it must be decided by (decision 0026). */
   due?: Date;
+  /** A dispute past its 14 days: only a super admin decides it now (decision 0024). */
+  overdue?: boolean;
 }
 
 const REPORT_ACTIONS: Record<string, ActionId[]> = {
@@ -287,6 +290,9 @@ export async function loadQueue(): Promise<QueueItem[]> {
       suggestionId: row.s.id,
     });
 
+  const overdue = new Set((await openDisputes(db)).filter((d) => d.overdue).map((d) => d.key));
+  for (const i of items)
+    if (i.kind === 'dispute') i.overdue = overdue.has(i.key) || overdue.has(`claim:${i.params.claimId ?? ''}`);
   return items.sort((a, b) => a.at.getTime() - b.at.getTime());
 }
 

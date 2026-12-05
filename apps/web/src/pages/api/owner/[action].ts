@@ -3,6 +3,7 @@
 import type { APIRoute } from 'astro';
 import {
   appealAction,
+  isShopDisputed,
   approveOwner,
   leaveAsOwner,
   objectToOwner,
@@ -54,6 +55,12 @@ export const POST: APIRoute = async ({ params, request, cookies, redirect, url }
   if (!m) return new Response('Not found', { status: 404 });
   // A pending owner can draft in the builder; everything else waits until they join (decision 0037).
   if (m.pending && params.action !== 'draft') return back('error=pending');
+  // During a dispute the page is locked (decision 0024): the owners can still set its status, and object or appeal;
+  // editors can leave. Nothing else changes until admins decide.
+  const LOCK_EXEMPT = ['status', 'confirm-closing', 'object', 'appeal', 'object-removal'];
+  const leaving = params.action === 'remove-editor' && field(form, 'userId') === m.userId;
+  if (!LOCK_EXEMPT.includes(params.action ?? '') && !leaving && (await isShopDisputed(getDb()!, m.shop.id)))
+    return back('error=disputed');
   // An emergency freeze (T-21) pauses every owner change, except editors leaving and objecting (their appeal).
   if (
     m.shop.editingFrozenAt &&

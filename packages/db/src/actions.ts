@@ -18,6 +18,7 @@ import { and, eq, gt, inArray, isNull, lte, ne, or, sql } from 'drizzle-orm';
 import type { Db } from './client.ts';
 import { appendLog } from './log.ts';
 import { addPendingOwner, hasOwnerPlace } from './owners.ts';
+import { hasOverdueDispute } from './disputes.ts';
 import {
   adminRoles,
   affiliations,
@@ -747,7 +748,22 @@ export async function takeAction(db: Db, req: ActionRequest, now = new Date()): 
     const actor = s.byUserId ? admins.find((a) => a.id === s.byUserId) : undefined;
     appeal = { actedBy: s.byUserId ?? '', bySuperAdmin: actor?.role === 'Super admin' };
   }
-  const decision = decide(admin, req.action, ref, { shops: refs, admins, now, appeal });
+  let decision = decide(admin, req.action, ref, { shops: refs, admins, now, appeal });
+  // A dispute undecided for 14 days goes to the home organization: only a super admin decides it now (decision 0024).
+  const settlesDispute =
+    (req.action === 'decide-dispute' || req.action === 'dismiss' || req.action === 'revoke-claim') &&
+    (req.params?.memberUserId || req.params?.claimId || req.action === 'revoke-claim');
+  if (
+    decision.type !== 'blocked' &&
+    settlesDispute &&
+    admin.role !== 'Super admin' &&
+    (await hasOverdueDispute(db, shop.id, now))
+  )
+    decision = {
+      type: 'blocked',
+      reason: 'This dispute has waited more than 14 days, so the home organization decides it.',
+      routeTo: admins.find((a) => a.role === 'Super admin') ?? null,
+    };
   const def = ACTIONS[req.action];
   const base = {
     actorId: admin.id,

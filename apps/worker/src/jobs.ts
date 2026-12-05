@@ -8,6 +8,8 @@ import {
   escalateDueReports,
   getSettingsRow,
   lapseInactiveRoles,
+  openDisputes,
+  superAdminEmails,
   settleDueMemberships,
   type Db,
   type Nudge,
@@ -92,6 +94,27 @@ export const JOBS: Job[] = [
         sent++;
       }
       return `owner-nudges: ${sent} sent`;
+    },
+  },
+  {
+    // A dispute undecided after 14 days goes to the home organization (decision 0024): its super admins hear once.
+    name: 'dispute-escalations',
+    cron: '0 15 * * *',
+    async run(db) {
+      const origin = (process.env.SITE_URL ?? '').replace(/\/$/, '');
+      const to = await superAdminEmails(db);
+      let sent = 0;
+      for (const d of (await openDisputes(db)).filter((x) => x.overdue)) {
+        if (!(await claimNudge(db, { shopId: d.shopId, key: `dispute-overdue-${d.key}` }))) continue;
+        for (const email of to)
+          await sendMail({
+            to: email,
+            subject: t('disputes.overdueSubject', { shop: d.name }),
+            text: t('disputes.overdueText', { shop: d.name, link: `${origin}/admin/?tab=all` }),
+          });
+        sent++;
+      }
+      return `dispute-escalations: ${sent} sent to the home organization`;
     },
   },
   {

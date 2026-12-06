@@ -54,6 +54,17 @@ services:
         fromDatabase:
           name: browse-local-db
           property: connectionString
+      # The same key as the web service, so the worker can read settings saved on the settings page.
+      - key: SECRET_KEY
+        fromService:
+          type: web
+          name: browse-local-web
+          envVarKey: SECRET_KEY
+      - key: HASH_SALT
+        fromService:
+          type: web
+          name: browse-local-web
+          envVarKey: HASH_SALT
       - key: SITE_URL
         sync: false
       - key: POSTMARK_TOKEN

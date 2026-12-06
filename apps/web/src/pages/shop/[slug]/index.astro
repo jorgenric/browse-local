@@ -129,6 +129,7 @@ const jsonLd = jsonLdText(
   <div class="hero" style={`--cat:${category.color}`}>
     {
       storefrontPhoto ? (
+        <figure class="facade-figure">
         <img
           class="facade-photo"
           src={photoUrl(storefrontPhoto.storageKey)}
@@ -138,6 +139,15 @@ const jsonLd = jsonLdText(
           height={storefrontPhoto.height ?? undefined}
           alt={storefrontPhoto.caption ?? t('shop.storefront', { shop: shop.name })}
         />
+          {storefrontPhoto.credit && (
+            <p class="photo-credit small muted">
+              {t('street.photoBy')}{' '}
+              <a href={storefrontPhoto.credit.sourceUrl} rel="noopener">{storefrontPhoto.credit.author}</a>{' '}
+              {t('street.via')} <a href="https://www.mapillary.com/" rel="noopener" class="mapillary">Mapillary</a> ·{' '}
+              <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="license noopener">{storefrontPhoto.credit.license}</a>
+            </p>
+          )}
+        </figure>
       ) : (
         <div class="facade" set:html={storefrontSvg({ seed: shop.id, name: shop.name, color: category.color, glyphs: category.glyphs, lit: claimed }, t('shop.storefront', { shop: shop.name }))} />
       )
@@ -479,6 +489,12 @@ const jsonLd = jsonLdText(
     overflow: hidden;
     background: linear-gradient(var(--sky-top), var(--sky-bottom));
     padding: 1rem 1rem 0;
+  }
+  .facade-figure {
+    margin: 0;
+  }
+  .photo-credit {
+    margin: 0.3rem 0 0;
   }
   .facade-photo {
     display: block;

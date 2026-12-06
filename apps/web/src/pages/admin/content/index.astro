@@ -8,6 +8,10 @@ import { t, type MessageKey } from '../../../i18n/index.ts';
 import { getSessionUser } from '../../../lib/auth.ts';
 import { actionLabel, currentAdmin } from '../../../lib/admin.ts';
 import { editorData, needsALook, shopForFix } from '../../../lib/content-admin.ts';
+import { findStreetPhotos, streetPhotosAvailable, type StreetPhoto } from '../../../lib/street-photos.ts';
+import { photos as photoTable } from '@browse-local/db';
+import { and as andOp, eq as eqOp } from 'drizzle-orm';
+import { getDb } from '../../../lib/db.ts';
 import { getPlaces } from '../../../lib/places.ts';
 import { ACTIONS, type ActionId } from '@browse-local/rules';
 import { EMERGENCY_CATEGORIES } from '@browse-local/db';
@@ -26,6 +30,20 @@ const look = tab === 'shops' ? await needsALook() : [];
 const slug = q.get('slug') ?? '';
 const shop = tab === 'shops' && slug ? await shopForFix(slug) : null;
 const here = `/admin/content/?tab=${tab}${shop ? `&slug=${shop.slug}` : ''}`;
+// Street-level photos (B-47): for a shop without a storefront photo, when Mapillary is set up.
+const hasStorefront = shop
+  ? (await getDb()!.select({ id: photoTable.id }).from(photoTable).where(andOp(eqOp(photoTable.shopId, shop.id), eqOp(photoTable.kind, 'storefront')))).length > 0
+  : true;
+const offerStreet = !!shop && !hasStorefront && streetPhotosAvailable() && shop.lat != null && shop.lon != null;
+let streetPhotos: StreetPhoto[] | null = null;
+let streetError = false;
+if (offerStreet && q.get('street') === '1') {
+  try {
+    streetPhotos = await findStreetPhotos({ lat: shop!.lat!, lon: shop!.lon! });
+  } catch {
+    streetError = true;
+  }
+}
 const CONTENT_ERRORS = ['reason', 'role', 'input', 'missing', 'taken', 'not-admin'];
 const done = q.get('done');
 // Results come from the content service (applied, proposed…) or, for status and hiding, the action service.
@@ -58,6 +76,11 @@ const districtName = (id: string | null) => data.districts.find((d) => d.id === 
       <a href="/admin/content/seed/">{t('content.tab.seed')}</a>
     </nav>
     {done && <p class="card notice" role="status">{doneText}</p>}
+    {q.get('street-result') && (
+      <p class:list={['card', 'notice', { 'form-error': q.get('street-result') !== 'ok' }]} role="status">
+        {t((q.get('street-result') === 'role' ? 'content.error.role' : `street.done.${q.get('street-result')}`) as MessageKey)}
+      </p>
+    )}
     {error && <p class="card notice form-error" role="alert">{t((CONTENT_ERRORS.includes(error) ? `content.error.${error}` : `admin.error.${error}`) as MessageKey)}</p>}
 
     {
@@ -134,6 +157,36 @@ const districtName = (id: string | null) => data.districts.find((d) => d.id === 
                 <ReasonField />
                 <p><button class="btn btn-primary" type="submit">{t('content.save')}</button></p>
               </form>
+              {offerStreet && (
+                <section class="card form" aria-labelledby="street-h">
+                  <h2 id="street-h">{t('street.title')}</h2>
+                  <p class="hint">{t('street.hint')}</p>
+                  {streetPhotos === null && !streetError && (
+                    <p>
+                      <a class="btn" href={`${here}&street=1`}>{t('street.find')}</a>
+                    </p>
+                  )}
+                  {streetError && <p class="form-error">{t('street.error')}</p>}
+                  {streetPhotos && streetPhotos.length === 0 && <p class="muted">{t('street.none')}</p>}
+                  {streetPhotos && streetPhotos.length > 0 && (
+                    <ul class="street">
+                      {streetPhotos.map((p) => (
+                        <li>
+                          <img src={p.thumbUrl} alt={t('street.alt', { author: p.author })} width="256" height="192" loading="lazy" />
+                          <span class="small muted">{t('street.meta', { author: p.author, date: p.capturedAt ?? '?', metres: p.metres, facing: p.facing })}</span>
+                          <form method="post" action="/api/admin/street-photo">
+                            <input type="hidden" name="slug" value={shop.slug} />
+                            <input type="hidden" name="imageId" value={p.id} />
+                            <input type="hidden" name="back" value={here} />
+                            <button class="btn" type="submit">{t('street.use')}</button>
+                          </form>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <p class="small muted">{t('street.credit')}</p>
+                </section>
+              )}
               <form class="card form" method="post" action="/api/admin/act">
                 <input type="hidden" name="slug" value={shop.slug} />
                 <input type="hidden" name="back" value={here} />
@@ -491,6 +544,22 @@ const districtName = (id: string | null) => data.districts.find((d) => d.id === 
   }
   .card.form .form {
     padding: 0;
+  }
+  .street {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 0.8rem;
+  }
+  .street li {
+    display: grid;
+    gap: 0.3rem;
+  }
+  .street img {
+    width: 100%;
+    height: auto;
+    border-radius: 8px;
   }
   .row {
     display: grid;

@@ -30,6 +30,9 @@ services:
         sync: false
       - key: TWILIO_VERIFY_SERVICE_SID
         sync: false
+      # Street-level photos (decision 0039).
+      - key: MAPILLARY_TOKEN
+        sync: false
       # Photos need a bucket on Render: its disks are wiped on each deploy. Fill these in after the first deploy.
       - key: S3_ENDPOINT
         sync: false

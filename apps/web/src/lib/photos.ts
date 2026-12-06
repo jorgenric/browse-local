@@ -1,6 +1,6 @@
 // Photos (B-32, decision 0036): uploads are checked, turned upright, stripped of location and camera data, and saved in
 // a few fixed widths as WebP. The original file is never kept. Storefront and logo photos replace the previous one.
-import { fileReport, photos, type FiledReport } from '@browse-local/db';
+import { fileReport, photos, type FiledReport, type PhotoCredit } from '@browse-local/db';
 import { and, asc, eq, inArray, ne } from 'drizzle-orm';
 import sharp from 'sharp';
 import { getDb } from './db.ts';
@@ -53,6 +53,7 @@ export async function addPhoto(
   kind: OwnerKind | 'item',
   file: Uint8Array,
   caption: string | null,
+  credit: PhotoCredit | null = null,
 ): Promise<{ id: string; replaced: string[] } | { error: UploadError }> {
   if (file.byteLength > MAX_UPLOAD_BYTES) return { error: 'too-big' };
   const db = getDb()!;
@@ -83,6 +84,7 @@ export async function addPhoto(
     width: image.width,
     height: image.height,
     caption: caption?.trim().slice(0, 140) || null,
+    credit, // an openly licensed photo (B-47): who took it, its license and where it came from
   });
   const replaced: string[] = [];
   for (const p of old) if (await removePhoto(shopId, p.id)) replaced.push(...photoUrls(p.storageKey));

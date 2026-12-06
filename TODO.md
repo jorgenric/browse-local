@@ -88,7 +88,7 @@ Proofs of concept, stack choices and build setup. PoCs go in [poc/](poc/).
 
 - [ ] **T-26** Make the platform easy to redeploy for another city [P1] ([decision 0029](docs/decisions/0029-one-community-per-instance.md)): a setup guide, sample settings and data files, nothing Portland-specific in code, a check that a fresh instance builds with only its own data, and links to other communities' sites (`otherCommunities` in the prototype's `instance.json`)
 - [ ] **T-12** Set up the production code folder, CI, contribution guidelines and the AGPL-3.0 LICENSE file when Phase 1 starts. The folder, LICENSE and [CONTRIBUTING.md](CONTRIBUTING.md) are in place (B-01) and CI is B-02; what's left is confirming the license before outside contributions. Layout, checks and tooling are set in decisions [0032](docs/decisions/0032-one-app-and-code-layout.md) and [0036](docs/decisions/0036-build-defaults.md). Use the current Astro major version (the prototype uses Astro 5) [P1]
-- [ ] **T-16** Street View as a fallback image for unclaimed pages [P1]. Default set in [decision 0036](docs/decisions/0036-build-defaults.md): off in the default build, an optional per-instance setting with the instance's own key. Still to review Google's terms before any instance turns it on:
+- [x] **T-16** Street View as a fallback image for unclaimed pages [P1]. Default set in [decision 0036](docs/decisions/0036-build-defaults.md): off in the default build, an optional per-instance setting with the instance's own key. Still to review Google's terms before any instance turns it on: Settled by [decision 0039](docs/decisions/0039-street-level-photos.md) (2026-12-05).
   - Cost: Google charges per image. Terms: images load live and are never stored. Freshness: images are one to four years old.
   - Compare it against illustrations and volunteer photos (O-07) once the prototype has been tried with people (T-15).
   - Mapillary (open license, free key) is still untested as an alternative.
@@ -149,7 +149,7 @@ Ported from the prototype, each with unit tests.
 
 - [ ] **B-45** Optional embeddings search module, off by default (T-06) [P2]
 - [ ] **B-46** Optional image tagging module, off by default (T-07) [P2]
-- [ ] **B-47** Optional Street View fallback, per instance with its own key, after a terms review (T-16) [P2]
+- [x] **B-47** Street-level photos ([decision 0039](docs/decisions/0039-street-level-photos.md)): Google's terms forbid storing Street View images, so stored photos come from Mapillary (CC BY-SA 4.0): for unclaimed shops without a storefront photo, admins find photos within 50 m ranked by facing, distance and age, pick one, and it's stored credited (photographer, license, link). The optional live Google Street View embed (free Maps Embed API, loaded only on request) is on the branch `optional/street-view-embed`, off main (2026-12-05)
 
 ## Done
 

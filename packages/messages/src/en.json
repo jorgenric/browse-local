@@ -990,5 +990,21 @@
   "osm.marked": "{name} marked as sent. It comes back here only if something changes again.",
   "phone.channel": "How should the code reach the shop's phone?",
   "phone.sms": "By text message",
-  "phone.call": "By a call that reads it out (for landlines)"
+  "phone.call": "By a call that reads it out (for landlines)",
+  "street.title": "Street-level photo",
+  "street.hint": "This shop has no storefront photo. Find openly licensed photos taken near it on Mapillary, and choose one that clearly shows the shop. An owner's own photo always replaces it.",
+  "street.find": "Find photos near this shop",
+  "street.error": "Mapillary didn't answer. Try again in a little while.",
+  "street.none": "No photos facing this spot within 50 metres.",
+  "street.alt": "Street-level photo by {author}",
+  "street.meta": "{author} · {date} · {metres} m away · {facing}° off",
+  "street.use": "Use this photo",
+  "street.credit": "Photos from Mapillary contributors, CC BY-SA 4.0. Using one stores a copy here with the photographer credited.",
+  "street.photoBy": "Photo:",
+  "street.via": "via",
+  "street.done.ok": "Photo added, with its photographer credited.",
+  "street.done.has-photo": "This shop already has a storefront photo.",
+  "street.done.missing": "That photo is no longer available on Mapillary.",
+  "street.done.unavailable": "Street-level photos aren't set up on this instance (MAPILLARY_TOKEN).",
+  "street.done.not-image": "That photo couldn't be used."
 }

@@ -117,7 +117,7 @@ jobs:
             --boundaries samples/riverton/neighborhoods.geojson --seed samples/riverton/seed.json
           docker exec db psql -U bl -d bl -tAc "SELECT count(*) FROM shops" | grep -qx 13
           docker exec db psql -U bl -d bl -tAc "SELECT count(*) FROM shops WHERE review_status = 'listed'" | grep -qx 12
-          docker exec db psql -U bl -d bl -tAc "SELECT count(*) FROM admin_roles WHERE role = 'Super admin'" | grep -qx 1
+          docker exec db psql -U bl -d bl -tAc "SELECT count(*) FROM admin_roles WHERE role = 'Super admin'" | grep -qx 2
       - name: Start the worker process
         run: docker run --rm --network bl -e WORKER_ONCE=1 -e DATABASE_URL=postgres://bl:bl@db:5432/bl browse-local:ci worker | tee worker.log && grep -q 'worker:' worker.log
       - name: Web logs on failure

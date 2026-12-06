@@ -60,6 +60,9 @@ services:
     build: .
     image: browse-local:local
     command: ['worker']
+    # The image's health check asks the web app's /health page, which the worker doesn't serve.
+    healthcheck:
+      disable: true
     restart: unless-stopped
     depends_on:
       web:

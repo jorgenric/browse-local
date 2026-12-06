@@ -7,6 +7,8 @@ name: browse-local
 services:
   db:
     image: postgis/postgis:17-3.5
+    # PostGIS publishes Intel images only; Apple Silicon Macs run them through Rosetta (OrbStack, Docker Desktop).
+    platform: linux/amd64
     restart: unless-stopped
     environment:
       POSTGRES_USER: browse_local
@@ -54,6 +56,8 @@ services:
       - '${WEB_PORT:-8080}:8080'
 
   worker:
+    # The same image as the web app, built here rather than downloaded.
+    build: .
     image: browse-local:local
     command: ['worker']
     restart: unless-stopped
@@ -81,6 +85,7 @@ services:
   # too; see docs/operations/running-an-instance.md for restoring.
   backup:
     image: postgis/postgis:17-3.5
+    platform: linux/amd64
     restart: unless-stopped
     depends_on:
       db:

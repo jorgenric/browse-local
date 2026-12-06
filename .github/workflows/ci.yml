@@ -129,8 +129,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: Start the database and web app with docker compose
-        run: docker compose up -d --build --wait --wait-timeout 180 web
+      - name: Start every service with docker compose
+        run: docker compose up -d --build --wait --wait-timeout 180
       - name: Check it answers with the database connected
         run: curl -fsS http://localhost:8080/health | grep -q '"database":"ok"'
       - name: Back up and restore into an empty database (the restore drill)

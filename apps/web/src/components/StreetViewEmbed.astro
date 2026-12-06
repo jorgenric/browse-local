@@ -1,0 +1,50 @@
+---
+// Optional Google Street View for shops without a photo (B-47, decision 0039). Kept on this branch, off main.
+// Google's terms don't allow storing Street View images, so this is the free Maps Embed API viewer, loaded only when a
+// visitor asks (nobody's browser contacts Google before that). Google's own attribution shows inside the viewer.
+// Needs GOOGLE_MAPS_EMBED_KEY: an API key restricted to the Maps Embed API and to this site's address.
+import { t } from '../i18n/index.ts';
+
+interface Props {
+  lat: number;
+  lon: number;
+  name: string;
+}
+const { lat, lon, name } = Astro.props;
+const key = process.env.GOOGLE_MAPS_EMBED_KEY;
+const src = key
+  ? `https://www.google.com/maps/embed/v1/streetview?key=${encodeURIComponent(key)}&location=${lat},${lon}&fov=80`
+  : null;
+---
+{
+  src && (
+    <div class="street-view" data-src={src} data-title={t('streetView.title', { shop: name })}>
+      <button class="btn" type="button">{t('streetView.show')}</button>
+      <p class="small muted">{t('streetView.note')}</p>
+    </div>
+  )
+}
+<script>
+  for (const box of document.querySelectorAll<HTMLElement>('.street-view')) {
+    box.querySelector('button')?.addEventListener('click', () => {
+      const frame = document.createElement('iframe');
+      frame.src = box.dataset.src!;
+      frame.title = box.dataset.title!;
+      frame.loading = 'lazy';
+      frame.referrerPolicy = 'no-referrer-when-downgrade';
+      frame.allowFullscreen = true;
+      box.replaceChildren(frame);
+    });
+  }
+</script>
+<style>
+  .street-view {
+    margin: 0.6rem 0;
+  }
+  .street-view :global(iframe) {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    border: 0;
+    border-radius: var(--radius);
+  }
+</style>

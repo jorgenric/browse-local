@@ -4,6 +4,7 @@
 // public facts and what they likely carry.
 import Base from '../../../layouts/Base.astro';
 import ShopList from '../../../components/ShopList.astro';
+import StreetViewEmbed from '../../../components/StreetViewEmbed.astro';
 import { type Draft, outOfDate, tagShown, DAY_NAMES, draftHours, renderFreeform, themeStyle, closedNow, effectiveStatus, formatDay, parseHours, shortStreetName, todayIn } from '@browse-local/rules';
 import { t, type MessageKey } from '../../../i18n/index.ts';
 import { getShopPage } from '../../../lib/shop.ts';
@@ -149,7 +150,10 @@ const jsonLd = jsonLdText(
           )}
         </figure>
       ) : (
-        <div class="facade" set:html={storefrontSvg({ seed: shop.id, name: shop.name, color: category.color, glyphs: category.glyphs, lit: claimed }, t('shop.storefront', { shop: shop.name }))} />
+        <div>
+          <div class="facade" set:html={storefrontSvg({ seed: shop.id, name: shop.name, color: category.color, glyphs: category.glyphs, lit: claimed }, t('shop.storefront', { shop: shop.name }))} />
+          {shop.lat != null && shop.lon != null && <StreetViewEmbed lat={shop.lat} lon={shop.lon} name={shop.name} />}
+        </div>
       )
     }
     <div>

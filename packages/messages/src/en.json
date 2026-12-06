@@ -1006,5 +1006,8 @@
   "street.done.has-photo": "This shop already has a storefront photo.",
   "street.done.missing": "That photo is no longer available on Mapillary.",
   "street.done.unavailable": "Street-level photos aren't set up on this instance (MAPILLARY_TOKEN).",
-  "street.done.not-image": "That photo couldn't be used."
+  "street.done.not-image": "That photo couldn't be used.",
+  "streetView.show": "Show Street View",
+  "streetView.note": "Opens Google's Street View here; Google sees that you looked.",
+  "streetView.title": "Google Street View near {shop}"
 }

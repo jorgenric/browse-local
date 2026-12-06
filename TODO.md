@@ -115,7 +115,7 @@ Ported from the prototype, each with unit tests.
 
 **Web app: owners**
 
-- [ ] **T-27** Choose a text and voice provider for claim codes (Twilio or similar), behind the interface in `apps/web/src/lib/phone.ts`; until then phone codes are only written to the log [P1]
+- [x] **T-27** Phone codes through Twilio Verify ([decision 0038](docs/decisions/0038-phone-codes-twilio-verify.md)): by text or by a call that reads the code (for landlines), for claims and closing for good; Twilio makes and checks the code, we keep counting attempts and expiry; the log and test drivers stay for development and CI (2026-12-05)
 
 **Web app: admins**
 

@@ -8,7 +8,8 @@ import { createHash, randomInt } from 'node:crypto';
 import { t } from '../i18n/index.ts';
 import { getDb } from './db.ts';
 import { sendMail } from './mail.ts';
-import { maskPhone, sendText } from './phone.ts';
+import { PROVIDER_CODE, checkPhoneCode, maskPhone, sendPhoneCode, type PhoneChannel } from './phone.ts';
+import { getSettings } from './settings.ts';
 
 export type CodeMethod = 'phone' | 'domain-email';
 export type OtherMethod = 'vouch' | 'steward' | 'postcard' | 'registry';
@@ -120,6 +121,7 @@ export async function startClaim(
   method: CodeMethod | OtherMethod,
   intent: Intent,
   localPart = '',
+  channel: PhoneChannel = 'sms',
 ): Promise<StartResult> {
   const db = getDb()!;
   if (!(await withinLimits(user.id, shop.id))) return { ok: false, reason: 'limit' };
@@ -152,8 +154,15 @@ export async function startClaim(
       .update(claims)
       .set({ codeHash: codeHash(claim!.id, code) })
       .where(eq(claims.id, claim!.id));
-    if (method === 'phone') await sendText(shop.phone!, t('claim.textCode', { code, shop: shop.name }));
-    else
+    if (method === 'phone') {
+      // With a provider (T-27), it makes and checks the code; ours is only used by the log and test drivers.
+      const who = await sendPhoneCode(shop.phone!, {
+        channel,
+        text: t('claim.textCode', { code, shop: shop.name }),
+        country: (await getSettings()).country,
+      });
+      if (who === 'provider') await db.update(claims).set({ codeHash: PROVIDER_CODE }).where(eq(claims.id, claim!.id));
+    } else
       await sendMail({
         to: target!,
         subject: t('claim.mailSubject', { shop: shop.name }),
@@ -193,9 +202,12 @@ export async function verifyClaim(
     .update(claims)
     .set({ attempts: claim.attempts + 1 })
     .where(eq(claims.id, claim.id));
-  if (codeHash(claim.id, code.trim()) !== claim.codeHash)
-    return { ok: false, reason: claim.attempts + 1 >= MAX_ATTEMPTS ? 'attempts' : 'code' };
   const [shop] = await db.select().from(shops).where(eq(shops.id, claim.shopId));
+  const right =
+    claim.codeHash === PROVIDER_CODE
+      ? !!shop?.phone && (await checkPhoneCode(shop.phone, code, (await getSettings()).country))
+      : codeHash(claim.id, code.trim()) === claim.codeHash;
+  if (!right) return { ok: false, reason: claim.attempts + 1 >= MAX_ATTEMPTS ? 'attempts' : 'code' };
   const method = claim.method === 'phone' ? 'phone code' : 'email at the website domain';
   return db.transaction(async (tx) => {
     if (claim.intent === 'new' && shop!.pageStatus !== 'claimed') {

@@ -9,7 +9,8 @@ import { t } from '../i18n/index.ts';
 import { pagesFor, purge } from './cache.ts';
 import { getDb } from './db.ts';
 import { sendMail } from './mail.ts';
-import { maskPhone, sendText } from './phone.ts';
+import { PROVIDER_CODE, checkPhoneCode, maskPhone, sendPhoneCode, type PhoneChannel } from './phone.ts';
+import { getSettings } from './settings.ts';
 import { clearPlacesCache, getPlaces } from './places.ts';
 import { clearSearchIndex } from './search-index.ts';
 
@@ -261,7 +262,7 @@ async function secondChannel(m: Member): Promise<{ kind: 'phone' | 'email'; to: 
 export async function setStatus(
   m: Member,
   choice: StatusChoice,
-  f: { until?: string; note?: string; next?: string },
+  f: { until?: string; note?: string; next?: string; channel?: PhoneChannel },
 ): Promise<{ result: StatusResult; shown?: string }> {
   const db = getDb()!;
   const until = f.until && /^\d{4}-\d{2}-\d{2}$/.test(f.until) ? f.until : null;
@@ -273,15 +274,22 @@ export async function setStatus(
     const channel = await secondChannel(m);
     if (!channel) return { result: 'no-channel' };
     const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
+    // The code only works for these exact choices; with a phone provider (T-27), it checks the code itself.
+    const choices = sha(`${m.shop.id}:${until}:${note ?? ''}:${next ?? ''}`);
+    let stored = sha(`${m.shop.id}:${code}:${until}:${note ?? ''}:${next ?? ''}`);
+    if (channel.kind === 'phone') {
+      const who = await sendPhoneCode(channel.to, {
+        channel: f.channel === 'call' ? 'call' : 'sms',
+        text: t('owner.closingText', { code, shop: m.shop.name }),
+        country: (await getSettings()).country,
+      });
+      if (who === 'provider') stored = `${PROVIDER_CODE}:${choices}`;
+    }
     await db
       .update(shops)
-      .set({
-        closingCodeHash: sha(`${m.shop.id}:${code}:${until}:${note ?? ''}:${next ?? ''}`),
-        closingCodeExpiresAt: new Date(Date.now() + 30 * 60_000),
-      })
+      .set({ closingCodeHash: stored, closingCodeExpiresAt: new Date(Date.now() + 30 * 60_000) })
       .where(eq(shops.id, m.shop.id));
-    if (channel.kind === 'phone') await sendText(channel.to, t('owner.closingText', { code, shop: m.shop.name }));
-    else
+    if (channel.kind === 'email')
       await sendMail({
         to: channel.to,
         subject: t('owner.closingSubject', { shop: m.shop.name }),
@@ -308,7 +316,11 @@ export async function confirmClosing(
   const next = f.next?.trim().slice(0, 200) || null;
   const shop = m.shop;
   if (!shop.closingCodeHash || !shop.closingCodeExpiresAt || shop.closingCodeExpiresAt < new Date()) return 'bad-code';
-  if (sha(`${shop.id}:${code.trim()}:${f.until}:${note ?? ''}:${next ?? ''}`) !== shop.closingCodeHash)
+  if (shop.closingCodeHash.startsWith(`${PROVIDER_CODE}:`)) {
+    if (shop.closingCodeHash !== `${PROVIDER_CODE}:${sha(`${shop.id}:${f.until}:${note ?? ''}:${next ?? ''}`)}`)
+      return 'bad-code';
+    if (!shop.phone || !(await checkPhoneCode(shop.phone, code, (await getSettings()).country))) return 'bad-code';
+  } else if (sha(`${shop.id}:${code.trim()}:${f.until}:${note ?? ''}:${next ?? ''}`) !== shop.closingCodeHash)
     return 'bad-code';
   await applyStatus(m, 'closing', f.until, note, next);
   return 'applied';

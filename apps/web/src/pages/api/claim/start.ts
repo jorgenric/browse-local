@@ -24,6 +24,7 @@ export const POST: APIRoute = async ({ request, cookies, redirect }) => {
     return r.ok ? back('done=requested') : back(`error=${r.reason}`);
   }
   if (method !== 'phone' && method !== 'domain-email') return back('error=method');
-  const r = await startClaim(user, shop, method, intent, String(form.get('localPart') ?? '').trim());
+  const channel = form.get('channel') === 'call' ? 'call' : 'sms';
+  const r = await startClaim(user, shop, method, intent, String(form.get('localPart') ?? '').trim(), channel);
   return r.ok ? redirect(`/shop/${shop.slug}/claim/code/?claim=${r.claimId}`, 303) : back(`error=${r.reason}`);
 };

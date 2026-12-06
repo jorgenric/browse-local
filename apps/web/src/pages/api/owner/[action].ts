@@ -82,6 +82,7 @@ export const POST: APIRoute = async ({ params, request, cookies, redirect, url }
       if (!CHOICES.includes(choice)) return back('error=needs-date', '#status');
       const f = {
         until: field(form, choice === 'closing' ? 'lastDay' : 'until'),
+        channel: (field(form, 'channel') === 'call' ? 'call' : 'sms') as 'sms' | 'call',
         note: field(form, 'note'),
         next: field(form, 'next'),
       };

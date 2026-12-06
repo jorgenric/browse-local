@@ -56,6 +56,15 @@ const OTHER = ['vouch', 'steward', 'postcard', 'registry'] as const;
                   <input type="radio" name="method" value="phone" required checked /> <span>{t('claim.methodPhone', { phone: m.phone })}<span class="hint muted">{t('claim.methodPhoneHint')}</span></span>
                 </label>
               )}
+              {m.phone && (
+                <label class="which">
+                  {t('phone.channel')}
+                  <select name="channel">
+                    <option value="sms">{t('phone.sms')}</option>
+                    <option value="call">{t('phone.call')}</option>
+                  </select>
+                </label>
+              )}
               {m.domain && (
                 <div class="check">
                   <input id="m-email" type="radio" name="method" value="domain-email" required checked={!m.phone} />

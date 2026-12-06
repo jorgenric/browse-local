@@ -214,7 +214,7 @@
   "claim.agreeTerms": "I agree to the terms of use for owners",
   "claim.method": "How should we confirm it's you?",
   "claim.methodPhone": "A code by text or call to the shop's number on record, {phone}",
-  "claim.methodPhoneHint": "Good for 15 minutes.",
+  "claim.methodPhoneHint": "Good for 15 minutes. Choose a call if the number is a landline.",
   "claim.methodEmail": "A code by email to an address at the shop's website, {domain}",
   "claim.methodEmailHint": "Type the part before the @. Good for 7 days.",
   "claim.localPart": "Address at {domain}",
@@ -987,5 +987,8 @@
   "osm.byOwner": "from the owner",
   "osm.byAdmin": "checked by an admin",
   "osm.markSent": "Mark as sent",
-  "osm.marked": "{name} marked as sent. It comes back here only if something changes again."
+  "osm.marked": "{name} marked as sent. It comes back here only if something changes again.",
+  "phone.channel": "How should the code reach the shop's phone?",
+  "phone.sms": "By text message",
+  "phone.call": "By a call that reads it out (for landlines)"
 }

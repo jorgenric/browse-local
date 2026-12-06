@@ -296,6 +296,17 @@ const STATUSES = ['open', 'temporarily-closed', 'closing', 'moved'] as const;
           <span class="hint">{t('owner.statusLastDayHint')}</span>
           <input type="date" name="lastDay" min={today} value={shop.status === 'closing' ? (shop.statusUntil ?? '') : ''} />
         </label>
+        {
+          shop.phone && (
+            <label data-for="closing">
+              {t('phone.channel')}
+              <select name="channel">
+                <option value="sms">{t('phone.sms')}</option>
+                <option value="call">{t('phone.call')}</option>
+              </select>
+            </label>
+          )
+        }
         <label data-for="temporarily-closed closing moved">
           {t('owner.statusNote')}
           <input name="note" maxlength="300" placeholder={t('owner.statusNotePlaceholder')} value={shop.statusNote ?? ''} />

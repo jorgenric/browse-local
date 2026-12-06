@@ -23,6 +23,13 @@ services:
         sync: false
       - key: MAIL_FROM
         sync: false
+      # Phone codes (decision 0038).
+      - key: TWILIO_ACCOUNT_SID
+        sync: false
+      - key: TWILIO_AUTH_TOKEN
+        sync: false
+      - key: TWILIO_VERIFY_SERVICE_SID
+        sync: false
       # Photos need a bucket on Render: its disks are wiped on each deploy. Fill these in after the first deploy.
       - key: S3_ENDPOINT
         sync: false

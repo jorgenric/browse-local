@@ -52,7 +52,7 @@ It also writes `boundaries.geojson`, ready for step 5.
 
 ## 5. Deploy and load your data
 
-Deploy as in [Running an instance](running-an-instance.md) (Render, or Docker Compose on your own server). Set at least `SITE_URL`, `HASH_SALT`, `POSTMARK_TOKEN` and `MAIL_FROM`; see [.env.example](../../.env.example) for photos (`S3_*`), the address lookup (`GEOCODER_URL`) and the admin log export (`LOG_EXPORT_*`, from your home organization).
+Deploy as in [Running an instance](running-an-instance.md) (Render, or Docker Compose on your own server). Set at least `SITE_URL`, `HASH_SALT`, `SECRET_KEY`, `POSTMARK_TOKEN` and `MAIL_FROM`, and a Twilio Verify service (`TWILIO_*`) so shops can be claimed by a code to their phone ([decision 0038](../decisions/0038-phone-codes-twilio-verify.md)); see [.env.example](../../.env.example) for photos (`S3_*`), the address lookup (`GEOCODER_URL`) and the admin log export (`LOG_EXPORT_*`, from your home organization).
 
 Then load your setup file, boundaries and seed files with the setup command. Running it again updates rather than duplicates:
 

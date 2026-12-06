@@ -2,8 +2,12 @@
 // header. Pages for signed-in owners and admins will be marked private when they arrive (B-28).
 import { defineMiddleware } from 'astro:middleware';
 import { NOT_FOUND_CACHE, PAGE_CACHE } from './lib/cache.ts';
+import { getSettings } from './lib/settings.ts';
+import { setLocale } from '@browse-local/messages';
 
 export const onRequest = defineMiddleware(async (context, next) => {
+  // One language per instance (B-49), from its settings.
+  setLocale((await getSettings()).locale);
   const response = await next();
   const path = context.url.pathname;
   // Anything shown to a signed-in visitor, and the sign-in pages themselves, are never cached or shared.

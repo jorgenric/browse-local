@@ -1,0 +1,1 @@
+ALTER TABLE "instance_settings" ADD COLUMN "locale" text DEFAULT 'en' NOT NULL;

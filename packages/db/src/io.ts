@@ -29,6 +29,8 @@ export interface SetupFile {
     region: string;
     regionCode?: string;
     country?: string;
+    /** The site's language, e.g. "es"; English when missing or not translated yet (B-49). */
+    locale?: string;
     timeZone: string;
     registryName?: string;
     registryUrl?: string;
@@ -97,6 +99,7 @@ export async function importSetup(
       region: st.region,
       regionCode: st.regionCode ?? null,
       country: st.country ?? 'us',
+      locale: st.locale ?? 'en',
       timeZone: st.timeZone,
       registryName: st.registryName ?? null,
       registryUrl: st.registryUrl ?? null,

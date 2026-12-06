@@ -64,6 +64,7 @@ export const instanceSettings = pgTable(
     region: text('region').notNull(), // state or province, for addresses and geocoding
     regionCode: text('region_code'),
     country: text('country').notNull().default('us'),
+    locale: text('locale').notNull().default('en'), // the site's language (B-49); a file in packages/messages/src/locales
     timeZone: text('time_zone').notNull(),
     registryName: text('registry_name'), // business registry used to confirm independence
     registryUrl: text('registry_url'),

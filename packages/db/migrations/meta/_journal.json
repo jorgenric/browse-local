@@ -169,6 +169,13 @@
       "when": 1796489487694,
       "tag": "0023_osm_export",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796489678373,
+      "tag": "0024_locale",
+      "breakpoints": true
     }
   ]
 }

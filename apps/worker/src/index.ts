@@ -3,6 +3,8 @@
 // nothing more to host. WORKER_ONCE=1 runs every job once and exits (used by CI and for a manual catch-up).
 import { createDb } from '@browse-local/db';
 import { PgBoss } from 'pg-boss';
+import { getSettingsRow } from '@browse-local/db';
+import { setLocale } from '@browse-local/messages';
 import { JOBS } from './jobs.ts';
 
 export function describeWorker(): string {
@@ -17,6 +19,8 @@ async function main() {
     if (process.env.WORKER_ONCE === '1') return;
   }
   const { db, close } = url ? createDb(url) : { db: null, close: async () => {} };
+  // Emails go out in the instance's language (B-49).
+  if (db) setLocale((await getSettingsRow(db).catch(() => null))?.locale);
 
   if (process.env.WORKER_ONCE === '1') {
     for (const job of JOBS) console.log(await job.run(db!));

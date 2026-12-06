@@ -14,6 +14,7 @@ export interface SiteSettings {
   /** The city page's intro, written by admins (B-35). */
   intro: string | null;
   regionSettings: RegionSettings;
+  locale: string;
 }
 
 const FALLBACK: SiteSettings = {
@@ -26,6 +27,7 @@ const FALLBACK: SiteSettings = {
   country: 'us',
   intro: null,
   regionSettings: {},
+  locale: 'en',
 };
 const TTL_MS = 60_000;
 let cached: { at: number; value: SiteSettings } | null = null;
@@ -48,6 +50,7 @@ export async function getSettings(): Promise<SiteSettings> {
           country: row.country,
           intro: row.intro,
           regionSettings: row.regionSettings,
+          locale: row.locale,
         };
     } catch {
       // A database problem shows on /health; pages fall back to the plain site name.

@@ -3,6 +3,7 @@
 // communities' sites (decision 0029). Header actions (search, sign-in) are added with their pages (B-23, B-28).
 import '../styles/global.css';
 import { t } from '../i18n/index.ts';
+import { currentLocale } from '@browse-local/messages';
 import { getSettings } from '../lib/settings.ts';
 import { getSessionUser } from '../lib/auth.ts';
 
@@ -16,7 +17,7 @@ const { title, description = t('site.tagline') } = Astro.props;
 const fullTitle = title ? `${title} · ${settings.siteName}` : settings.siteName;
 ---
 <!doctype html>
-<html lang="en">
+<html lang={currentLocale()}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />

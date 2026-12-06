@@ -44,6 +44,17 @@ export function osmRef(url: string | null): OsmCorrection['osm'] | null {
   };
 }
 
+/** JSON with object keys sorted: Postgres's jsonb doesn't keep key order, so plain JSON text wouldn't compare. */
+const stable = (v: unknown): string =>
+  Array.isArray(v)
+    ? `[${v.map(stable).join(',')}]`
+    : v && typeof v === 'object'
+      ? `{${Object.keys(v)
+          .sort()
+          .map((k) => `${JSON.stringify(k)}:${stable((v as Record<string, unknown>)[k])}`)
+          .join(',')}}`
+      : JSON.stringify(v);
+
 const snapshot = (c: Pick<OsmCorrection, 'tags' | 'moved' | 'closed'>) => ({
   tags: c.tags,
   moved: c.moved,
@@ -70,7 +81,7 @@ export async function osmCorrections(db: Db, opts: { timeZone: string; now?: Dat
     const closed = effectiveStatus(s.status, s.statusUntil, today) === 'closed';
     if (!tags.length && !moved && !closed) continue;
     // Already sent exactly this: nothing new for the map.
-    if (s.osmExported && JSON.stringify(s.osmExported) === JSON.stringify(snapshot({ tags, moved, closed }))) continue;
+    if (s.osmExported && stable(s.osmExported) === stable(snapshot({ tags, moved, closed }))) continue;
     out.push({ slug: s.slug, name: s.name, osm, tags, moved, closed });
   }
   return out.sort((a, b) => a.name.localeCompare(b.name));

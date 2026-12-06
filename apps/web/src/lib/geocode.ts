@@ -2,7 +2,7 @@
 // community's neighborhood boundary that contains it. The geocoder is replaceable: any Nominatim-compatible /search
 // service (a self-hosted Nominatim or Photon, or the city's own service behind an adapter) set by GEOCODER_URL. Without
 // one, nothing is looked up and people pick the neighborhood from the list. Studio and home addresses are never sent.
-import { neighborhoods } from '@browse-local/db';
+import { neighborhoods, setting } from '@browse-local/db';
 import { sql } from 'drizzle-orm';
 import { getDb } from './db.ts';
 import { getSettings } from './settings.ts';
@@ -18,7 +18,7 @@ let last = 0;
 
 /** At most one request a second to the geocoder, and each address only once per process. */
 async function geocode(address: string): Promise<{ lat: number; lon: number } | null> {
-  const base = process.env.GEOCODER_URL;
+  const base = setting('GEOCODER_URL');
   if (!base) return null;
   const s = await getSettings();
   const q = [address, s.communityName, s.region].filter(Boolean).join(', ');

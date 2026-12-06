@@ -72,6 +72,10 @@
     {
       "email": "admin@riverton.example",
       "name": "Sample Admin"
+    },
+    {
+      "email": "settings@riverton.example",
+      "name": "Sample Settings Admin"
     }
   ],
   "admins": [

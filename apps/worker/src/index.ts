@@ -1,7 +1,8 @@
 // Browse Local's background worker (B-38, decision 0036): a second process from the same image as the web app
 // (decision 0033). Jobs are scheduled through pg-boss, which keeps its queue in the instance's own Postgres, so there's
 // nothing more to host. WORKER_ONCE=1 runs every job once and exits (used by CI and for a manual catch-up).
-import { createDb } from '@browse-local/db';
+import { createDb, refreshConfig, setting } from '@browse-local/db';
+import { useMailSettings } from '@browse-local/mail';
 import { PgBoss } from 'pg-boss';
 import { getSettingsRow } from '@browse-local/db';
 import { setLocale } from '@browse-local/messages';
@@ -21,9 +22,15 @@ async function main() {
   const { db, close } = url ? createDb(url) : { db: null, close: async () => {} };
   // Emails go out in the instance's language (B-49).
   if (db) setLocale((await getSettingsRow(db).catch(() => null))?.locale);
+  // Email, links and exports use the instance settings from the admin settings page, as the web app does.
+  useMailSettings(setting);
+  await refreshConfig(db, 0);
 
   if (process.env.WORKER_ONCE === '1') {
-    for (const job of JOBS) console.log(await job.run(db!));
+    for (const job of JOBS) {
+      await refreshConfig(db);
+      console.log(await job.run(db!));
+    }
     await close();
     return;
   }
@@ -41,6 +48,7 @@ async function main() {
     await boss.schedule(job.name, job.cron);
     await boss.work(job.name, async () => {
       try {
+        await refreshConfig(db);
         console.log(await job.run(db));
       } catch (e) {
         console.error(`worker: ${job.name} failed:`, e);

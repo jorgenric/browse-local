@@ -804,3 +804,22 @@ export const shopInvites = pgTable(
   },
   (t) => [index('shop_invites_shop_idx').on(t.shopId)],
 );
+
+// Instance settings entered by super admins on /admin/settings/ (config.ts): the outside services an instance uses,
+// in place of server environment variables. Never changed, only added to: the newest row per key is the value, and
+// every earlier one stays so any super admin can restore it. Values are encrypted (secrets.ts); an empty value means
+// "not set here", so the server's environment variable is used.
+export const configValues = pgTable(
+  'config_values',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    key: text('key').notNull(),
+    valueEnc: text('value_enc'),
+    setById: uuid('set_by_id').references(() => users.id, { onDelete: 'set null' }),
+    setByName: text('set_by_name').notNull(),
+    reason: text('reason').notNull().default(''),
+    restoredFrom: uuid('restored_from'),
+    setAt: timestamp('set_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('config_values_key_idx').on(t.key, t.setAt)],
+);

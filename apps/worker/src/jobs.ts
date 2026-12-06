@@ -14,6 +14,8 @@ import {
   runWebsiteChecks,
   superAdminEmails,
   settleDueMemberships,
+  setting,
+  settingsEnv,
   type Db,
   type Nudge,
 } from '@browse-local/db';
@@ -29,7 +31,7 @@ export interface Job {
 }
 
 /** Asks the CDN to drop every cached page (decision 0031); pages' short lifetimes cover a missed call. */
-export async function purgeAll(env: NodeJS.ProcessEnv = process.env): Promise<void> {
+export async function purgeAll(env: NodeJS.ProcessEnv = settingsEnv()): Promise<void> {
   if (!env.CDN_PURGE_URL) return;
   try {
     await fetch(env.CDN_PURGE_URL, {
@@ -88,7 +90,7 @@ export const JOBS: Job[] = [
       const settings = await getSettingsRow(db);
       if (!settings) return 'owner-nudges: skipped (no settings yet)';
       const due = await dueNudges(db, { country: settings.country, timeZone: settings.timeZone });
-      const origin = (process.env.SITE_URL ?? '').replace(/\/$/, '');
+      const origin = (setting('SITE_URL') ?? '').replace(/\/$/, '');
       let sent = 0;
       for (const n of due) {
         if (!(await claimNudge(db, n))) continue;
@@ -104,7 +106,7 @@ export const JOBS: Job[] = [
     name: 'dispute-escalations',
     cron: '0 15 * * *',
     async run(db) {
-      const origin = (process.env.SITE_URL ?? '').replace(/\/$/, '');
+      const origin = (setting('SITE_URL') ?? '').replace(/\/$/, '');
       const to = await superAdminEmails(db);
       let sent = 0;
       for (const d of (await openDisputes(db)).filter((x) => x.overdue)) {
@@ -136,7 +138,7 @@ export const JOBS: Job[] = [
     async run(db) {
       const settings = await getSettingsRow(db);
       if (!settings) return 'region-digests: skipped (no settings yet)';
-      const origin = (process.env.SITE_URL ?? '').replace(/\/$/, '');
+      const origin = (setting('SITE_URL') ?? '').replace(/\/$/, '');
       let sent = 0;
       for (const d of await dueDigests(db, { communityName: settings.communityName })) {
         if (d.items.length) {
@@ -175,7 +177,7 @@ export const JOBS: Job[] = [
     name: 'export-log',
     cron: '30 3 * * *',
     async run(db) {
-      const target = exportTarget();
+      const target = exportTarget(settingsEnv());
       return target ? exportLog(db, target) : 'export-log: skipped (LOG_EXPORT_* not set)';
     },
   },

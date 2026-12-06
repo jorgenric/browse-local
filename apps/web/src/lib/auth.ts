@@ -7,7 +7,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { and, eq, gt, isNull, sql } from 'drizzle-orm';
 import type { AstroCookies } from 'astro';
 import { getDb } from './db.ts';
-import { decryptSecret, encryptSecret } from './secrets.ts';
+import { decryptSecret, encryptSecret } from '@browse-local/db';
 import { looksLikeRecoveryCode, useRecoveryCode } from '@browse-local/db';
 
 export const SESSION_COOKIE = 'bl_session';

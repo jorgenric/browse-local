@@ -1,6 +1,7 @@
 // CDN caching (decision 0031, B-27): public pages are cached briefly in browsers and longer at the CDN, and a change
 // clears the pages it affects, following the region tree. Clearing is a webhook (CDN_PURGE_URL, sent the paths as JSON)
 // so an instance can use any CDN; the app's own short-lived caches are cleared too.
+import { setting } from '@browse-local/db';
 import type { Places } from './places.ts';
 import { urls } from './urls.ts';
 
@@ -29,14 +30,15 @@ export function pagesFor(change: Change, places: Places): string[] {
 /** Clears the given pages at the CDN (when CDN_PURGE_URL is set) and the app's own caches. Never throws. */
 export async function purge(paths: string[], clearLocal: Array<() => void> = []): Promise<void> {
   for (const clear of clearLocal) clear();
-  const hook = process.env.CDN_PURGE_URL;
+  const hook = setting('CDN_PURGE_URL');
+  const token = setting('CDN_PURGE_TOKEN');
   if (!hook || !paths.length) return;
   try {
     await fetch(hook, {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
-        ...(process.env.CDN_PURGE_TOKEN ? { authorization: `Bearer ${process.env.CDN_PURGE_TOKEN}` } : {}),
+        ...(token ? { authorization: `Bearer ${token}` } : {}),
       },
       body: JSON.stringify({ paths }),
       signal: AbortSignal.timeout(5000),

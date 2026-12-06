@@ -52,7 +52,9 @@ It also writes `boundaries.geojson`, ready for step 5.
 
 ## 5. Deploy and load your data
 
-Deploy as in [Running an instance](running-an-instance.md) (Render, or Docker Compose on your own server). Set at least `SITE_URL`, `HASH_SALT`, `SECRET_KEY`, `POSTMARK_TOKEN` and `MAIL_FROM`, and a Twilio Verify service (`TWILIO_*`) so shops can be claimed by a code to their phone ([decision 0038](../decisions/0038-phone-codes-twilio-verify.md)); see [.env.example](../../.env.example) for photos (`S3_*`), the address lookup (`GEOCODER_URL`) and the admin log export (`LOG_EXPORT_*`, from your home organization).
+Deploy as in [Running an instance](running-an-instance.md) (Render, or Docker Compose on your own server). On the server you only need the database and two long random values, `HASH_SALT` and `SECRET_KEY`; Render makes these for you.
+
+The outside services are entered later by a super admin on **Instance settings** (`/admin/settings/`), with where to find each value written beside it ([decision 0040](../decisions/0040-instance-settings-page.md)): email (Postmark), phone codes (Twilio Verify, so shops can be claimed by a code to their phone; [decision 0038](../decisions/0038-phone-codes-twilio-verify.md)), photo storage, street photos, the address lookup, the page cache and the admin log backup (from your home organization). Until email is set, sign-in links are written to the server's log, so the first super admin signs in by copying the link from there. If you prefer, every setting can still be set as a server environment variable ([.env.example](../../.env.example)); a value on the page wins.
 
 Then load your setup file, boundaries and seed files with the setup command. Running it again updates rather than duplicates:
 
@@ -73,11 +75,12 @@ To try everything first without your own data, load the fictional [Riverton](../
 ## 6. Your first week
 
 1. **Super admins sign in** at `/signin/` with their email, then set up their authenticator app.
-2. **Check the queue** (`/admin/`): confirm or dismiss unconfirmed shops against their sources, and list the ones with two sources together from *Edit content › Seed with an LLM*.
-3. **Write intros** for the city page and each district and neighborhood (*Edit content › Intro text*), and **name your best shopping blocks** (*Shopping blocks*).
-4. **Add admins** through *Governance*. Everyone declares their own shop and organization ties there before acting on shops.
-5. **Invite owners.** Every shop page has "Is this your shop? Claim this page". Owners verify through their shop's own phone or website, then set up their page in the storefront builder. A window poster with a QR code is at `/shop/<name>/poster/`.
-6. **Watch `/activity/`**, the public monthly summary of what admins did.
+2. **Fill in Instance settings** (`/admin/settings/`): email first (it sends you a test message before saving), then phone codes and photo storage. Use *Test without saving* on each group.
+3. **Check the queue** (`/admin/`): confirm or dismiss unconfirmed shops against their sources, and list the ones with two sources together from *Edit content › Seed with an LLM*.
+4. **Write intros** for the city page and each district and neighborhood (*Edit content › Intro text*), and **name your best shopping blocks** (*Shopping blocks*).
+5. **Add admins** through *Governance*. Everyone declares their own shop and organization ties there before acting on shops.
+6. **Invite owners.** Every shop page has "Is this your shop? Claim this page". Owners verify through their shop's own phone or website, then set up their page in the storefront builder. A window poster with a QR code is at `/shop/<name>/poster/`.
+7. **Watch `/activity/`**, the public monthly summary of what admins did.
 
 ## What's community-specific, and what isn't
 

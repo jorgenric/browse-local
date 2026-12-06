@@ -15,3 +15,5 @@ export * from './website-checks.ts';
 export * from './accounts.ts';
 export * from './digests.ts';
 export * from './osm-export.ts';
+export * from './secrets.ts';
+export * from './config.ts';

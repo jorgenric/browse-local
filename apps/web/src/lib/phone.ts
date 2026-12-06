@@ -1,7 +1,10 @@
 // One-time codes by text or voice call (claim-flow.md; T-27), behind a small interface like email. With Twilio Verify
-// configured (TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_VERIFY_SERVICE_SID), Twilio makes, sends and checks the
+// configured (TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_VERIFY_SERVICE_SID, on the admin settings page or the
+// server), Twilio makes, sends and checks the
 // code: by text, or by a call that reads it aloud, which reaches landlines. It sends from its own carrier-approved
 // numbers. Without it, our own code is written to the log, or kept in the test outbox with MAIL_DRIVER=outbox.
+
+import { setting } from '@browse-local/db';
 
 export type PhoneChannel = 'sms' | 'call';
 
@@ -25,10 +28,18 @@ export function toE164(phone: string, country = 'us'): string | null {
 }
 
 function twilio() {
-  const sid = process.env.TWILIO_ACCOUNT_SID;
-  const token = process.env.TWILIO_AUTH_TOKEN;
-  const service = process.env.TWILIO_VERIFY_SERVICE_SID;
-  if (!sid || !token || !service || process.env.MAIL_DRIVER === 'outbox') return null;
+  if (process.env.MAIL_DRIVER === 'outbox') return null;
+  return twilioWith({
+    sid: setting('TWILIO_ACCOUNT_SID'),
+    token: setting('TWILIO_AUTH_TOKEN'),
+    service: setting('TWILIO_VERIFY_SERVICE_SID'),
+  });
+}
+
+/** A Twilio Verify client for the given settings, or null when one is missing. */
+export function twilioWith(s: { sid?: string; token?: string; service?: string }) {
+  const { sid, token, service } = s;
+  if (!sid || !token || !service) return null;
   const auth = `Basic ${Buffer.from(`${sid}:${token}`).toString('base64')}`;
   const call = async (path: string, form: Record<string, string>) => {
     const res = await fetch(`https://verify.twilio.com/v2/Services/${service}/${path}`, {
@@ -39,7 +50,7 @@ function twilio() {
     });
     return { ok: res.ok, status: res.status, body: (await res.json().catch(() => ({}))) as { status?: string } };
   };
-  return { call };
+  return { call, auth };
 }
 
 /** Whether codes are made and checked by the provider (so we don't store our own). */

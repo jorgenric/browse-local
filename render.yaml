@@ -1,6 +1,8 @@
 # One-click Render setup for a Browse Local instance (decision 0033): a web service, a background worker and a Postgres
 # database. In Render: New > Blueprint, and point it at your copy of this repository. PostGIS is turned on by the first
 # migration (CREATE EXTENSION postgis), which Render's Postgres supports.
+# Render asks for the service values below (email, Twilio, storage and so on); they can all be left empty and entered
+# later by a super admin on the site's Instance settings page (/admin/settings/, decision 0040).
 services:
   - type: web
     name: browse-local-web

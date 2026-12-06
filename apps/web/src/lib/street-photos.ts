@@ -3,7 +3,7 @@
 // individual images through its API and serving them from our own servers, with the Mapillary logo, a link back and
 // the photographer credited (Mapillary Terms, sections 3 and 11). An admin picks the photo that really shows the shop;
 // owners' own photos always come first. Needs MAPILLARY_TOKEN, a client token for a registered Mapillary app.
-import { appendLog, photos, shops } from '@browse-local/db';
+import { appendLog, photos, setting, shops } from '@browse-local/db';
 import { and, eq } from 'drizzle-orm';
 import { getDb } from './db.ts';
 import { refresh } from './owner.ts';
@@ -31,7 +31,7 @@ interface MapillaryImage {
 }
 
 const API = 'https://graph.mapillary.com';
-export const streetPhotosAvailable = (): boolean => !!process.env.MAPILLARY_TOKEN;
+export const streetPhotosAvailable = (): boolean => !!setting('MAPILLARY_TOKEN');
 
 const toRad = (d: number) => (d * Math.PI) / 180;
 /** Initial bearing from one point to another, in degrees from north. */
@@ -84,7 +84,7 @@ export async function findStreetPhotos(
   shop: { lat: number; lon: number },
   fetchImpl: typeof fetch = fetch,
 ): Promise<StreetPhoto[]> {
-  const token = process.env.MAPILLARY_TOKEN;
+  const token = setting('MAPILLARY_TOKEN');
   if (!token) return [];
   const url = new URL(`${API}/images`);
   url.search = new URLSearchParams({
@@ -110,7 +110,7 @@ export async function useStreetPhoto(
   imageId: string,
   fetchImpl: typeof fetch = fetch,
 ): Promise<UseResult> {
-  const token = process.env.MAPILLARY_TOKEN;
+  const token = setting('MAPILLARY_TOKEN');
   if (!token) return 'unavailable';
   if (!/^\d+$/.test(imageId)) return 'missing';
   const db = getDb()!;

@@ -13,7 +13,8 @@
     "generate": "drizzle-kit generate",
     "migrate": "node --import tsx src/migrate.ts",
     "test": "vitest run",
-    "setup": "node --import tsx src/setup-cli.ts"
+    "setup": "node --import tsx src/setup-cli.ts",
+    "config": "node --import tsx src/config-cli.ts"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",

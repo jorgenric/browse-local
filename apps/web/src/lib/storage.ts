@@ -1,5 +1,6 @@
 // Object storage for photos (decision 0033): an S3-compatible bucket (Cloudflare R2 by default, any S3 service works),
 // or a folder on disk for development, tests and small self-hosted instances. Keys are written once and never changed.
+import { settingsEnv } from '@browse-local/db';
 import { AwsClient } from 'aws4fetch';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
@@ -35,7 +36,7 @@ function diskStorage(root: string): Storage {
   };
 }
 
-function s3Storage(env: NodeJS.ProcessEnv): Storage {
+export function s3Storage(env: NodeJS.ProcessEnv): Storage {
   const client = new AwsClient({
     accessKeyId: env.S3_ACCESS_KEY_ID ?? '',
     secretAccessKey: env.S3_SECRET_ACCESS_KEY ?? '',
@@ -65,11 +66,20 @@ function s3Storage(env: NodeJS.ProcessEnv): Storage {
   };
 }
 
-let storage: Storage | undefined;
+// Rebuilt when the bucket settings change on the admin settings page.
+let storage: { sig: string; store: Storage } | undefined;
 export function getStorage(): Storage {
-  storage ??=
-    process.env.S3_ENDPOINT && process.env.S3_BUCKET
-      ? s3Storage(process.env)
-      : diskStorage(resolve(process.env.STORAGE_DIR || 'data/storage'));
-  return storage;
+  const env = settingsEnv();
+  const sig = [env.S3_ENDPOINT, env.S3_BUCKET, env.S3_ACCESS_KEY_ID, env.S3_SECRET_ACCESS_KEY, env.S3_REGION].join(
+    '\n',
+  );
+  if (storage?.sig !== sig)
+    storage = {
+      sig,
+      store:
+        env.S3_ENDPOINT && env.S3_BUCKET
+          ? s3Storage(env)
+          : diskStorage(resolve(process.env.STORAGE_DIR || 'data/storage')),
+    };
+  return storage.store;
 }

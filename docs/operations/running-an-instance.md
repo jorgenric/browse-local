@@ -26,7 +26,23 @@ curl http://localhost:8080/health
 
 ## Settings
 
-Secrets and service addresses are environment variables, listed in [.env.example](../../.env.example). Everything about the community itself (its name, districts, neighborhoods, categories) lives in the database and is edited on the admin pages ([decision 0034](../decisions/0034-settings-and-content-in-the-database.md)).
+The server needs only a few environment variables: `DATABASE_URL`, `HASH_SALT` and `SECRET_KEY` (keep both long random values for good: `SECRET_KEY` unlocks the settings and authenticator secrets stored in the database). Everything about the community itself (its name, districts, neighborhoods, categories) lives in the database and is edited on the admin pages ([decision 0034](../decisions/0034-settings-and-content-in-the-database.md)).
+
+The outside services (email, phone codes, photo storage, street photos, address lookup, page cache, admin log backup) are set by super admins on **Instance settings** at `/admin/settings/` ([decision 0040](../decisions/0040-instance-settings-page.md)). Each can also be an environment variable of the same name ([.env.example](../../.env.example)); a value saved on the page always wins, and an empty one falls back to the environment. The web app and the worker pick up a change within 30 seconds.
+
+Any super admin can change a setting, and every change is emailed to all super admins and logged (never the value). Each setting keeps its history, and any super admin can put an earlier value back with one click. New email settings are saved only after a test message reaches the admin saving them.
+
+### Fixing a setting from the server
+
+If a change stops sign-in emails arriving, nobody can sign in to fix it on the page. Anyone with access to the server can fix it there instead:
+
+```sh
+docker compose run --rm web config list                     # what each setting is, and where it comes from
+docker compose run --rm web config restore POSTMARK_TOKEN   # put back the value before the current one
+docker compose run --rm web config clear MAIL_FROM          # remove the page's value, so the server's is used
+```
+
+On Render, run the same commands from the web service's Shell tab as `browse-local config restore POSTMARK_TOKEN`. These changes are logged as made by "Server command". Super admins already signed in stay signed in throughout.
 
 ## Updates
 

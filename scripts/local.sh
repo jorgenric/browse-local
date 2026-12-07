@@ -9,12 +9,37 @@
 #   scripts/local.sh status           what's running
 #   scripts/local.sh logs             follow the web app's log
 #   scripts/local.sh reset            erase the database and photos and start over (asks first)
+#
+# Add --portland to setup, start, signin, status, logs or reset to use Portland's data (instances/portland) instead of
+# the Riverton sample. Each has its own database, so switching keeps both; only one runs at a time, on the same port.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
 PORT_DEFAULT=8080
-SAMPLE=samples/riverton
+
+# Which data: Riverton (the default) or Portland, each as its own Docker project with its own volumes.
+COMMAND=""
+DATA=riverton
+EXTRA=()
+for arg in "$@"; do
+  case "$arg" in
+    --portland) DATA=portland ;;
+    --riverton) DATA=riverton ;;
+    *) if [[ -z "$COMMAND" ]]; then COMMAND="$arg"; else EXTRA+=("$arg"); fi ;;
+  esac
+done
+if [[ "$DATA" == portland ]]; then
+  export COMPOSE_PROJECT_NAME=browse-local-portland
+  OTHER_PROJECT=browse-local
+  FLAG=" --portland"
+  SUPER_EMAIL=super-admin@home-organization.example
+else
+  export COMPOSE_PROJECT_NAME=browse-local
+  OTHER_PROJECT=browse-local-portland
+  FLAG=""
+  SUPER_EMAIL=admin@riverton.example
+fi
 
 say() { printf '\033[1m%s\033[0m\n' "$*"; }
 warn() { printf '\033[33m%s\033[0m\n' "$*" >&2; }
@@ -104,6 +129,11 @@ wait_healthy() {
 }
 
 up() {
+  # The other data set uses the same port: stop it first (its data is kept).
+  if [[ -n "$(docker compose -p "$OTHER_PROJECT" ps -q 2>/dev/null)" ]]; then
+    say "Stopping the other local copy ($OTHER_PROJECT) first; its data is kept..."
+    docker compose -p "$OTHER_PROJECT" down
+  fi
   say "Building and starting (the first time takes a few minutes)..."
   docker compose up -d --build
   wait_healthy
@@ -120,9 +150,18 @@ load_sample() {
     say "Data already loaded; leaving it as it is."
     return
   fi
-  say "Loading the Riverton sample town..."
-  docker compose run --rm web setup "$SAMPLE/setup.json" \
-    --boundaries "$SAMPLE/neighborhoods.geojson" --seed "$SAMPLE/seed.json"
+  if [[ "$DATA" == portland ]]; then
+    say "Loading Portland: 81 neighborhoods and about 1,200 shops (takes a minute)..."
+    # Portland's files aren't in the image, so they're mounted in, read-only (instances/portland/README.md).
+    local seeds=()
+    for f in instances/portland/seeds/*.json; do seeds+=(--seed "$f"); done
+    docker compose run --rm -v "$PWD/instances/portland:/app/instances/portland:ro" web \
+      setup instances/portland/setup.json --boundaries instances/portland/neighborhoods.geojson "${seeds[@]}"
+  else
+    say "Loading the Riverton sample town..."
+    docker compose run --rm web setup samples/riverton/setup.json \
+      --boundaries samples/riverton/neighborhoods.geojson --seed samples/riverton/seed.json
+  fi
 }
 
 next_steps() {
@@ -131,15 +170,14 @@ next_steps() {
 $(say "Browse Local is running at $(url)")
 
 To sign in as a super admin:
-  1. Open $(url)/signin/ and enter admin@riverton.example
-  2. Run:  scripts/local.sh signin admin@riverton.example
+  1. Open $(url)/signin/ and enter $SUPER_EMAIL
+  2. Run:  scripts/local.sh signin$FLAG $SUPER_EMAIL
      and open the link it prints (email isn't sent locally, so links are written to the log)
   3. Add the key it shows to an authenticator app and enter the code
   4. Follow "Admin" in the header; the admin home lists the first steps
-
-Other sample accounts: moderator@riverton.example, steward@riverton.example
-Stop with:  scripts/local.sh stop      Start again with:  scripts/local.sh start
 EOF
+  [[ "$DATA" == portland ]] || echo "Other sample accounts: moderator@riverton.example, steward@riverton.example"
+  echo "Stop with:  scripts/local.sh stop      Start again with:  scripts/local.sh start$FLAG"
 }
 
 signin_link() {
@@ -156,7 +194,7 @@ signin_link() {
 
 # ---- Commands --------------------------------------------------------------------------------------------------------
 
-case "${1:-}" in
+case "$COMMAND" in
   setup)
     ensure_docker
     ensure_env
@@ -167,20 +205,22 @@ case "${1:-}" in
     ;;
   start)
     ensure_docker
-    [[ -f .env ]] || die "Not set up yet. Run: scripts/local.sh setup"
+    [[ -f .env ]] || die "Not set up yet. Run: scripts/local.sh setup$FLAG"
     up
-    loaded || warn "No data loaded yet. Run: scripts/local.sh setup"
+    loaded || warn "No data loaded yet. Run: scripts/local.sh setup$FLAG"
     say "Running at $(url)"
     open "$(url)" 2>/dev/null || true
     ;;
   stop)
     ensure_docker
-    docker compose down
-    say "Stopped. Your data is kept; start again with: scripts/local.sh start"
+    # Whichever copy is running, Riverton or Portland.
+    docker compose -p browse-local down
+    docker compose -p browse-local-portland down
+    say "Stopped. Your data is kept; start again with: scripts/local.sh start (add --portland for Portland)"
     ;;
   signin)
     ensure_docker
-    signin_link "${2:-}"
+    signin_link "${EXTRA[0]:-}"
     ;;
   status)
     ensure_docker
@@ -199,7 +239,7 @@ case "${1:-}" in
     next_steps
     ;;
   *)
-    sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'
-    [[ -z "${1:-}" ]] || exit 1
+    sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'
+    [[ -z "$COMMAND" ]] || exit 1
     ;;
 esac

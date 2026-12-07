@@ -41,6 +41,8 @@ scripts/local.sh signin admin@riverton.example   # print the newest sign-in link
 scripts/local.sh stop
 ```
 
+Add `--portland` to `setup` or `start` to run Portland's data (`instances/portland`) instead. It has its own database, so Riverton's is kept.
+
 Browser tests download Playwright's Chromium the first time (`npx playwright install chromium` in `apps/web`), or use an installed Chrome with `PW_CHANNEL=chrome npm run test:e2e`.
 
 ## Rules of the road

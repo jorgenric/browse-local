@@ -1,6 +1,8 @@
 // The super admins' instance settings page (config.ts in the database package): saving a group of settings, testing
 // them before they're saved, putting back an earlier value, and telling every super admin about each change.
 import {
+  adminRoles,
+  recoveryCodesLeft,
   CONFIG_KEYS,
   checkConfigValue,
   pageSetting,
@@ -13,6 +15,7 @@ import {
   type ConfigGroup,
 } from '@browse-local/db';
 import type { AdminUser } from '@browse-local/rules';
+import { ne, sql } from 'drizzle-orm';
 import { t, type MessageKey } from '../i18n/index.ts';
 import { getDb } from './db.ts';
 import { sendMail, sendMailWith } from './mail.ts';
@@ -191,4 +194,33 @@ export async function restoreValue(admin: AdminUser, form: FormData, origin: str
   await refreshConfig(db, 0);
   await notify(admin, [key], reason || t('settings.restoredNote'), origin);
   return { kind: 'restored', key };
+}
+
+export interface StartStep {
+  id: 'mail' | 'site' | 'recovery' | 'phone' | 'storage' | 'admins' | 'intro';
+  done: boolean;
+  href: string;
+}
+
+/** A new instance's first steps, for super admins on the admin home page, in the order they matter. */
+export async function gettingStarted(userId: string): Promise<StartStep[]> {
+  const db = getDb()!;
+  const [others] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(adminRoles)
+    .where(ne(adminRoles.role, 'Super admin'));
+  const has = (...keys: string[]) => keys.every((k) => !!setting(k));
+  return [
+    { id: 'mail', done: has('POSTMARK_TOKEN'), href: '/admin/settings/#mail' },
+    { id: 'site', done: has('SITE_URL'), href: '/admin/settings/#site' },
+    { id: 'recovery', done: (await recoveryCodesLeft(db, userId)) > 0, href: '/account/' },
+    {
+      id: 'phone',
+      done: has('TWILIO_ACCOUNT_SID', 'TWILIO_AUTH_TOKEN', 'TWILIO_VERIFY_SERVICE_SID'),
+      href: '/admin/settings/#phone',
+    },
+    { id: 'storage', done: has('S3_ENDPOINT', 'S3_BUCKET'), href: '/admin/settings/#storage' },
+    { id: 'admins', done: (others?.n ?? 0) > 0, href: '/admin/governance/' },
+    { id: 'intro', done: !!(await getSettings()).intro?.trim(), href: '/admin/content/?tab=intros' },
+  ];
 }

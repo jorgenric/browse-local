@@ -50,7 +50,9 @@ const memberships = await db
   .where(and(eq(shopMembers.userId, user.id), inArray(shopMembers.status, ['active', 'pending', 'removal-pending', 'disputed'])));
 const left = user.superAdmin ? await recoveryCodesLeft(db, user.id) : 0;
 const setup = Astro.url.searchParams.get('setup') === '1';
-const next = safeNext(Astro.url.searchParams.get('next'));
+// Admins who signed in from the starting page continue to their tools.
+const requested = safeNext(Astro.url.searchParams.get('next'));
+const next = requested === '/' && admin ? '/admin/' : requested;
 ---
 <Base title={t('account.title')}>
   <div class="account-page">
@@ -92,7 +94,19 @@ const next = safeNext(Astro.url.searchParams.get('next'));
     <section aria-labelledby="roles-h">
       <h2 id="roles-h">{t('account.roles')}</h2>
       <ul>
-        {admin && <li>{admin.role}</li>}
+        {
+          admin && (
+            <li>
+              {admin.role}: <a href="/admin/">{t('account.adminTools')}</a>
+              {admin.role === 'Super admin' && (
+                <>
+                  {' · '}
+                  <a href="/admin/settings/">{t('account.settingsLink')}</a>
+                </>
+              )}
+            </li>
+          )
+        }
         {
           memberships.map((m) => (
             <li>

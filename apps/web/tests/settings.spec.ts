@@ -19,6 +19,14 @@ test('super admins change, test and put back settings; everyone super hears abou
   // Once only: the authenticator key is shown on the first sign-in.
   test.skip(test.info().project.name !== 'desktop', 'runs once, on desktop');
   await signInSuper(page);
+
+  // The way in: an Admin link in the header, and a checklist of first steps on the admin home page.
+  await page.getByRole('link', { name: 'Admin', exact: true }).click();
+  await expect(page).toHaveURL(/\/admin\/$/);
+  const start = page.getByRole('region', { name: 'Getting this instance ready' });
+  await expect(start).toContainText('Set up email');
+  await start.getByRole('link', { name: 'Set up email' }).click();
+  await expect(page).toHaveURL(/\/admin\/settings\/#mail$/);
   await page.goto('/admin/settings/');
   await expect(page.getByRole('heading', { name: 'Instance settings', level: 1 })).toBeVisible();
 

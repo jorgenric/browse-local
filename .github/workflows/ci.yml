@@ -36,6 +36,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
+      - name: Shell scripts parse
+        run: bash -n scripts/local.sh docker-entrypoint.sh
       - run: npm run format:check
       - run: npm run typecheck
       - run: npm test

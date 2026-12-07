@@ -24,6 +24,10 @@ curl http://localhost:8080/health
 
 [docker-compose.yml](../../docker-compose.yml) runs the database, the web app (published on `WEB_PORT`, 8080 by default) and the worker. Put a reverse proxy with HTTPS in front of the web app, and a CDN if you have one ([decision 0031](../decisions/0031-server-rendered-pages-with-cdn.md)).
 
+### Trying it on a Mac
+
+`scripts/local.sh setup` does the steps above on a Mac for trying things out: it installs OrbStack if Docker is missing (after asking), makes `.env` with random keys, builds and starts everything, and loads the Riverton sample. Afterwards, `scripts/local.sh start` and `stop`; `scripts/local.sh signin <email>` prints the newest sign-in link, since email isn't sent until it's set up.
+
 ## Settings
 
 The server needs only a few environment variables: `DATABASE_URL`, `HASH_SALT` and `SECRET_KEY` (keep both long random values for good: `SECRET_KEY` unlocks the settings and authenticator secrets stored in the database). Everything about the community itself (its name, districts, neighborhoods, categories) lives in the database and is edited on the admin pages ([decision 0034](../decisions/0034-settings-and-content-in-the-database.md)).

@@ -32,6 +32,15 @@ npm run check        # lint, formatting, types and unit tests
 npm run test:e2e     # build, start, browser tests, accessibility and page size
 ```
 
+To run the whole thing on a Mac as an instance would (database, web app and worker in Docker, with the Riverton sample loaded):
+
+```sh
+scripts/local.sh setup   # first time: installs OrbStack if needed, makes .env, builds, starts, loads Riverton
+scripts/local.sh start   # later: start again (rebuilding after code changes) and open it
+scripts/local.sh signin admin@riverton.example   # print the newest sign-in link (email isn't sent locally)
+scripts/local.sh stop
+```
+
 Browser tests download Playwright's Chromium the first time (`npx playwright install chromium` in `apps/web`), or use an installed Chrome with `PW_CHANNEL=chrome npm run test:e2e`.
 
 ## Rules of the road

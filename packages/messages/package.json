@@ -1,0 +1,22 @@
+{
+  "name": "@browse-local/messages",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Browse Local's interface text: the message files and t(), shared by the web app and the worker (decision 0036).",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "messages": "tsx src/cli.ts"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "tsx": "^4.23.15"
+  }
+}

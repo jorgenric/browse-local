@@ -1,0 +1,54 @@
+{
+  "source": "Wikimedia Commons",
+  "fetchedAt": "2026-11-27T07:29:06.945Z",
+  "scenes": {
+    "se-stark": [
+      {
+        "file": "scene-se-stark-1.jpg",
+        "title": "File:Montavilla, Portland, Oregon, May 2025 - 1.jpg",
+        "width": 800,
+        "height": 1072,
+        "author": "Another Believer",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Montavilla,_Portland,_Oregon,_May_2025_-_1.jpg",
+        "date": "2025-05-17"
+      },
+      {
+        "file": "scene-se-stark-2.jpg",
+        "title": "File:Montavilla, Portland, Oregon, May 2025 - 2.jpg",
+        "width": 800,
+        "height": 569,
+        "author": "Another Believer",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Montavilla,_Portland,_Oregon,_May_2025_-_2.jpg",
+        "date": "2025-05-17"
+      },
+      {
+        "file": "scene-se-stark-5.jpg",
+        "title": "File:Montavilla, Portland, Oregon, May 2025 - 5.jpg",
+        "width": 800,
+        "height": 518,
+        "author": "Another Believer",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Montavilla,_Portland,_Oregon,_May_2025_-_5.jpg",
+        "date": "2025-05-17"
+      },
+      {
+        "file": "scene-se-stark-6.jpg",
+        "title": "File:Montavilla, Portland, Oregon, May 2025 - 6.jpg",
+        "width": 800,
+        "height": 1067,
+        "author": "Another Believer",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Montavilla,_Portland,_Oregon,_May_2025_-_6.jpg",
+        "date": "2025-05-17"
+      }
+    ],
+    "ne-sandy": [],
+    "ne-halsey": []
+  }
+}

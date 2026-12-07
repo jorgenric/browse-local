@@ -1,0 +1,227 @@
+---
+// Instance settings (config.ts): the outside services this instance uses, entered by super admins so nobody has to
+// edit the server's environment. Super admins only; other admins get "not found". A value here always counts; an empty
+// one falls back to the server's. Each setting keeps its history, and any super admin can put an earlier value back.
+import Base from '../../../layouts/Base.astro';
+import ReasonField from '../../../components/ReasonField.astro';
+import {
+  CONFIG_GROUPS,
+  CONFIG_KEYS,
+  configHistory,
+  maskSecret,
+  pageSetting,
+  refreshConfig,
+  settingSource,
+  type ConfigGroup,
+} from '@browse-local/db';
+import { t, type MessageKey } from '../../../i18n/index.ts';
+import { getSessionUser } from '../../../lib/auth.ts';
+import { currentAdmin } from '../../../lib/admin.ts';
+import { getDb } from '../../../lib/db.ts';
+import { TESTABLE, changesFrom, isSuperAdmin, restoreValue, saveGroup, testGroup, type Outcome } from '../../../lib/instance-config.ts';
+import { siteOrigin } from '../../../lib/site.ts';
+import { getSettings } from '../../../lib/settings.ts';
+
+const who = await currentAdmin(Astro.cookies);
+if (!who || !isSuperAdmin(who.admin)) {
+  const user = await getSessionUser(Astro.cookies);
+  if (!user?.complete) return Astro.redirect(`/signin/?next=${encodeURIComponent('/admin/settings/')}`, 303);
+  return Astro.rewrite('/404');
+}
+const db = getDb()!;
+await refreshConfig(db, 0);
+
+let outcome: Outcome | null = null;
+let activeGroup: string | null = null;
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const op = String(form.get('op') ?? '');
+  const group = String(form.get('group') ?? '') as ConfigGroup;
+  const origin = siteOrigin(Astro.url);
+  activeGroup = CONFIG_GROUPS.includes(group) ? group : null;
+  if (op === 'restore') outcome = await restoreValue(who.admin, form, origin);
+  else if (activeGroup && op === 'test') outcome = await testGroup(group, changesFrom(form, group), who.user.email);
+  else if (activeGroup && op === 'save') outcome = await saveGroup(who.admin, who.user.email, group, form, origin);
+}
+
+const { timeZone } = await getSettings();
+const when = (d: Date) =>
+  d.toLocaleString('en-US', { timeZone, dateStyle: 'medium', timeStyle: 'short' });
+const history = Object.fromEntries(
+  await Promise.all(CONFIG_KEYS.map(async (k) => [k.key, await configHistory(db, k.key, 10)] as const)),
+);
+const label = (key: string) => t(`settings.key.${key}.label` as MessageKey);
+const outcomeText = (o: Outcome) => {
+  switch (o.kind) {
+    case 'saved':
+      return t('settings.saved', { keys: o.keys.map(label).join(', ') });
+    case 'nothing':
+      return t('settings.nothing');
+    case 'restored':
+      return t('settings.restored', { key: label(o.key) });
+    case 'testOk':
+      return t('settings.testOk', { detail: o.detail });
+    case 'testFailed':
+      return t('settings.testFailed', { detail: o.detail });
+    case 'error':
+      return o.message;
+  }
+};
+const failed = outcome && (outcome.kind === 'error' || outcome.kind === 'testFailed');
+---
+<Base title={t('settings.title')}>
+  <div class="settings">
+    <p class="small"><a href="/admin/">{t('admin.title')}</a></p>
+    <h1>{t('settings.title')}</h1>
+    <p class="muted">{t('settings.lede')}</p>
+    <p class="muted">{t('settings.precedence')}</p>
+    <p class="muted small">{t('settings.serverFix')}</p>
+    {
+      outcome && !activeGroup && (
+        <p class:list={['card', 'notice', { 'form-error': failed }]} role={failed ? 'alert' : 'status'}>
+          {outcomeText(outcome)}
+        </p>
+      )
+    }
+    {
+      CONFIG_GROUPS.map((group) => {
+        const keys = CONFIG_KEYS.filter((k) => k.group === group);
+        return (
+          <section id={group}>
+            <h2>{t(`settings.group.${group}.title` as MessageKey)}</h2>
+            <p class="muted">{t(`settings.group.${group}.intro` as MessageKey)}</p>
+            {outcome && activeGroup === group && (
+              <p class:list={['card', 'notice', { 'form-error': failed }]} role={failed ? 'alert' : 'status'}>
+                {outcomeText(outcome)}
+              </p>
+            )}
+            <form method="post" action={`/admin/settings/#${group}`} class="card form">
+              <input type="hidden" name="group" value={group} />
+              {keys.map((k) => {
+                const source = settingSource(k.key);
+                const saved = pageSetting(k.key);
+                const past = history[k.key] ?? [];
+                return (
+                  <div class="field">
+                    <label>
+                      {label(k.key)} <span class:list={['badge', source]}>{t(`settings.source.${source}`)}</span>
+                      <span class="hint">
+                        {t(`settings.key.${k.key}.hint` as MessageKey)}
+                        {k.secret && saved && <> {t('settings.secretKeep', { masked: maskSecret(saved) })}</>}
+                      </span>
+                      <input
+                        name={k.key}
+                        type={k.secret ? 'password' : 'text'}
+                        autocomplete="off"
+                        spellcheck="false"
+                        value={k.secret ? '' : (saved ?? '')}
+                        placeholder={k.secret && saved ? maskSecret(saved) : `e.g. ${k.placeholder}`}
+                      />
+                    </label>
+                    {saved && (
+                      <label class="choice small">
+                        <input type="checkbox" name={`clear:${k.key}`} value="1" /> {t('settings.clear')}
+                      </label>
+                    )}
+                    <details class="small">
+                      <summary>{t('settings.history')}</summary>
+                      {past.length === 0 && <p class="muted">{t('settings.historyEmpty')}</p>}
+                      <ol class="history">
+                        {past.map((h, i) => (
+                          <li>
+                            <code>
+                              {h.cleared ? t('settings.cleared') : h.shown === null ? t('settings.unreadable') : h.shown}
+                            </code>{' '}
+                            <span class="muted">
+                              {t('settings.changedBy', { when: when(h.setAt), name: h.setByName })}
+                              {h.restoredFrom && <> · {t('settings.restoredNote')}</>}
+                              {i === 0 && <> · {t('settings.current')}</>}
+                              {h.reason && <> · “{h.reason}”</>}
+                            </span>
+                            {i > 0 && h.shown !== null && (
+                              <button class="btn small" type="submit" name="restore" value={h.id} form={`restore-${h.id}`}>
+                                {t('settings.restore')}
+                              </button>
+                            )}
+                          </li>
+                        ))}
+                      </ol>
+                    </details>
+                  </div>
+                );
+              })}
+              {group === 'mail' && <p class="hint">{t('settings.mailTestNote', { email: who.user.email })}</p>}
+              <ReasonField />
+              <p class="buttons">
+                <button class="btn btn-primary" type="submit" name="op" value="save">{t('settings.save')}</button>
+                {TESTABLE.includes(group) && (
+                  <button class="btn" type="submit" name="op" value="test" formnovalidate>{t('settings.test')}</button>
+                )}
+              </p>
+            </form>
+          </section>
+        );
+      })
+    }
+    {
+      Object.values(history)
+        .flat()
+        .map((h) => (
+          <form method="post" action={`/admin/settings/#${CONFIG_KEYS.find((k) => k.key === h.key)?.group ?? ''}`} id={`restore-${h.id}`} class="restore-form">
+            <input type="hidden" name="op" value="restore" />
+            <input type="hidden" name="id" value={h.id} />
+            <input type="hidden" name="key" value={h.key} />
+          </form>
+        ))
+    }
+  </div>
+</Base>
+<style>
+  .settings {
+    max-width: 760px;
+  }
+  section {
+    margin-top: 1.8rem;
+  }
+  h2 {
+    font-size: 1.2rem;
+    margin: 0 0 0.2rem;
+  }
+  .notice {
+    padding: 0.8rem 1rem;
+  }
+  .field {
+    margin-bottom: 0.9rem;
+  }
+  .badge {
+    font-size: 0.75rem;
+    font-weight: normal;
+    padding: 0.05rem 0.45rem;
+    border-radius: 999px;
+    border: 1px solid currentColor;
+    margin-left: 0.3rem;
+    white-space: nowrap;
+  }
+  .badge.none {
+    opacity: 0.7;
+  }
+  .history {
+    padding-left: 1.2rem;
+    margin: 0.4rem 0;
+  }
+  .history li {
+    margin-bottom: 0.3rem;
+    overflow-wrap: anywhere;
+  }
+  .history .btn {
+    margin-left: 0.4rem;
+  }
+  .buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .restore-form {
+    display: none;
+  }
+</style>

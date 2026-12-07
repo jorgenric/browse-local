@@ -1,0 +1,437 @@
+---
+// Street view: storefronts grouped by street (busiest first), in house-number order, with a street sign
+// at the start of each street and block markers within it. It's a way to meet shops, not an exact map.
+// Swipe, scroll, use the arrows or the keyboard; the shop in the middle is described below, and the
+// "On …" line shows which street you're on. Category filters on the page hide storefronts here too.
+// Area street views pass groups with a "section" (neighborhood): each neighborhood gets a sign, and the
+// picker offers every street, grouped under "All <neighborhood>".
+import ShopVisual from './ShopVisual.astro';
+import { url, shortAddress, crossStreet, hoodBySlug, corridors, type WalkGroup } from '../lib/data';
+import { CHIPS, chipColor } from '../lib/chips';
+
+// lazyVisuals: storefront pictures aren't in the page; each is copied from the matching shop card (already on the
+// page, hidden) as it comes near view. Keeps the city page's every-shop street view from doubling the page's size.
+interface Props { groups: WalkGroup[]; title: string; id?: string; allLabel?: string; lazyVisuals?: boolean }
+const { groups, title, id = 'browse', allLabel = 'All streets', lazyVisuals = false } = Astro.props;
+
+// East-west streets: estimate the cross street from the house number ("8040" -> "SE 80th Ave").
+// North-south avenues: just show the block, since cross-street names can't be guessed from the number.
+const blockLabel = (street: string, n: number) => (/ Avenue$/.test(street) ? `${Math.floor(n / 100) * 100} block` : crossStreet(n, street));
+
+type Item = { kind: 'section'; label: string } | { kind: 'street'; label: string; group: number } | { kind: 'block'; label: string } | { kind: 'shop'; index: number };
+const sections = [...new Set(groups.map((g) => g.section).filter((x): x is string => !!x))];
+const sectionCount = (sec: string) => groups.filter((g) => g.section === sec).reduce((n, g) => n + g.shops.length, 0);
+const flat = groups.flatMap((g, gi) => g.shops.map((s) => ({ s, g, gi })));
+const items: Item[] = [];
+let i = 0;
+let lastSection: string | undefined;
+for (const [gi, g] of groups.entries()) {
+  if (g.section && g.section !== lastSection) { items.push({ kind: 'section', label: g.section }); lastSection = g.section; }
+  items.push({ kind: 'street', label: g.short, group: gi });
+  let lastBlock = -1;
+  for (const s of g.shops) {
+    if (g.street && s.number != null) {
+      const block = Math.floor(s.number / 100);
+      if (block !== lastBlock) { items.push({ kind: 'block', label: blockLabel(g.street, s.number) }); lastBlock = block; }
+    }
+    items.push({ kind: 'shop', index: i++ });
+  }
+}
+const first = flat[0];
+// Streets with a shopping block (decision 0028) get a gold star in the picker and on their sign: a street is starred
+// when any of its shops here are on a block. The key under the picker names the blocks (links, when there are few).
+const blockOf = new Map(corridors.flatMap((c) => c.shops.map((s) => [s.id, c] as const)));
+const starred = groups.map((g) => !!g.street && g.shops.some((s) => blockOf.get(s.id)?.street === g.street));
+const blocksHere = [...new Set(flat.map(({ s }) => blockOf.get(s.id)).filter((c): c is NonNullable<typeof c> => !!c))];
+const STAR = '★';
+const chipLabels = Object.fromEntries(Object.entries(CHIPS).map(([k, c]) => [k, c.label]));
+const blockText = (s: (typeof flat)[number]['s'], g: WalkGroup) => (g.street && s.number != null ? `${Math.floor(s.number / 100) * 100} block` : '');
+---
+<section class="walk" id={id} aria-label={title} data-walk data-filterable data-chip-labels={JSON.stringify(chipLabels)}>
+  <div class="walk-head">
+    <div class="on-street">
+      <label class="on-label" for={`${id}-street`}>On</label>
+      {groups.length > 1
+        ? <span class="street-pick"><select id={`${id}-street`} data-street-select aria-label="Choose a street to browse">
+            <option value="all" data-short={allLabel}>{allLabel} ({flat.length})</option>
+            {sections.length
+              ? sections.map((sec) => (
+                  <optgroup label={sec}>
+                    <option value={`sec:${sec}`} data-short={`All ${sec}`}>All {sec} ({sectionCount(sec)})</option>
+                    {groups.map((g, gi) => g.section === sec && <option value={gi} data-short={g.short} data-star={starred[gi] ? '1' : undefined}>{starred[gi] ? `${STAR} ` : ''}{g.short} ({g.shops.length})</option>)}
+                  </optgroup>
+                ))
+              : groups.map((g, gi) => <option value={gi} data-short={g.short} data-star={starred[gi] ? '1' : undefined}>{starred[gi] ? `${STAR} ` : ''}{g.short} ({g.shops.length})</option>)}
+          </select><span class="caret" aria-hidden="true">▾</span></span>
+        : <strong id={`${id}-street`}>{first?.g.short}</strong>}
+      <span class="muted" data-block aria-live="polite">{first && (groups.length > 1 ? `· ${first.g.section ? `${first.g.section}, ` : ''}${first.g.short}${blockText(first.s, first.g) ? `, ${blockText(first.s, first.g)}` : ''}` : blockText(first.s, first.g) && `· ${blockText(first.s, first.g)}`)}</span>
+    </div>
+    <div class="walk-controls">
+      <button class="btn nav" type="button" data-step="-1" aria-label="Previous shop">←</button>
+      <p class="position muted"><span data-pos>1</span> of <span data-total>{flat.length}</span></p>
+      <button class="btn nav" type="button" data-step="1" aria-label="Next shop">→</button>
+    </div>
+  </div>
+  {blocksHere.length > 0 && groups.length > 1 && (
+    <p class="walk-key"><span class="star" aria-hidden="true">{STAR}</span> {blocksHere.length <= 4
+      ? <>Shopping block{blocksHere.length > 1 ? 's' : ''} here: {blocksHere.map((c, i) => <>{i > 0 && ', '}<a href={url.corridor(c)} data-c-hide={`street.${c.slug}`}>{c.name}</a></>)}. Starred streets in the picker and on the signs have one.</>
+      : <>Starred streets have a shopping block: a stretch with shops close together, with <a data-key-link href={url.corridor(blocksHere.sort((a, b) => b.shops.length - a.shops.length)[0])} title={`Go to ${blocksHere[0].name}`}>its own page</a>.</>}</p>
+  )}
+  <p class="walk-filter" data-walk-filter hidden aria-live="polite">
+    <span class="wf-icon" aria-hidden="true">⚲</span>
+    <span data-walk-filter-text></span>
+    <button type="button" class="wf-clear" data-walk-clear>Show everything</button>
+  </p>
+  <div class="street" tabindex="0" aria-label="Storefronts. Use left and right arrow keys to browse.">
+    <div class="strip">
+      {items.map((it) => it.kind === 'section'
+        ? <button type="button" class="hood-sign" data-section-jump={it.label} aria-label={`Browse ${it.label}`} title={`Browse just ${it.label}`}><span class="hood-board"><span class="hood-kicker">Neighborhood</span>{it.label}</span><span class="sign-post"></span></button>
+        : it.kind === 'street'
+        ? <button type="button" class="street-sign" data-group-jump={it.group} aria-label={`Browse ${it.label}${starred[it.group] ? ', which has a shopping block' : ''}`} title={`Browse just ${it.label}${starred[it.group] ? ' (has a shopping block)' : ''}`}><span class="sign-board">{starred[it.group] && <span class="sign-star" aria-hidden="true">{STAR}</span>}{it.label}</span><span class="sign-post"></span></button>
+        : it.kind === 'block'
+        ? <div class="cross" aria-hidden="true"><span class="post"></span><span class="sign">{it.label}</span></div>
+        : (() => {
+            const { s, g, gi } = flat[it.index];
+            return (
+              <button type="button" class="front" data-index={it.index} data-name={s.name} data-street-key={s.street && s.number != null ? `${s.street}|${String(s.number).padStart(6, '0')}` : ''} data-updated={s.updated ?? ''} data-hood={s.hoodSlug} data-district={hoodBySlug.get(s.hoodSlug)?.areaSlug ?? ''} data-chip={s.chip} data-slug={s.slug} data-street-name={g.short} data-group={gi} data-section={g.section ?? ''} data-block={blockText(s, g)} data-block-url={blockOf.get(s.id) ? url.corridor(blockOf.get(s.id)!) : undefined} data-block-name={blockOf.get(s.id)?.name} aria-label={`${s.name}, ${shortAddress(s) ?? g.short}`}>
+                {lazyVisuals ? <span class="visual-slot" aria-hidden="true"></span> : <ShopVisual shop={s} eager={it.index < 4} />}
+                {s.number != null && <span class="num">{s.number}</span>}
+              </button>
+            );
+          })())}
+      <div class="end" aria-hidden="true"></div>
+    </div>
+    <div class="road" aria-hidden="true"></div>
+  </div>
+
+  <div class="details">
+    {flat.map(({ s }, i) => {
+      const chip = CHIPS[s.chip];
+      return (
+        <article class="detail card" data-detail={i} data-slug={s.slug} hidden={i !== 0}>
+          <div>
+            <p class="eyebrow" style={`color:${chipColor(s.chip)}`}><span data-cat-label={s.chip}>{chip.label}</span></p>
+            <h3>{s.name}</h3>
+            <p class="muted">{shortAddress(s) ?? s.neighborhood}{s.address && ` · ${s.neighborhood}`}</p>
+            <p class="row">
+              {s.claimed ? <span class="badge claimed">Owner page</span> : <span class="badge unclaimed">Unclaimed</span>}
+              <span class="open-status" data-hours={s.openingHours ?? ''} hidden></span>
+            </p>
+            {s.sample ? <p class="tagline" data-tagline>{s.sample.tagline}</p> : <p class="muted" data-tagline>Likely carries {chip.carries}.</p>}
+            {s.photos[0] && <p class="photo-credit muted">Photo: {s.photos[0].author}, {s.photos[0].license}, via Wikimedia Commons</p>}
+          </div>
+          <div class="btn-row">
+            <a class="btn btn-primary" href={url.shop(s)}>See the shop</a>
+            {s.phone && <a class="btn" href={`tel:${s.phone.replace(/[^\d+]/g, '')}`}>Call</a>}
+          </div>
+        </article>
+      );
+    })}
+  </div>
+</section>
+
+<script>
+  import { statusOf } from '../lib/shop-status';
+  for (const root of document.querySelectorAll<HTMLElement>('[data-walk]')) {
+    const street = root.querySelector<HTMLElement>('.street')!;
+    const strip = root.querySelector<HTMLElement>('.strip')!;
+    const fronts = [...root.querySelectorAll<HTMLButtonElement>('.front')];
+    const details = [...root.querySelectorAll<HTMLElement>('[data-detail]')];
+    const pos = root.querySelector<HTMLElement>('[data-pos]')!, total = root.querySelector<HTMLElement>('[data-total]')!;
+    const streetSel = root.querySelector<HTMLSelectElement>('[data-street-select]'), onBlock = root.querySelector<HTMLElement>('[data-block]')!;
+    // matches: passes search and filters. shown: also on the chosen street (or every street, with "All").
+    // Shops closed for good (by their owner, or after an uncountered admin closure) leave the street view.
+    for (const f of fronts) f.toggleAttribute('data-closed-hidden', !!statusOf(f.dataset.slug!)?.hideFromWalk);
+    const matches = (f: HTMLElement) => !f.hasAttribute('data-chip-hidden') && !f.hasAttribute('data-search-hidden') && !f.hasAttribute('data-place-hidden') && !f.hasAttribute('data-closed-hidden');
+    const shown = (f: HTMLElement) => matches(f) && !f.hasAttribute('data-street-hidden');
+    const visible = () => fronts.filter(shown);
+    const findInput = root.closest('[data-find]')?.querySelector<HTMLInputElement>('[data-find-q]') ?? null;
+    const filterBox = root.querySelector<HTMLElement>('[data-walk-filter]')!;
+    const filterText = root.querySelector<HTMLElement>('[data-walk-filter-text]')!;
+    const labels: Record<string, string> = JSON.parse(root.dataset.chipLabels!);
+    // Say plainly when a search or category filter (possibly remembered from an earlier visit) is narrowing the walk.
+    const updateFilterNote = () => {
+      const active = [...document.querySelectorAll<HTMLElement>('[data-chip-toggle][aria-pressed="true"]')].map((b) => labels[b.dataset.chipToggle!] ?? b.dataset.chipToggle!);
+      const q = findInput?.value.trim() ?? '';
+      filterBox.hidden = active.length === 0 && !q;
+      filterText.innerHTML = '';
+      if (filterBox.hidden) return;
+      const bold = (t: string) => { const b = document.createElement('strong'); b.textContent = t; return b; };
+      const parts: (string | Node)[] = [`Showing ${fronts.filter(matches).length} of ${fronts.length} shops: `];
+      if (q) parts.push('matching ', bold(`"${q}"`));
+      if (q && active.length) parts.push(' in ');
+      if (active.length) parts.push(q ? '' : 'filtered to ', bold(active.join(', ')));
+      filterText.append(...parts, '.');
+    };
+    root.querySelector('[data-walk-clear]')!.addEventListener('click', () => {
+      document.querySelector<HTMLButtonElement>('[data-chip-clear]')?.click();
+      if (findInput?.value) { findInput.value = ''; findInput.dispatchEvent(new Event('input', { bubbles: true })); }
+    });
+    let active = 0;
+    const keyLink = root.querySelector<HTMLAnchorElement>('[data-key-link]');
+    const blockList = document.getElementById('streets');
+
+    const setActive = (i: number) => {
+      active = i;
+      fronts.forEach((f, j) => f.classList.toggle('active', j === i));
+      details.forEach((d, j) => (d.hidden = j !== i));
+      const v = visible();
+      pos.textContent = String(Math.max(1, v.indexOf(fronts[i]) + 1));
+      total.textContent = String(v.length);
+      const f = fronts[i];
+      // The line beside the picker fills in what the picker doesn't say: the neighborhood (with "All"),
+      // the street (with "All" or a neighborhood chosen) and the block.
+      const choice = streetSel?.value ?? 'one';
+      const where = [
+        choice === 'all' ? f?.dataset.section : '',
+        choice === 'all' || choice.startsWith('sec:') ? f?.dataset.streetName : '',
+        f?.dataset.block,
+      ].filter(Boolean).join(', ');
+      onBlock.textContent = where ? `· ${where}` : '';
+      // The key's "its own page" goes to the block of the shop in view; otherwise to the page's block list, if any.
+      if (keyLink && f) {
+        if (f.dataset.blockUrl) { keyLink.href = f.dataset.blockUrl; keyLink.title = `Go to ${f.dataset.blockName}`; }
+        else if (blockList) { keyLink.href = '#streets'; keyLink.title = 'See the shopping blocks here'; }
+      }
+    };
+    // Scroll the street sideways only, so the page itself never jumps.
+    // After a jump (arrows, picker, sign), ignore the scroll it causes, so the chosen shop stays chosen even
+    // when it can't sit dead center (the first shop on a street, near the start of the strip).
+    let lockUntil = 0;
+    const centerOn = (el: HTMLElement, smooth: boolean) => {
+      lockUntil = performance.now() + (smooth ? 700 : 150);
+      const left = el.offsetLeft - (street.clientWidth - el.offsetWidth) / 2;
+      street.scrollTo({ left, behavior: smooth && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto' });
+    };
+    const go = (step: number) => {
+      const v = visible();
+      if (!v.length) return;
+      const at = Math.max(0, v.indexOf(fronts[active]));
+      const target = v[Math.max(0, Math.min(v.length - 1, at + step))];
+      centerOn(target, true);
+      setActive(fronts.indexOf(target));
+    };
+
+    // The storefront nearest the middle of the street is the active one.
+    let ticking = false;
+    street.addEventListener('scroll', () => {
+      if (ticking || performance.now() < lockUntil) return;
+      ticking = true;
+      requestAnimationFrame(() => {
+        const mid = street.getBoundingClientRect().left + street.clientWidth / 2;
+        let best = -1, bestD = Infinity;
+        visible().forEach((f) => { const r = f.getBoundingClientRect(); const d = Math.abs(r.left + r.width / 2 - mid); if (d < bestD) { bestD = d; best = fronts.indexOf(f); } });
+        if (best >= 0 && best !== active) setActive(best);
+        ticking = false;
+      });
+    }, { passive: true });
+
+    // Positions are looked up at click time, since a sort can reorder the storefronts.
+    fronts.forEach((f) => f.addEventListener('click', () => {
+      const j = fronts.indexOf(f);
+      if (j === active) location.href = details[j].querySelector('a')!.href;
+      else { centerOn(f, true); setActive(j); }
+    }));
+    root.querySelectorAll<HTMLButtonElement>('[data-step]').forEach((b) => b.addEventListener('click', () => go(Number(b.dataset.step))));
+    street.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+      if (e.key === 'Enter') location.href = details[active].querySelector('a')!.href;
+    });
+
+    // Choosing a street (from the picker or a street sign) walks just that street; a neighborhood (area
+    // views) walks its streets; "All" walks everything.
+    const inChoice = (f: HTMLElement, choice: string) => choice === 'all' || (choice.startsWith('sec:') ? f.dataset.section === choice.slice(4) : f.dataset.group === choice);
+    const walkStreet = (group: string) => {
+      if (streetSel) streetSel.value = group;
+      const keep = fronts[active];
+      for (const f of fronts) f.toggleAttribute('data-street-hidden', !inChoice(f, group));
+      refreshMarkers();
+      const v = visible();
+      const target = v.includes(keep) ? keep : v[0];
+      if (target) { centerOn(target, false); setActive(fronts.indexOf(target)); }
+    };
+    streetSel?.addEventListener('change', () => walkStreet(streetSel.value));
+    root.querySelectorAll<HTMLButtonElement>('[data-group-jump]').forEach((b) => b.addEventListener('click', () => { if (streetSel?.value !== b.dataset.groupJump) walkStreet(b.dataset.groupJump!); }));
+    root.querySelectorAll<HTMLButtonElement>('[data-section-jump]').forEach((b) => b.addEventListener('click', () => { const v = `sec:${b.dataset.sectionJump}`; if (streetSel?.value !== v) walkStreet(v); }));
+    // The picker lists only streets (and neighborhoods) with shops showing, in step with search and filters,
+    // ending with a note saying so. Its full list is read once, then rebuilt from it each time.
+    type PickEntry = { value: string; short: string; group: string | null; star: boolean };
+    const master: PickEntry[] = streetSel ? [...streetSel.querySelectorAll<HTMLOptionElement>('option')].filter((o) => o.value).map((o) => ({ value: o.value, short: o.dataset.short ?? '', group: o.parentElement instanceof HTMLOptGroupElement ? o.parentElement.label : null, star: o.dataset.star === '1' })) : [];
+    // When a place filter (district or neighborhood, from Find a shop) narrows the view, the picker's "All" entry
+    // is named for that place, so it doesn't read as if the whole area were showing.
+    const findRoot = root.closest('[data-find]');
+    const placeName = (m: HTMLElement[]) => {
+      const secs = [...new Set(m.map((f) => f.dataset.section).filter(Boolean))];
+      if (secs.length === 1 && master.some((e) => e.value.startsWith('sec:'))) return secs[0]!;
+      const pick = (sel: HTMLSelectElement | null | undefined) => (sel?.value ? sel.selectedOptions[0]?.textContent?.replace(/\s*\(\d+\)\s*$/, '').trim() : '');
+      return pick(findRoot?.querySelector<HTMLSelectElement>('[data-find-hood]')) || pick(findRoot?.querySelector<HTMLSelectElement>('[data-find-district]')) || '';
+    };
+    const updatePicker = () => {
+      if (!streetSel) return;
+      const m = fronts.filter(matches);
+      const keep = streetSel.value;
+      const place = placeName(m);
+      const opt = (e: PickEntry, n: number) => { const o = document.createElement('option'); o.value = e.value; o.dataset.short = e.short; if (e.star) o.dataset.star = '1'; o.textContent = `${e.star ? '★ ' : ''}${e.short} (${n})`; return o; };
+      const out: HTMLElement[] = [];
+      let groupEl: HTMLOptGroupElement | null = null, groupName: string | null = null;
+      for (const e of master) {
+        const n = m.filter((f) => inChoice(f, e.value)).length;
+        if (n === 0 && e.value !== 'all') continue;
+        if (place && e.value === `sec:${place}`) continue; // "All <place>" already says it
+        if (place && e.value === 'all') { out.push(opt({ ...e, short: `All ${place}` }, n)); continue; }
+        if (e.group !== groupName) { groupName = e.group; groupEl = null; }
+        if (e.group) { if (!groupEl) { groupEl = document.createElement('optgroup'); groupEl.label = e.group; out.push(groupEl); } groupEl.append(opt(e, n)); }
+        else out.push(opt(e, n));
+      }
+      const note = document.createElement('option');
+      note.disabled = true; note.value = ''; note.textContent = 'Only displaying streets with shops';
+      out.push(note);
+      streetSel.replaceChildren(...out);
+      streetSel.value = [...streetSel.options].some((o) => o.value === keep) ? keep : 'all';
+    };
+
+    // When category filters hide storefronts, hide street signs and block markers with nothing left behind them.
+    const refreshMarkers = () => {
+      let pendingHood: HTMLElement | null = null, pendingStreet: HTMLElement | null = null, pendingBlock: HTMLElement | null = null;
+      for (const el of strip.children as HTMLCollectionOf<HTMLElement>) {
+        if (el.classList.contains('hood-sign')) { el.hidden = true; pendingHood = el; pendingStreet = null; pendingBlock = null; }
+        else if (el.classList.contains('street-sign')) { el.hidden = true; pendingStreet = el; pendingBlock = null; }
+        else if (el.classList.contains('cross')) { el.hidden = true; pendingBlock = el; }
+        else if (el.classList.contains('front') && shown(el) && !root.hasAttribute('data-flat')) {
+          if (pendingHood) { pendingHood.hidden = false; pendingHood = null; }
+          if (pendingStreet) { pendingStreet.hidden = false; pendingStreet = null; }
+          if (pendingBlock) { pendingBlock.hidden = false; pendingBlock = null; }
+        }
+      }
+      updateFilterNote();
+      updatePicker();
+      // If search or filters leave nothing on the chosen street, go back to every street.
+      if (streetSel && streetSel.value !== 'all' && !visible().length && fronts.some(matches)) { walkStreet('all'); return; }
+      const v = visible();
+      if (!v.length) { details.forEach((d) => (d.hidden = true)); pos.textContent = '0'; total.textContent = '0'; return; }
+      if (!shown(fronts[active])) { centerOn(v[0], false); setActive(fronts.indexOf(v[0])); }
+      else setActive(active);
+    };
+    document.addEventListener('ww:chips', () => requestAnimationFrame(refreshMarkers));
+    document.addEventListener('ww:search-filtered', () => requestAnimationFrame(refreshMarkers));
+
+    // Deep link: ?at=<slug> starts the walk at that shop.
+    // Lazy storefront pictures: copy each from its shop card when it's within about a screen of view.
+    const slots = [...root.querySelectorAll<HTMLElement>('.front .visual-slot')];
+    if (slots.length) {
+      const fill = (slot: Element) => {
+        const slug = (slot.closest('.front') as HTMLElement).dataset.slug!;
+        const v = document.querySelector(`.shop-card[data-slug="${CSS.escape(slug)}"] .visual`);
+        if (v) { slot.replaceWith(v.cloneNode(true)); return true; }
+        return false;
+      };
+      let pending = false;
+      const io = new IntersectionObserver((entries) => {
+        let any = false;
+        for (const e of entries) if (e.isIntersecting && fill(e.target)) { io.unobserve(e.target); any = true; }
+        if (any && !pending) { pending = true; requestAnimationFrame(() => { pending = false; document.dispatchEvent(new CustomEvent('ww:rendered')); }); } // photos, Street View, owner photos
+      }, { root: street, rootMargin: '0px 1200px' });
+      slots.forEach((sl) => io.observe(sl));
+    }
+
+    // Sorting (the city page's Find a shop): reorder the storefronts and their descriptions together, by name,
+    // street and house number, or most recently updated. Search and filters keep working on the new order.
+    const SORTS: Record<string, (a: HTMLElement, b: HTMLElement) => number> = {
+      name: (a, b) => a.dataset.name!.localeCompare(b.dataset.name!),
+      street: (a, b) => (!a.dataset.streetKey ? 1 : 0) - (!b.dataset.streetKey ? 1 : 0) || a.dataset.streetKey!.localeCompare(b.dataset.streetKey!, undefined, { numeric: true }) || a.dataset.name!.localeCompare(b.dataset.name!),
+      updated: (a, b) => (b.dataset.updated ?? '').localeCompare(a.dataset.updated ?? '') || a.dataset.name!.localeCompare(b.dataset.name!),
+    };
+    // "By street" puts back the original street-by-street layout, signs and block markers included; other sorts
+    // line the storefronts up in the new order and hide the signs, which would no longer mark anything.
+    const origItems = [...strip.children], origFronts = fronts.slice(), origDetails = details.slice();
+    root.addEventListener('ww:sort', (e) => {
+      const how = (e as CustomEvent<string>).detail;
+      const cmp = SORTS[how]; if (!cmp) return;
+      if (how === 'street' && origItems.some((el) => el.classList.contains('street-sign'))) {
+        strip.replaceChildren(...origItems);
+        fronts.splice(0, fronts.length, ...origFronts);
+        details.splice(0, details.length, ...origDetails);
+        root.removeAttribute('data-flat');
+      } else {
+        const pairs = fronts.map((f, k) => ({ f, d: details[k] })).sort((x, y) => cmp(x.f, y.f));
+        const end = strip.querySelector('.end');
+        for (const p of pairs) strip.insertBefore(p.f, end);
+        fronts.splice(0, fronts.length, ...pairs.map((p) => p.f));
+        details.splice(0, details.length, ...pairs.map((p) => p.d));
+        root.setAttribute('data-flat', '');
+      }
+      refreshMarkers();
+      const v = visible(); if (v[0]) { centerOn(v[0], false); setActive(fronts.indexOf(v[0])); }
+    });
+
+    const at = new URLSearchParams(location.search).get('at');
+    const start = at ? Math.max(0, fronts.findIndex((f) => f.dataset.slug === at)) : 0;
+    requestAnimationFrame(() => { refreshMarkers(); const f = fronts[start]; if (f) { centerOn(f, false); setActive(start); } });
+  }
+</script>
+
+<style>
+  .walk { margin: 1rem 0 2rem; scroll-margin-top: 1rem; }
+  .walk-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem 1rem; margin-bottom: .5rem; }
+  .on-street { margin: 0; display: inline-flex; align-items: baseline; gap: .35rem; padding: .35rem .8rem; border-radius: 6px; background: #2f6b3a; color: #fff; font-size: .95rem; }
+  .on-street .on-label { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; opacity: .85; }
+  .on-street .muted { color: #dfe9e1; }
+  .street-pick { position: relative; display: inline-flex; align-items: center; }
+  .street-pick select { appearance: none; -webkit-appearance: none; font: inherit; font-weight: 800; color: #fff; background: #ffffff1f; border: 1.5px solid #ffffff8c; border-radius: 5px; min-height: 34px; padding: .15rem 1.7rem .15rem .55rem; cursor: pointer; max-width: 60vw; text-overflow: ellipsis; }
+  .street-pick select:hover { background: #ffffff33; }
+  .street-pick select:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .street-pick select option { color: #1d1d1d; background: #fff; font-weight: 600; }
+  .street-pick .caret { position: absolute; right: .5rem; pointer-events: none; font-size: .8rem; }
+  .on-street { align-items: center; }
+  .walk-controls { display: flex; align-items: center; gap: .8rem; }
+  .position { margin: 0; min-width: 5.5rem; text-align: center; font-variant-numeric: tabular-nums; }
+  .nav { width: 48px; padding: 0; font-size: 1.2rem; }
+  .walk-filter { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; margin: 0 0 .6rem; padding: .55rem .8rem; border-radius: 8px; background: color-mix(in srgb, var(--accent) 12%, var(--surface)); border: 1.5px solid var(--accent); font-size: .92rem; }
+  .wf-icon { font-size: 1.1rem; color: var(--accent); }
+  .wf-clear { margin-left: auto; font: inherit; font-weight: 700; min-height: 36px; padding: .2rem .8rem; border-radius: 999px; border: 1.5px solid var(--accent); background: var(--surface); color: var(--ink); cursor: pointer; }
+  .street { position: relative; overflow-x: auto; scroll-snap-type: x mandatory; border-radius: var(--radius); background: linear-gradient(var(--sky-top), var(--sky-bottom) 75%); scrollbar-width: thin; }
+  .street:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+  .strip { display: flex; align-items: flex-end; gap: 0; padding: 4.4rem 0 0 1rem; width: max-content; }
+  .end { flex: 0 0 auto; width: max(25vw, 120px); }
+  /* Storefronts sit apart (margin), with enough room for the selected one to grow 12% without touching its neighbors. */
+  .front { flex: 0 0 auto; width: clamp(170px, 46vw, 250px); border: 0; padding: 0 2px; margin: 0 clamp(14px, 3.5vw, 22px); background: none; cursor: pointer; scroll-snap-align: center; position: relative; transform-origin: 50% 100%; transition: transform .2s ease, filter .2s ease; filter: saturate(.6) brightness(.92); }
+  /* The selected storefront: larger (growing up from the sidewalk), lit from behind, marked from above, and in front of
+     its neighbors, which stay a little dimmer. */
+  .front.active { transform: scale(1.12); filter: none; z-index: 2; }
+  .front.active::before { content: ''; position: absolute; inset: -22px -18px 0; z-index: -1; pointer-events: none; background: radial-gradient(ellipse at 50% 55%, #fffc 0, #fff6 40%, #fff0 72%); }
+  .front.active::after { content: ''; position: absolute; top: -20px; left: 50%; transform: translateX(-50%); border: 9px solid transparent; border-top-color: var(--accent); pointer-events: none; }
+  @media (prefers-reduced-motion: reduce) { .front { transition: none; } }
+  .visual-slot { display: block; aspect-ratio: 200 / 230; background: linear-gradient(#0000 60%, #00000010); border-radius: 4px 4px 0 0; }
+  .front:focus-visible { outline: 3px solid var(--focus); }
+  .num { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); font-size: .62rem; font-weight: 700; color: #fff; letter-spacing: .04em; line-height: 1; padding-bottom: 1px; }
+  /* A street sign at the start of each street. */
+  .street-sign { font: inherit; border: 0; background: none; cursor: pointer; flex: 0 0 auto; width: 120px; height: 240px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; scroll-snap-align: none; padding-top: 20px; }
+  .sign-board { background: #2f6b3a; color: #fff; font-weight: 800; font-size: .82rem; padding: .35rem .55rem; border-radius: 4px; border: 2px solid #fff; box-shadow: 0 1px 3px #0004; white-space: nowrap; text-align: center; max-width: 116px; overflow: hidden; text-overflow: ellipsis; }
+  .sign-post { width: 5px; flex: 1; background: #5b6770; }
+  .street-sign:hover .sign-board { background: #3a8048; }
+  .sign-star { color: #f2c94c; margin-right: .3rem; text-shadow: 0 0 2px #0006; }
+  .walk-key { margin: 0 0 .6rem; font-size: .9rem; color: var(--ink-2); }
+  .walk-key .star { color: #d4a017; font-size: 1.05rem; }
+  .front[data-street-hidden], .front[data-closed-hidden] { display: none; }
+  /* A neighborhood sign at the start of each neighborhood (area street views), after Portland's brown signs. */
+  .hood-sign { font: inherit; border: 0; background: none; cursor: pointer; flex: 0 0 auto; width: 150px; height: 240px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: 6px; scroll-snap-align: none; }
+  .hood-board { display: grid; gap: 1px; background: #6b4a2b; color: #fff; font-family: var(--serif); font-weight: 700; font-size: .95rem; line-height: 1.15; padding: .4rem .6rem; border-radius: 6px; border: 2px solid #f3e6d0; box-shadow: 0 1px 4px #0005; text-align: center; max-width: 146px; }
+  .hood-kicker { font-family: var(--sans, inherit); font-size: .55rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; opacity: .85; }
+  .hood-sign:hover .hood-board { background: #7d5833; }
+  .hood-sign:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+  .street-sign:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+  /* Block markers within a street. */
+  .cross { flex: 0 0 auto; width: 56px; height: 230px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; position: relative; scroll-snap-align: none; }
+  .cross .post { width: 3px; height: 140px; background: #8a949b; }
+  .cross .sign { position: absolute; top: 64px; background: #4d6b55; color: #fff; font-size: .6rem; font-weight: 700; padding: .2rem .3rem; border-radius: 3px; white-space: nowrap; transform: rotate(-90deg) translateX(-30%); transform-origin: center; }
+  .road { height: 34px; background: repeating-linear-gradient(90deg, #6b6b6b 0 40px, #f1d27a 40px 70px, #6b6b6b 70px 110px) center / auto 3px no-repeat, #6b6b6b; position: sticky; left: 0; width: 100%; }
+  .details { margin-top: 1rem; }
+  .detail { display: grid; gap: 1rem; padding: 1.1rem; grid-template-columns: 1fr; }
+  @media (min-width: 700px) { .detail { grid-template-columns: 1fr auto; align-items: end; } }
+  .detail h3 { font-size: 1.5rem;  margin: 0 0 .2rem; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+  .tagline { font-family: var(--serif); font-size: 1.05rem; }
+  .photo-credit { font-size: .72rem; margin: 0; }
+  .front :global(.photo) { border-radius: 4px 4px 0 0; border-bottom: 8px solid #9a9187; }
+</style>

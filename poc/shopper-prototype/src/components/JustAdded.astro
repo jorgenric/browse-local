@@ -1,0 +1,31 @@
+---
+// "Just added": shops added after seeding (decision 0013) in this region, listed right away from this
+// browser's saved additions until a rebuild puts them in the street view. Hidden when there are none.
+interface Props { hoods: string[]; regionName: string }
+const { hoods, regionName } = Astro.props;
+---
+<section class="just-added" data-just-added data-hoods={JSON.stringify(hoods)} hidden aria-labelledby="ja-h">
+  <h2 id="ja-h">Just added in {regionName}</h2>
+  <ul data-ja-list></ul>
+  <p class="muted small">New listings join the street view and search in the next update of the site.</p>
+</section>
+
+<script>
+  import { loadAdded, addressOf, newShopUrl } from '../lib/added-shops';
+  import { statusOf } from '../lib/shop-status';
+  const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+  for (const box of document.querySelectorAll<HTMLElement>('[data-just-added]')) {
+    const hs: string[] = JSON.parse(box.dataset.hoods!);
+    const list = loadAdded().filter((x) => x.status === 'live' && hs.includes(x.hoodSlug) && !statusOf(x.slug)?.hideEverywhere).sort((a, b) => b.at - a.at);
+    box.hidden = !list.length;
+    box.querySelector('[data-ja-list]')!.innerHTML = list.map((x) => `<li><a href="${newShopUrl(x)}"><strong>${esc(x.name)}</strong></a> <span class="muted">· ${esc(addressOf(x))} · ${x.source === 'owner' ? 'added by its owner' : x.source === 'suggestion' ? 'suggested by a shopper' : x.source === 'import' ? 'from a community survey' : 'added by an admin'}</span></li>`).join('');
+  }
+</script>
+
+<style>
+  .just-added { margin: 1.6rem 0; padding: 1rem 1.1rem; border-radius: var(--radius); border: 1px dashed var(--accent); background: var(--surface); }
+  .just-added[hidden] { display: none; }
+  .just-added h2 { margin: 0 0 .5rem; font-size: 1.2rem; }
+  .just-added ul { list-style: none; margin: 0 0 .4rem; padding: 0; display: grid; gap: .35rem; }
+  .small { font-size: .85rem; }
+</style>

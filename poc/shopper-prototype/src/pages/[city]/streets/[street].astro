@@ -1,0 +1,102 @@
+---
+// A shopping block: a destination alongside neighborhoods, not inside one. It can run through several
+// neighborhoods, so its address is /<city>/streets/<slug>/ and its breadcrumb is city › street. In a street-only
+// instance it's the starting page (decision 0025).
+import Base from '../../../layouts/Base.astro';
+import WalkStreet from '../../../components/WalkStreet.astro';
+import FindShops from '../../../components/FindShops.astro';
+import MiniMap from '../../../components/MiniMap.astro';
+import { corridors, crumbsFor, hoodBySlug, url, STREET_SCENES, STREETVIEW_KEY, photoSrc, CITY, shows, type Corridor } from '../../../lib/data';
+
+export function getStaticPaths() {
+  return corridors.map((c) => ({ params: { city: CITY.slug, street: c.slug }, props: { corridor: c } }));
+}
+interface Props { corridor: Corridor }
+const { corridor } = Astro.props;
+const crosses = [corridor.hoodSlug, ...corridor.alsoIn].map((s) => hoodBySlug.get(s)!).filter(Boolean);
+const claimed = corridor.shops.filter((s) => s.claimed).length;
+const scenes = STREET_SCENES[corridor.slug] ?? [];
+const withPhotos = corridor.shops.filter((s) => s.photos.length).length;
+const list = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
+---
+<Base title={corridor.name} crumbs={crumbsFor('corridor', { corridor })} description={`${corridor.name}: ${corridor.blurb}`}>
+  <div class="intro">
+    <div class="intro-text">
+      <p class="removed-note" data-c-removed={`street.${corridor.slug}`} hidden>An admin hid this shopping block in this browser. It stays here until the site is rebuilt.</p>
+      <p class="eyebrow">Shopping block · {CITY.name}<span data-c={`street.${corridor.slug}.district`}>{corridor.district ? ` · ${corridor.district}` : ''}</span></p>
+      <h1 data-c={`street.${corridor.slug}.name`}>{corridor.name}</h1>
+      <p class="lede" data-c={`street.${corridor.slug}.blurb`}>{corridor.blurb}</p>
+      <p class="muted small">
+        {corridor.shops.length} independent shops, in {crosses.map((h, i) => <>{i > 0 && (i === crosses.length - 1 ? ' and ' : ', ')}{shows('neighborhood') ? <a href={url.hood(h.slug)}>{h.name}</a> : h.name}</>)}.
+        {claimed > 0 ? ` ${claimed} ${claimed === 1 ? 'owner has' : 'owners have'} built a page so far.` : ' No owners have claimed their pages yet.'}
+        {corridor.district && <> Part of the {corridor.district} business district.</>}
+      </p>
+      <nav class="btn-row" aria-label="On this page">
+        <a class="btn btn-primary" href="#browse">Browse {corridor.short}</a>
+        {scenes.length > 0 && <a class="btn" href="#photos">Photos</a>}
+        <a class="btn" href="#follow">Follow</a>
+      </nav>
+    </div>
+    <div class="intro-map" id="map">
+      <MiniMap frame={crosses} shops={corridor.shops} corridors={[corridor]} label={`Map of ${corridor.name}'s shops in ${list(crosses.map((h) => h.name))}`} />
+      <p class="muted small">Its shops are the larger dots. The map shows where they are, not the street itself; the street view below is the way to browse.</p>
+    </div>
+  </div>
+
+  <FindShops shops={corridor.shops} regionName={corridor.short} scope={`c:${corridor.slug}`} showHood={crosses.length > 1} heading={`Find a shop on ${corridor.short}`}>
+    <div slot="walk">
+      <h3 class="walk-h">Browse {corridor.short}</h3>
+      <p class="muted small">
+        In house-number order. {withPhotos} of {corridor.shops.length} storefronts have an openly licensed photo;
+        {STREETVIEW_KEY ? ' the rest show Google Street View where it has imagery, and an illustration otherwise.' : ' the rest are illustrated until someone photographs them.'}
+      </p>
+      <WalkStreet groups={[{ street: corridor.street, short: corridor.short, shops: corridor.shops }]} title={`Browse ${corridor.name}`} />
+    </div>
+  </FindShops>
+
+  {scenes.length > 0 && (
+    <section id="photos">
+      <h2>Around {corridor.short}</h2>
+      <div class="scenes">
+        {scenes.map((p) => (
+          <figure>
+            <img src={photoSrc(p)} alt={p.title.replace(/^File:/, '').replace(/\.\w+$/, '')} loading="lazy" width={p.width} height={p.height} />
+            <figcaption><a href={p.sourceUrl} target="_blank" rel="noopener">{p.author}</a>, {p.license}, via Wikimedia Commons{p.date && ` · ${p.date.slice(0, 4)}`}</figcaption>
+          </figure>
+        ))}
+      </div>
+    </section>
+  )}
+
+  <section class="follow card" id="follow">
+    <h2>Follow {corridor.short}</h2>
+    <p class="muted">A monthly email of new shops, owner updates and events along {corridor.short}. No account needed.</p>
+    <form data-fake="In the real service, you'd get a confirmation email. Nothing is sent from this prototype." class="follow-form">
+      <label class="sr" for="follow-email">Email</label>
+      <input id="follow-email" type="email" placeholder="you@example.com" required />
+      <button class="btn btn-primary">Follow</button>
+    </form>
+  </section>
+</Base>
+
+<style>
+  .intro-text { max-width: 46rem; }
+  .intro { display: grid; gap: 1.5rem; align-items: center; grid-template-columns: 1fr; }
+  @media (min-width: 820px) { .intro { grid-template-columns: 1fr 1fr; } }
+  .intro-map p { margin: .4rem 0 0; }
+  /* Long or tall stretches would make the map tower over the intro: cap its height, keeping its shape. */
+  .intro-map :global(svg) { max-height: 480px; width: 100%; }
+  .small { font-size: .9rem; }
+  .removed-note { padding: .6rem .8rem; border-radius: 10px; background: color-mix(in srgb, var(--closed) 16%, transparent); border-left: 4px solid var(--closed); }
+  section[id] { scroll-margin-top: 1rem; }
+  .walk-h { margin: .4rem 0 .2rem; font-size: 1.25rem; }
+  .scenes { display: flex; gap: .7rem; overflow-x: auto; padding-bottom: .4rem; }
+  .scenes figure { margin: 0; flex: 0 0 auto; width: min(78vw, 360px); }
+  .scenes img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; display: block; }
+  .scenes figcaption { font-size: .7rem; color: var(--ink-2); margin-top: .25rem; }
+  .follow { padding: 1.2rem; margin-top: 2.5rem; }
+  .follow h2 { margin-top: 0; }
+  .follow-form { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .follow-form input { flex: 1 1 14rem; min-height: 44px; padding: .5rem .8rem; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+</style>

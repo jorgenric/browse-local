@@ -1,0 +1,42 @@
+---
+// A shopping block page: a stretch of street with shops close together, which can cross neighborhood lines (decision
+// 0028). Its shops in house-number order; the street view replaces the list with B-21.
+import Intro from '../components/Intro.astro';
+import MiniMap from '../components/MiniMap.astro';
+import ShopList from '../components/ShopList.astro';
+import WalkStreet from '../components/WalkStreet.astro';
+import { t } from '../i18n/index.ts';
+import type { BlockView, Places } from '../lib/places.ts';
+import { joinAnd, shopCount } from '../lib/text.ts';
+import { urls } from '../lib/urls.ts';
+
+interface Props {
+  places: Places;
+  block: BlockView;
+}
+const { places, block } = Astro.props;
+const u = urls(places);
+const hoods = block.hoodSlugs.map((s) => places.hoods.find((h) => h.slug === s)).filter((h) => !!h);
+---
+<Intro title={block.name} lede={t('block.lede', { shops: shopCount(block.shops.length), hoods: joinAnd(hoods.map((h) => h.name)) })}>
+  <Fragment slot="eyebrow">{t('eyebrow.block')} · <a href={u.home()}>{places.communityName}</a></Fragment>
+  <p>{block.blurb}</p>
+  {
+    places.shows('neighborhood') && (
+      <p>
+        {hoods.map((h, i) => (
+          <>
+            {i > 0 && ' · '}
+            <a href={u.hood(h.slug)}>{h.name}</a>
+          </>
+        ))}
+      </p>
+    )
+  }
+  <MiniMap slot="map" hoods={places.hoods} focus={block.hoodSlugs} shops={block.shops} hrefFor={(s) => u.hood(s)} label={t('map.block', { block: block.name })} keyLabel={t('map.keyBlock')} />
+</Intro>
+<WalkStreet scope={`block:${block.slug}`} place={block.short} hint={t('walk.hintBlock')} />
+<section aria-labelledby="shops-h">
+  <h2 id="shops-h">{t('block.shops', { block: block.short })}</h2>
+  <ShopList shops={block.shops} />
+</section>

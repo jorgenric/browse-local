@@ -1,0 +1,43 @@
+---
+// Accepting an editor invite (B-31). The link needs a sign-in with the address it was sent to.
+import Base from '../../../../layouts/Base.astro';
+import { shops } from '@browse-local/db';
+import { eq } from 'drizzle-orm';
+import { t, type MessageKey } from '../../../../i18n/index.ts';
+import { getSessionUser } from '../../../../lib/auth.ts';
+import { getDb } from '../../../../lib/db.ts';
+
+const slug = Astro.params.slug ?? '';
+const token = Astro.url.searchParams.get('token') ?? '';
+const here = `/shop/${slug}/owner/accept/?token=${encodeURIComponent(token)}`;
+const user = await getSessionUser(Astro.cookies);
+if (!user?.complete) return Astro.redirect(`/signin/?next=${encodeURIComponent(here)}`, 303);
+const [shop] = await getDb()!.select({ name: shops.name, slug: shops.slug }).from(shops).where(eq(shops.slug, slug));
+if (!shop) return Astro.rewrite('/404');
+const error = Astro.url.searchParams.get('error');
+---
+<Base title={t('owner.acceptTitle', { shop: shop.name })}>
+  <div class="accept">
+    <h1>{t('owner.acceptTitle', { shop: shop.name })}</h1>
+    {
+      error ? (
+        <p class="card notice form-error" role="alert">{t(`owner.error.${error}` as MessageKey)}</p>
+      ) : (
+        <form class="card form" method="post" action="/api/owner/accept">
+          <p>{t('owner.acceptLede')}</p>
+          <input type="hidden" name="slug" value={shop.slug} />
+          <input type="hidden" name="token" value={token} />
+          <p><button class="btn btn-primary" type="submit">{t('owner.accept')}</button></p>
+        </form>
+      )
+    }
+  </div>
+</Base>
+<style>
+  .accept {
+    max-width: 560px;
+  }
+  .notice {
+    padding: 0.8rem 1rem;
+  }
+</style>

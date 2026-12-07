@@ -1,6 +1,6 @@
 # 0001: Eligibility covers any independent shop selling goods available from online mass retailers
 
-- Status: accepted
+- Status: accepted; project-based businesses are excluded by [decision 0016](0016-project-based-businesses-out.md)
 - Date: 2026-11-26
 - Decided by: Eric
 - Settles: part of C-02 (what counts as an eligible goods seller; verification is still open)

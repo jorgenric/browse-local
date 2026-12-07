@@ -1,0 +1,73 @@
+---
+// Entering a claim code (B-29).
+import Base from '../../../../layouts/Base.astro';
+import { claims } from '@browse-local/db';
+import { and, eq } from 'drizzle-orm';
+import { t, type MessageKey } from '../../../../i18n/index.ts';
+import { getSessionUser } from '../../../../lib/auth.ts';
+import { loadClaimShop } from '../../../../lib/claims.ts';
+import { getDb } from '../../../../lib/db.ts';
+
+const user = await getSessionUser(Astro.cookies);
+const shop = await loadClaimShop(Astro.params.slug ?? '', user?.id);
+if (!shop) return Astro.rewrite('/404');
+if (!user?.complete) return Astro.redirect(`/signin/?next=${encodeURIComponent(`/shop/${shop.slug}/claim/`)}`, 303);
+const claimId = Astro.url.searchParams.get('claim') ?? '';
+const db = getDb()!;
+const [claim] = /^[0-9a-f-]{36}$/.test(claimId) ? await db.select().from(claims).where(and(eq(claims.id, claimId), eq(claims.userId, user.id))) : [];
+if (!claim) return Astro.redirect(`/shop/${shop.slug}/claim/`, 303);
+const error = Astro.url.searchParams.get('error');
+---
+<Base title={t('claim.codeTitle')}>
+  <div class="code">
+    <h1>{t('claim.codeTitle')}</h1>
+    <p>{t('claim.codeSent', { target: claim.target ?? '' })}</p>
+    <form class="card step" method="post" action="/api/claim/verify">
+      <input type="hidden" name="slug" value={shop.slug} />
+      <input type="hidden" name="claim" value={claim.id} />
+      <label>
+        {t('claim.codeLabel')}
+        <span class="hint muted">{t('claim.codeHint')}</span>
+        <input name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code" placeholder={t('code.placeholder')} />
+      </label>
+      {error && <p class="error" role="alert">{t(`claim.error.${error}` as MessageKey)}</p>}
+      <p><button class="btn btn-primary" type="submit">{t('claim.verify')}</button></p>
+    </form>
+  </div>
+</Base>
+<style>
+  .code {
+    max-width: 560px;
+  }
+  .step {
+    padding: 1.1rem 1.2rem;
+    display: grid;
+    gap: 0.9rem;
+  }
+  .step p {
+    margin: 0;
+  }
+  label {
+    display: grid;
+    gap: 0.3rem;
+    font-weight: 600;
+  }
+  .hint {
+    font-weight: 400;
+    font-size: 0.88rem;
+  }
+  input {
+    font: inherit;
+    font-size: 1.3rem;
+    letter-spacing: 0.2em;
+    max-width: 12rem;
+    min-height: 46px;
+    padding: 0.4rem 0.8rem;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+  }
+  .error {
+    color: var(--closed);
+    font-weight: 600;
+  }
+</style>

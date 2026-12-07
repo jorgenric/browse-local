@@ -1,0 +1,126 @@
+---
+// A small SVG map from neighborhood boundaries, with shop dots (decision 0018). Neighborhoods with pages are links,
+// named on hover. Neighborhoods without a boundary aren't drawn; with none at all, there's no map.
+import { t } from '../i18n/index.ts';
+import { project } from '../lib/map.ts';
+import type { HoodView, ShopView } from '../lib/places.ts';
+
+interface Props {
+  hoods: HoodView[]; // every neighborhood to draw
+  focus?: string[]; // slugs to fit and highlight; the rest are drawn faintly around them
+  shops: ShopView[];
+  tints?: Record<string, string>; // neighborhood slug → district color (city map)
+  hrefFor?: (hoodSlug: string) => string | null;
+  label: string;
+  keyLabel?: string;
+}
+const { hoods, focus = [], shops, tints, hrefFor, label, keyLabel } = Astro.props;
+const drawn = hoods.filter((h) => h.boundary);
+const framed = focus.length ? drawn.filter((h) => focus.includes(h.slug)) : drawn;
+const p = project((framed.length ? framed : drawn).map((h) => h.boundary!));
+const onMap = shops.filter((s) => s.lat != null && s.lon != null);
+// With neighborhood links inside, the map is a group of links, not one image: an image's contents are hidden from
+// screen readers, links included.
+const linked = !!hrefFor && drawn.some((h) => h.shops.length && hrefFor(h.slug));
+---
+{
+  p ? (
+    <figure class="minimap">
+      <svg viewBox={`0 0 ${p.width} ${p.height}`} role={linked ? 'group' : 'img'} aria-label={label}>
+        {drawn.map((h) => {
+          const isFocus = !focus.length || focus.includes(h.slug);
+          const href = hrefFor?.(h.slug) ?? null;
+          const shape = (
+            <path d={p.path(h.boundary!)} class:list={['hood', { focus: focus.length > 0 && isFocus, dim: !isFocus, tinted: !!tints?.[h.slug] }]} style={tints?.[h.slug] ? `--tint:${tints[h.slug]}` : undefined}>
+              <title>{h.name}</title>
+            </path>
+          );
+          return href && h.shops.length ? <a href={href} aria-label={h.name}>{shape}</a> : shape;
+        })}
+        {onMap.map((s) => (
+          <circle cx={p.x(s.lon!)} cy={p.y(s.lat!)} r="3.5" class="dot" />
+        ))}
+      </svg>
+      <figcaption class="muted">
+        {keyLabel && <span class="k-area">{keyLabel}</span>}
+        <span class="k-dot">{t('map.shop')}</span>
+      </figcaption>
+    </figure>
+  ) : (
+    <p class="muted no-map">{t('map.none')}</p>
+  )
+}
+<style>
+  .minimap {
+    margin: 0;
+  }
+  svg {
+    width: 100%;
+    height: auto;
+    max-height: 480px;
+    display: block;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+  .hood {
+    fill: var(--surface-2);
+    stroke: var(--line);
+    stroke-width: 1;
+  }
+  .hood.tinted {
+    fill: color-mix(in srgb, var(--tint) 30%, var(--surface));
+    stroke: color-mix(in srgb, var(--tint) 70%, var(--ink));
+  }
+  .hood.focus {
+    fill: color-mix(in srgb, var(--lit) 35%, var(--surface));
+    stroke: var(--accent);
+    stroke-width: 2;
+  }
+  .hood.dim {
+    fill: var(--surface);
+  }
+  a .hood {
+    cursor: pointer;
+  }
+  a:hover .hood,
+  a:focus-visible .hood {
+    fill: color-mix(in srgb, var(--tint, var(--lit)) 55%, var(--surface));
+  }
+  .dot {
+    fill: var(--ink-2);
+    stroke: var(--surface);
+    stroke-width: 1;
+    pointer-events: none;
+  }
+  figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem 1rem;
+    font-size: 0.8rem;
+    margin-top: 0.4rem;
+  }
+  .k-area::before,
+  .k-dot::before {
+    content: '';
+    display: inline-block;
+    margin-right: 0.35rem;
+    vertical-align: middle;
+  }
+  .k-area::before {
+    width: 14px;
+    height: 10px;
+    border: 2px solid var(--accent);
+    background: color-mix(in srgb, var(--lit) 35%, transparent);
+    border-radius: 2px;
+  }
+  .k-dot::before {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ink-2);
+  }
+  .no-map {
+    font-size: 0.85rem;
+  }
+</style>

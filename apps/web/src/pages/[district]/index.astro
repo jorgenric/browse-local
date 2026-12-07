@@ -1,0 +1,13 @@
+---
+// A district page (decision 0035): /<district>/. Unknown or hidden districts get the not-found page.
+import Base from '../../layouts/Base.astro';
+import { getPlaces } from '../../lib/places.ts';
+import DistrictView from '../../views/DistrictView.astro';
+
+const places = await getPlaces();
+const district = places?.districts.find((d) => d.slug === Astro.params.district);
+if (!places || !district || !district.named || !places.shows('district') || !district.shops.length) return Astro.rewrite('/404');
+---
+<Base title={district.name} description={`${district.name}, ${places.communityName}`}>
+  <DistrictView places={places} district={district} />
+</Base>

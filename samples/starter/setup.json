@@ -1,0 +1,150 @@
+{
+  "format": "browse-local-setup/1",
+  "settings": {
+    "communityName": "Your Town",
+    "region": "Your State",
+    "regionCode": "XX",
+    "country": "us",
+    "timeZone": "America/Chicago",
+    "registryName": "Your state's business registry",
+    "registryUrl": "https://example.org/business-search",
+    "boundarySource": "Where your neighborhood boundaries come from, e.g. City of Your Town open data",
+    "otherCommunities": []
+  },
+  "districts": [
+    {
+      "name": "North Side",
+      "neighborhoods": ["First Neighborhood", "Second Neighborhood"]
+    },
+    {
+      "name": "South Side",
+      "neighborhoods": [
+        "Third Neighborhood",
+        {
+          "name": "Fourth Neighborhood",
+          "aliases": ["Old Name for Fourth"]
+        }
+      ]
+    }
+  ],
+  "categories": [
+    {
+      "id": "books",
+      "label": "Books",
+      "carries": "books, comics and paper goods",
+      "color": "#3b5b8c",
+      "glyphs": ["📚", "📖", "🗞️"]
+    },
+    {
+      "id": "tools",
+      "label": "Tools",
+      "carries": "tools, hardware and building supplies",
+      "color": "#b5532a",
+      "glyphs": ["🔧", "🪚", "🔩"]
+    },
+    {
+      "id": "vintage",
+      "label": "Vintage",
+      "carries": "secondhand, vintage and collectible finds",
+      "color": "#8a5a3c",
+      "glyphs": ["🕰️", "🪞", "💍"]
+    },
+    {
+      "id": "kids",
+      "label": "Kids & play",
+      "carries": "toys, games and hobby supplies",
+      "color": "#c2417a",
+      "glyphs": ["🧸", "🎲", "🪁"]
+    },
+    {
+      "id": "kitchen",
+      "label": "Kitchen",
+      "carries": "kitchenware and appliances",
+      "color": "#2f7d6d",
+      "glyphs": ["🍳", "🫖", "🥄"]
+    },
+    {
+      "id": "home",
+      "label": "Home",
+      "carries": "furniture, decor and household goods",
+      "color": "#6b5b95",
+      "glyphs": ["🛋️", "🪴", "🕯️"]
+    },
+    {
+      "id": "plants",
+      "label": "Plants",
+      "carries": "plants, seeds and garden supplies",
+      "color": "#3f7d3a",
+      "glyphs": ["🪴", "🌱", "🌻"]
+    },
+    {
+      "id": "crafts",
+      "label": "Crafts",
+      "carries": "craft supplies, framing and art materials",
+      "color": "#a0522d",
+      "glyphs": ["🧵", "🖼️", "🎨"]
+    },
+    {
+      "id": "style",
+      "label": "Clothing & accessories",
+      "carries": "clothing, shoes and accessories",
+      "color": "#9b3b5a",
+      "glyphs": ["👗", "👞", "👜"]
+    },
+    {
+      "id": "outdoors",
+      "label": "Outdoors",
+      "carries": "bikes, sports and outdoor gear",
+      "color": "#2e6b8a",
+      "glyphs": ["🚲", "⛳", "🎣"]
+    },
+    {
+      "id": "food",
+      "label": "Pantry",
+      "carries": "packaged foods, spices and specialty groceries",
+      "color": "#b0782b",
+      "glyphs": ["🫙", "🌶️", "🍵"]
+    },
+    {
+      "id": "music",
+      "label": "Music",
+      "carries": "records, instruments and audio gear",
+      "color": "#4a4a8a",
+      "glyphs": ["💿", "🎸", "🎧"]
+    },
+    {
+      "id": "tech",
+      "label": "Tech",
+      "carries": "phones, computers and electronics",
+      "color": "#37606f",
+      "glyphs": ["📱", "💻", "🔌"]
+    },
+    {
+      "id": "pets",
+      "label": "Pets",
+      "carries": "pet food, toys and supplies",
+      "color": "#7a6a2f",
+      "glyphs": ["🐾", "🦴", "🐟"]
+    },
+    {
+      "id": "wellness",
+      "label": "Health & beauty",
+      "carries": "health, beauty and personal care goods",
+      "color": "#4f7f6a",
+      "glyphs": ["🌿", "💊", "🧴"]
+    }
+  ],
+  "superAdmins": [
+    {
+      "email": "you@example.org",
+      "name": "Your Name"
+    }
+  ],
+  "admins": [
+    {
+      "email": "moderator@example.org",
+      "name": "A Moderator",
+      "role": "Moderator"
+    }
+  ]
+}

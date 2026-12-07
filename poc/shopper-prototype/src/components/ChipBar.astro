@@ -1,0 +1,92 @@
+---
+// Interest chips. Choices are stored only in this browser (concept: no shopper tracking)
+// and filter every element on the page that carries data-chip.
+import { CHIPS, chipColor, type ChipKey } from '../lib/chips';
+import type { Shop } from '../lib/data';
+
+interface Props { shops: Shop[]; hint?: string }
+const { shops, hint } = Astro.props;
+const counts = new Map<ChipKey, number>();
+for (const s of shops) counts.set(s.chip, (counts.get(s.chip) ?? 0) + 1);
+const present = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+---
+<div class="chipbar" role="group" aria-label="Filter by category">
+  <span class="label">Filter by category{hint && <span class="hint"> {hint}</span>}</span>
+  {present.map(([key, n]) => (
+    <button type="button" class="chip" aria-pressed="false" data-chip-toggle={key} style={`--c:${chipColor(key)}`}>
+      <span data-cat-label={key}>{CHIPS[key].label}</span> <span class="n">{n}</span>
+    </button>
+  ))}
+  <button type="button" class="chip clear" data-chip-clear hidden>Show everything</button>
+</div>
+<p class="filter-note muted" hidden aria-live="polite"></p>
+
+<script>
+  import { ownerCategories } from '../lib/builder-store';
+  const KEY = 'ww:chips';
+  // A shop's categories: the ones its owner chose (pages published in this browser), else its map category.
+  const own = ownerCategories();
+  const chipsOf = (el: HTMLElement) => own[el.dataset.slug ?? ''] ?? [el.dataset.chip!];
+  const bar = document.querySelector<HTMLElement>('.chipbar');
+  if (bar) {
+    const buttons = [...bar.querySelectorAll<HTMLButtonElement>('[data-chip-toggle]')];
+    const clear = bar.querySelector<HTMLButtonElement>('[data-chip-clear]')!;
+    const note = document.querySelector<HTMLElement>('.filter-note')!;
+    let selected = new Set<string>();
+    try { selected = new Set(JSON.parse(localStorage.getItem(KEY) || '[]')); } catch {}
+
+    const apply = () => {
+      const available = new Set(buttons.map((b) => b.dataset.chipToggle!));
+      const active = [...selected].filter((c) => available.has(c));
+      for (const b of buttons) b.setAttribute('aria-pressed', String(selected.has(b.dataset.chipToggle!)));
+      clear.hidden = active.length === 0;
+      // Category filtering marks cards with data-chip-hidden; search (Find a shop) uses data-search-hidden.
+      // A card shows only when neither hides it, so the two work together.
+      let shown = 0, total = 0;
+      for (const el of document.querySelectorAll<HTMLElement>('[data-filterable] [data-chip]')) {
+        const show = active.length === 0 || chipsOf(el).some((c) => active.includes(c));
+        el.toggleAttribute('data-chip-hidden', !show);
+        // Street-view storefronts filter too, but only the shop cards are counted.
+        if (!el.classList.contains('shop-card') || el.hasAttribute('data-search-hidden') || el.hasAttribute('data-place-hidden')) continue;
+        total++;
+        if (show) shown++;
+      }
+      note.hidden = active.length === 0;
+      note.textContent = `Showing ${shown} of ${total} shops in the selected ${active.length === 1 ? 'category' : 'categories'}. Your choice is remembered on this device, on every page, until you press Show everything.`;
+      try { localStorage.setItem(KEY, JSON.stringify([...selected])); } catch {}
+      document.dispatchEvent(new CustomEvent('ww:chips', { detail: active }));
+    };
+    // Recount each chip: owners can put their shop in more than one category, and a search narrows the grid.
+    const recount = () => {
+      const cards = [...document.querySelectorAll<HTMLElement>('[data-filterable] .shop-card[data-chip]')].filter((el) => !el.hasAttribute('data-search-hidden') && !el.hasAttribute('data-place-hidden'));
+      for (const b of buttons) {
+        const n = cards.filter((el) => chipsOf(el).includes(b.dataset.chipToggle!)).length;
+        const span = b.querySelector('.n'); if (span) span.textContent = String(n);
+        b.classList.toggle('empty', n === 0);
+      }
+    };
+    recount();
+    document.addEventListener('ww:search-filtered', recount);
+    for (const b of buttons) b.addEventListener('click', () => {
+      const k = b.dataset.chipToggle!;
+      selected.has(k) ? selected.delete(k) : selected.add(k);
+      apply();
+    });
+    clear.addEventListener('click', () => { selected.clear(); apply(); });
+    document.addEventListener('ww:search-filtered', apply); // recount after a search narrows the grid
+    apply();
+  }
+</script>
+
+<style>
+  .chipbar { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; margin: 1rem 0 .4rem; }
+  .label { font-family: var(--serif); font-weight: 700; margin-right: .2rem; }
+  .hint { font-family: var(--sans, inherit); font-weight: 400; font-size: .82rem; color: var(--ink-2); }
+  .chip { font: inherit; font-size: .88rem; min-height: 38px; padding: .3rem .8rem; border-radius: 999px; border: 1.5px solid var(--c, var(--line)); background: var(--surface); color: var(--ink); cursor: pointer; }
+  .chip[aria-pressed='true'] { background: var(--c); color: #fff; }
+  .chip .n { opacity: .65; font-size: .8em; margin-left: .15rem; }
+  .chip.clear { border-style: dashed; --c: var(--ink-2); }
+  .chip.empty:not([aria-pressed='true']) { opacity: .45; }
+  .filter-note { font-size: .85rem; }
+  :global([data-chip-hidden]), :global([data-search-hidden]), :global([data-place-hidden]) { display: none !important; }
+</style>

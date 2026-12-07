@@ -1,0 +1,124 @@
+---
+// An area (shown as a "section"): the level between city and neighborhood (decision 0009), in Portland one of the district coalitions
+// under a plain name. Same shape as a neighborhood page; its street view picks a neighborhood, then a street.
+// Every neighborhood gets the same card: its size, main street and main kinds of shop.
+import Base from '../../../layouts/Base.astro';
+import HoodCard from '../../../components/HoodCard.astro';
+import StreetCard from '../../../components/StreetCard.astro';
+import FeaturedPlaces from '../../../components/FeaturedPlaces.astro';
+import JustAdded from '../../../components/JustAdded.astro';
+import Collections from '../../../components/Collections.astro';
+import MiniMap from '../../../components/MiniMap.astro';
+import Storefront from '../../../components/Storefront.astro';
+import FindShops from '../../../components/FindShops.astro';
+import WalkStreet from '../../../components/WalkStreet.astro';
+import { areas, crumbsFor, url, hoodBySlug, PARTIAL_SECTIONS, CITY, ROOT, shows, type Area } from '../../../lib/data';
+
+export function getStaticPaths() {
+  // District pages exist when shoppers see districts, or when one district is the starting page (decision 0025).
+  return areas.filter((a) => shows('district') || ROOT.district === a.slug && ROOT.level === 'district').map((a) => ({ params: { city: CITY.slug, area: a.slug }, props: { area: a } }));
+}
+interface Props { area: Area }
+const { area } = Astro.props;
+const withPages = area.hoods.filter((h) => h.hasPage);
+const claimed = area.shops.filter((s) => s.claimed).length;
+---
+<Base title={area.name} crumbs={crumbsFor('area', { area })} description={`Independent shops in ${area.name}, ${CITY.name}.`}>
+  <div class="intro">
+    <div>
+      <p class="eyebrow">District · {CITY.name}</p>
+      <h1 data-c={`section.${area.slug}.name`}>{area.name}</h1>
+      <p class="lede">
+        {area.shops.length} independent shops in {area.hoods.length} neighborhoods{withPages.length > 0 && <>, most in {withPages.slice(0, 2).map((h) => h.name).join(' and ')}</>}.
+        {claimed > 0 ? ` ${claimed} ${claimed === 1 ? 'owner has' : 'owners have'} built a page so far.` : ' No owners have claimed their pages yet.'}
+      </p>
+      {PARTIAL_SECTIONS[area.slug] && <p class="muted small partial-note">{PARTIAL_SECTIONS[area.slug]}</p>}
+      <nav class="btn-row" aria-label="On this page">
+        <a class="btn btn-primary" href="#browse">Browse {area.name}</a>
+        <a class="btn" href="#collections">Collections</a>
+        <a class="btn" href="#featured">Featured</a>
+        {area.corridors.length > 0 && <a class="btn" href="#streets">Shopping blocks</a>}
+        <a class="btn" href="#hoods">Neighborhoods</a>
+        <a class="btn" href="#follow">Follow</a>
+      </nav>
+    </div>
+    <div class="intro-map" id="map">
+      <MiniMap frame={area.hoods} shops={area.shops} corridors={area.corridors} label={`Map of ${area.name}'s neighborhoods and shops`} frameLabel={`${area.name}'s neighborhoods`} />
+      {area.official && <p class="muted small">{area.name} follows {CITY.name}'s {area.official} district coalition, which groups these neighborhoods.</p>}
+    </div>
+  </div>
+
+  <JustAdded hoods={area.hoods.map((h) => h.slug)} regionName={area.name} />
+
+  {/* The admins' intro (Content › Intro text) sits right above the shops. */}
+  <p class="intro-copy region-intro" data-c={`intro.area.${area.slug}`} hidden={!area.intro}>{area.intro}</p>
+
+  <FindShops shops={area.shops} regionName={area.name} scope={`a:${area.slug}`} showHood>
+    <div slot="walk">
+      <h3 class="walk-h">Browse {area.name}</h3>
+      <p class="muted small">Neighborhood by neighborhood, then street by street in house-number order. Pick a neighborhood or a street from the green sign, or browse them all.</p>
+      <WalkStreet groups={area.walk} title={`Browse ${area.name}`} allLabel={`All ${area.name}`} />
+    </div>
+  </FindShops>
+
+  <Collections shops={area.shops} regionName={area.name} scopeHoods={area.hoods.map((h) => h.slug)} regionKeys={[area.slug, 'portland']} />
+
+  {/* Featured places in this district (decision 0028), picked on every visit. */}
+  <FeaturedPlaces heading={`Featured in ${area.name}`} area={area.slug} />
+
+  {area.corridors.length > 0 && (
+    <section class="blocks card" id="streets">
+      <h2>Shopping blocks in {area.name} <span class="count muted">{area.corridors.length}</span></h2>
+      <p class="muted small">Stretches of street with shops close together. Each has its own page, and some run on into other neighborhoods.</p>
+      <ul>{area.corridors.map((c) => <li data-c-hide={`street.${c.slug}`}><a href={url.corridor(c)} data-c={`street.${c.slug}.name`}>{c.name}</a> <span class="muted small">· {c.shops.length} shops</span></li>)}</ul>
+    </section>
+  )}
+
+  <section id="hoods">
+    <h2>Neighborhoods in {area.name}</h2>
+    <div class="dest">
+      {area.hoods.filter((h) => h.shops.length).map((h) => <HoodCard hood={h} />)}
+    </div>
+  </section>
+
+  <section class="follow card" id="follow">
+    <h2>Follow {area.name}</h2>
+    <p class="muted">A monthly email of new shops, owner updates and events across {area.name}. No account needed.</p>
+    <form data-fake="In the real service, you'd get a confirmation email. Nothing is sent from this prototype." class="follow-form">
+      <label class="sr" for="follow-email">Email</label>
+      <input id="follow-email" type="email" placeholder="you@example.com" required />
+      <button class="btn btn-primary">Follow</button>
+    </form>
+  </section>
+</Base>
+
+<style>
+  .intro .lede { max-width: 46rem; }
+  .small { font-size: .9rem; }
+  section[id] { scroll-margin-top: 1rem; }
+  .walk-h { margin: .4rem 0 .2rem; font-size: 1.25rem; }
+  .dest { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+  .dest-card { text-decoration: none; display: flex; flex-direction: column; }
+  .mini-street { display: flex; align-items: flex-end; background: linear-gradient(var(--sky-top), var(--sky-bottom)); border-bottom: 10px solid #6b6b6b; overflow: hidden; height: 110px; }
+  .mini-street :global(.storefront) { flex: 0 0 auto; width: 92px; }
+  .dest-card .body { padding: .8rem 1rem 1rem; }
+  .dest-card h3 { margin: 0; }
+  .dest-card p { margin: 0; }
+  .blurb { font-size: .9rem; margin-top: .35rem !important; }
+  .follow { padding: 1.2rem; margin-top: 2.5rem; }
+  .follow h2 { margin-top: 0; }
+  .follow-form { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .follow-form input { flex: 1 1 14rem; min-height: 44px; padding: .5rem .8rem; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .region-intro { margin: 1.6rem 0 0; font-size: 1.05rem; line-height: 1.55; max-width: 70ch; }
+  .intro { display: grid; gap: 1.5rem; align-items: center; grid-template-columns: 1fr; }
+  @media (min-width: 820px) { .intro { grid-template-columns: 1fr 1fr; } }
+  .intro-map p { margin: .4rem 0 0; }
+  /* Tall districts would make the map tower over the intro: cap its height, keeping its shape. */
+  .intro-map :global(svg) { max-height: 480px; width: 100%; }
+  .blocks { padding: 1.1rem 1.2rem; margin: 2rem 0; }
+  .blocks h2 { margin: 0 0 .2rem; }
+  .blocks .count { font-size: .9rem; font-weight: 600; }
+  .blocks ul { columns: 18rem auto; column-gap: 2rem; padding-left: 1.1rem; margin: .7rem 0 0; }
+  .blocks li { break-inside: avoid; margin-bottom: .25rem; }
+</style>

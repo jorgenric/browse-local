@@ -1,0 +1,104 @@
+---
+import Base from '../../../../layouts/Base.astro';
+import ShopCard from '../../../../components/ShopCard.astro';
+import Collections from '../../../../components/Collections.astro';
+import MiniMap from '../../../../components/MiniMap.astro';
+import Storefront from '../../../../components/Storefront.astro';
+import FindShops from '../../../../components/FindShops.astro';
+import WalkStreet from '../../../../components/WalkStreet.astro';
+import StreetCard from '../../../../components/StreetCard.astro';
+import JustAdded from '../../../../components/JustAdded.astro';
+import { hoods, crumbsFor, url, hoodBySlug, areaBySlug, CITY, ROOT, shows, type Hood } from '../../../../lib/data';
+
+export function getStaticPaths() {
+  if (!shows('neighborhood')) return [];
+  return hoods.filter((h) => h.hasPage || ROOT.hood === h.slug).map((h) => ({ params: { city: CITY.slug, area: h.areaSlug, hood: h.slug }, props: { hood: h } }));
+}
+interface Props { hood: Hood }
+const { hood } = Astro.props;
+const area = areaBySlug.get(hood.areaSlug)!;
+const claimed = hood.shops.filter((s) => s.claimed).length;
+const streets = hood.walk.filter((g) => g.street);
+const top = streets.slice(0, 3).map((g) => g.short);
+---
+<Base title={hood.name} crumbs={crumbsFor('hood', { hood })} description={`Independent shops in ${hood.name}, ${CITY.name}.`}>
+  <div class="intro">
+    <div>
+      <p class="eyebrow">Neighborhood{shows('district') && <> · <a href={url.area(area.slug)}><span data-c={`section.${area.slug}.name`}>{area.name}</span></a></>} · {CITY.name}</p>
+      <h1>{hood.name}</h1>
+      <p class="lede">
+        {hood.shops.length} independent shop{hood.shops.length === 1 ? '' : 's'}
+        {streets.length > 0 && <> on {streets.length === 1 ? top[0] : `${streets.length} streets, most on ${top.slice(0, 2).join(' and ')}`}</>}.
+        {claimed > 0 ? ` ${claimed} ${claimed === 1 ? 'owner has' : 'owners have'} built a page so far.` : ' No owners have claimed their pages yet.'}
+      </p>
+      <nav class="btn-row" aria-label="On this page">
+        <a class="btn btn-primary" href="#browse">Browse {hood.name}</a>
+        <a class="btn" href="#collections">Collections</a>
+        {hood.corridors.length > 0 && <a class="btn" href="#streets">Shopping blocks</a>}
+        <a class="btn" href="#follow">Follow</a>
+      </nav>
+    </div>
+    <div class="intro-map" id="map">
+      <MiniMap focus={hood} shops={hood.shops} corridors={hood.corridors} label={`Map of ${hood.name} with its shops`} />
+      <p class="muted small">Neighboring neighborhoods with their own pages are links. The map shows where shops cluster; the street view below is the way to browse.</p>
+    </div>
+  </div>
+
+  <JustAdded hoods={[hood.slug]} regionName={hood.name} />
+
+  {/* The admins' intro (Content › Intro text) sits right above the shops. */}
+  <p class="intro-copy region-intro" data-c={`intro.hood.${hood.slug}`} hidden={!hood.intro}>{hood.intro}</p>
+
+  <FindShops shops={hood.shops} regionName={hood.name} scope={hood.slug}>
+    <div slot="walk">
+      <h3 class="walk-h">Browse {hood.name}</h3>
+      <p class="muted small">Every shop, grouped by street in house-number order. Pick a street from the green sign, or browse them all. It's a way to meet the shops, not a map.</p>
+      <WalkStreet groups={hood.walk} title={`Browse ${hood.name}`} allLabel={`All ${hood.name}`} />
+    </div>
+  </FindShops>
+
+  <Collections shops={hood.shops} regionName={hood.name} scopeHoods={[hood.slug]} regionKeys={[hood.slug, hood.areaSlug, 'portland']} />
+
+  {hood.corridors.length > 0 && (
+    <section id="streets">
+      <h2>Shopping blocks in {hood.name}</h2>
+      <p class="muted small">Stretches of street worth a look, with shops close together. Each has its own page, and some run on into other neighborhoods.</p>
+      <div class="corridors">
+        {hood.corridors.map((c) => <StreetCard corridor={c} />)}
+      </div>
+    </section>
+  )}
+
+  <section class="follow card" id="follow">
+    <h2>Follow {hood.name}</h2>
+    <p class="muted">A monthly email of new shops, owner updates and events here. No account needed.</p>
+    <form data-fake="In the real service, you'd get a confirmation email. Nothing is sent from this prototype." class="follow-form">
+      <label class="sr" for="follow-email">Email</label>
+      <input id="follow-email" type="email" placeholder="you@example.com" required />
+      <button class="btn btn-primary">Follow</button>
+    </form>
+  </section>
+</Base>
+
+<style>
+  .intro .lede { max-width: 46rem; }
+  .intro { display: grid; gap: 1.5rem; align-items: center; grid-template-columns: 1fr; }
+  @media (min-width: 820px) { .intro { grid-template-columns: 1fr 1fr; } }
+  .intro-map p { margin: .4rem 0 0; }
+  /* Tall neighborhoods would make the map tower over the intro: cap its height, keeping its shape. */
+  .intro-map :global(svg) { max-height: 480px; width: 100%; }
+  .small { font-size: .9rem; }
+  section[id] { scroll-margin-top: 1rem; }
+  .walk-h { margin: .4rem 0 .2rem; font-size: 1.25rem; }
+  .corridors { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
+  .corridor { text-decoration: none; display: flex; flex-direction: column; }
+  .mini-street { display: flex; align-items: flex-end; background: linear-gradient(var(--sky-top), var(--sky-bottom)); border-bottom: 10px solid #6b6b6b; overflow: hidden; height: 120px; }
+  .mini-street :global(.storefront) { flex: 0 0 auto; width: 100px; }
+  .corridor .body { padding: .9rem 1rem 1rem; }
+  .follow { padding: 1.2rem; margin-top: 2.5rem; }
+  .follow h2 { margin-top: 0; }
+  .follow-form { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .follow-form input { flex: 1 1 14rem; min-height: 44px; padding: .5rem .8rem; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .region-intro { margin: 1.6rem 0 0; font-size: 1.05rem; line-height: 1.55; max-width: 70ch; }
+</style>

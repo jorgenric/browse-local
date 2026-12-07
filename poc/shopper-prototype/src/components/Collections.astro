@@ -1,0 +1,83 @@
+---
+// Collections: curated themes (src/data/collections.json, edited on the admin page's Content › Collections), each
+// pulling the shops on this page that fit its categories. On every visit the browser shows one collection, picked at
+// random from those with at least three eligible shops here, with up to CARDS of its shops, shuffled. Eligible: claimed shops (decision 0002), or unclaimed too where a region setting
+// allows it; shops closed right now are left out. Cards are cloned from the page's shop list.
+import type { Shop } from '../lib/data';
+import { COLLECTIONS } from '../lib/chips';
+
+// regionKeys: this page's regions, most specific first, for region settings (e.g. ['montavilla', 'southeast', 'portland']).
+interface Props { shops: Shop[]; regionName: string; scopeHoods?: string[]; regionKeys?: string[] }
+const { shops, regionName, scopeHoods = [], regionKeys = ['portland'] } = Astro.props;
+const config = {
+  shops: shops.map((s) => ({ slug: s.slug, chip: s.chip, claimed: s.claimed })),
+  regionName, regionKeys, scopeHoods, collections: COLLECTIONS,
+};
+---
+<section class="collections" id="collections" data-collections={JSON.stringify(config)} aria-labelledby="collections-h">
+  <h2 id="collections-h">Collections</h2>
+  <p class="muted small">A theme picked by local admins, with the shops here that fit. A different one on each visit.</p>
+  <div class="coll-list" data-coll-list></div>
+  <p class="muted coll-empty" data-coll-empty hidden>No collection has three shops with their own pages in {regionName} yet.</p>
+</section>
+
+<script>
+  import { ownerCategories, publishedSlugs } from '../lib/builder-store';
+  import { liveCollections, type CollectionDef } from '../lib/content';
+  import { statusOf } from '../lib/shop-status';
+
+  const SET_SIZE = 1, CARDS = 4, MIN_MEMBERS = 3;
+  type Cfg = { shops: { slug: string; chip: string; claimed: boolean }[]; regionName: string; regionKeys: string[]; scopeHoods: string[]; collections: CollectionDef[] };
+  const esc = (x: string) => x.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+  const shuffle = <T,>(a: T[]) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+  for (const section of document.querySelectorAll<HTMLElement>('[data-collections]')) {
+    const cfg: Cfg = JSON.parse(section.dataset.collections!);
+    const card = (slug: string) => {
+      const c = document.querySelector(`[data-find-grid] .shop-card[data-slug="${slug}"]`)?.cloneNode(true) as HTMLElement | undefined;
+      if (c) { c.hidden = false; c.removeAttribute('data-chip-hidden'); c.removeAttribute('data-search-hidden'); c.removeAttribute('data-place-hidden'); c.querySelector('.why')?.remove(); }
+      return c;
+    };
+    const render = () => {
+      let stubsOk = false;
+      try { stubsOk = localStorage.getItem('ww:stubsInSlots') === '1'; } catch {}
+      // A region setting from governance (admin page) wins over the prototype control: most specific region first.
+      try {
+        const rs = JSON.parse(localStorage.getItem('ww:admin') || '{}')?.regionSettings ?? {};
+        const k = cfg.regionKeys.find((x) => rs[x]?.stubsInHighlights !== undefined);
+        if (k) stubsOk = rs[k].stubsInHighlights;
+      } catch {}
+      const own = ownerCategories(), published = new Set(publishedSlugs());
+      const eligible = new Set(cfg.shops.filter((s) => (stubsOk || s.claimed || published.has(s.slug)) && !statusOf(s.slug)?.hideFromHighlights).map((s) => s.slug));
+      const chipsOf = (s: { slug: string; chip: string }) => own[s.slug] ?? [s.chip];
+      const options = liveCollections(cfg.collections)
+        .filter((c) => c.scope === 'portland' || cfg.scopeHoods.includes(c.scope))
+        .map((c) => ({ ...c, members: cfg.shops.filter((s) => eligible.has(s.slug) && chipsOf(s).some((ch) => c.chips.includes(ch))).map((s) => s.slug) }))
+        .filter((c) => c.members.length >= MIN_MEMBERS);
+      const chosen = shuffle(options).slice(0, SET_SIZE);
+      const list = section.querySelector<HTMLElement>('[data-coll-list]')!;
+      list.replaceChildren(...chosen.map((c) => {
+        const block = document.createElement('article');
+        block.className = 'coll card';
+        block.innerHTML = `<h3>${esc(c.title)}</h3>${c.note ? `<p class="muted small">${esc(c.note)}</p>` : ''}<p class="muted small coll-count">${c.members.length} shop${c.members.length === 1 ? '' : 's'} here</p><div class="coll-cards"></div>`;
+        block.querySelector('.coll-cards')!.replaceChildren(...shuffle([...c.members]).slice(0, CARDS).map(card).filter(Boolean) as HTMLElement[]);
+        return block;
+      }));
+      section.querySelector<HTMLElement>('[data-coll-empty]')!.hidden = chosen.length > 0;
+      document.dispatchEvent(new CustomEvent('ww:rendered')); // open-now badges and photos on the cloned cards
+    };
+    document.addEventListener('ww:settings', render);
+    render();
+  }
+</script>
+
+<style>
+  .collections { scroll-margin-top: 1rem; margin: 1.8rem 0; }
+  .collections h2 { margin: 0 0 .2rem; }
+  .coll-list { display: grid; gap: 1.1rem; margin-top: .8rem; }
+  .coll-list :global(.coll) { padding: 1rem 1.1rem; display: grid; gap: .3rem; }
+  .coll-list :global(.coll h3) { margin: 0; }
+  .coll-list :global(.coll p) { margin: 0; }
+  .coll-list :global(.coll-cards) { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); margin-top: .5rem; }
+  .small { font-size: .88rem; }
+</style>

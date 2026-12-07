@@ -1,0 +1,188 @@
+---
+// "What we carry" search across the prototype's shops. See src/lib/search.ts for how matching works.
+import Base from '../layouts/Base.astro';
+import ShopCard from '../components/ShopCard.astro';
+import { shops, hoods, areas, corridors, crumbsFor, ROOT_NAME, shows } from '../lib/data';
+import { CHIPS } from '../lib/chips';
+import { SUGGESTIONS } from '../lib/search';
+import { buildIndex } from '../lib/search-index';
+
+const index = buildIndex(shops);
+const scopes = [
+  { value: '', label: `All of ${ROOT_NAME}` },
+  ...areas.filter(() => shows('district')).map((a) => ({ value: `a:${a.slug}`, label: `${a.name} (district)` })),
+  ...hoods.filter((h) => h.shops.length && shows('neighborhood')).map((h) => ({ value: h.slug, label: h.name })),
+  ...corridors.map((c) => ({ value: `c:${c.slug}`, label: `${c.name} (shopping block)` })),
+];
+// Where to search, as separate filters (decision 0025: only the levels this instance shows). Choosing a district
+// narrows the neighborhood list; a shopping block is its own choice, since it can cross neighborhood lines.
+const districtOpts = shows('district') ? areas.filter((a) => a.shops.length).map((a) => ({ slug: a.slug, name: a.name })) : [];
+const hoodOpts = shows('neighborhood') ? hoods.filter((h) => h.shops.length).map((h) => ({ slug: h.slug, name: h.name, district: h.areaSlug })).sort((a, b) => a.name.localeCompare(b.name)) : [];
+const streetOpts = corridors.map((c) => ({ slug: c.slug, name: c.name }));
+const chipsForClient = Object.fromEntries(Object.entries(CHIPS).map(([k, v]) => [k, v.label]));
+---
+<Base title="Search" crumbs={[...crumbsFor('city'), { label: 'Search', level: 'Shops' }]} description="Find the independent shops near you that likely carry what you're looking for.">
+  <div class="search-page" data-search data-index={JSON.stringify(index)} data-scopes={JSON.stringify(scopes)} data-everywhere={ROOT_NAME} data-chips={JSON.stringify(chipsForClient)}>
+    <a class="back-link" data-back hidden href="/">← Back</a>
+    <p class="eyebrow">Search shops and what they carry</p>
+    <h1>Who might have it?</h1>
+    <p class="lede">Search for a thing, not a store. Results are shops that <strong>likely carry</strong> it, mostly from what owners say they carry, with the reason. Small shops can't list live stock, so call or stop by to check.</p>
+
+    <form class="search-form" role="search" onsubmit="return false">
+      <label class="sr" for="q">Search</label>
+      <input id="q" name="q" type="search" placeholder="A thing: canning jars, a vintage lamp, Korean groceries…" autocomplete="off" enterkeyhint="search" autofocus />
+    </form>
+    <div class="where" role="group" aria-label="Where to search">
+      {districtOpts.length > 1 && <label>District<select data-where="district" title="Search one district"><option value="">All districts</option>{districtOpts.map((d) => <option value={d.slug}>{d.name}</option>)}</select></label>}
+      {hoodOpts.length > 1 && <label>Neighborhood<select data-where="hood" title="Search one neighborhood"><option value="">All neighborhoods</option>{hoodOpts.map((h) => <option value={h.slug} data-district={h.district}>{h.name}</option>)}</select></label>}
+      {streetOpts.length > 0 && <label>Shopping block<select data-where="street" title="Search one shopping block; it can cross neighborhood lines"><option value="">Any block</option>{streetOpts.map((c) => <option value={c.slug}>{c.name}</option>)}</select></label>}
+    </div>
+
+    <div class="suggest" aria-label="Example searches">
+      {SUGGESTIONS.map((s) => <button type="button" class="chip" data-suggest={s}>{s}</button>)}
+    </div>
+
+    <p class="summary" aria-live="polite" data-summary></p>
+    <div class="grid results" data-results></div>
+    <div class="widen" data-widen hidden></div>
+    <div class="empty card" data-empty hidden></div>
+
+    <div class="pool" data-pool hidden>
+      {shops.map((s) => <ShopCard shop={s} showHood />)}
+    </div>
+  </div>
+</Base>
+
+<script>
+  import { search, whyHtml, type IndexEntry, type Result } from '../lib/search';
+  import { mergeOwnerDrafts } from '../lib/search-owner';
+
+  const root = document.querySelector<HTMLElement>('[data-search]')!;
+  const index: IndexEntry[] = JSON.parse(root.dataset.index!);
+  const scopes: { value: string; label: string }[] = JSON.parse(root.dataset.scopes!);
+  const everywhere = root.dataset.everywhere ?? '';
+  // "← Back to …": the page you opened Search from (noted by the header's Search link, or the browser's referrer).
+  {
+    const back = root.querySelector<HTMLAnchorElement>('[data-back]')!;
+    let from: { url: string; title: string } | null = null;
+    try { from = JSON.parse(sessionStorage.getItem('ww:search-from') || 'null'); } catch {}
+    if (!from && document.referrer) { try { const r = new URL(document.referrer); if (r.origin === location.origin && !r.pathname.startsWith('/search/')) from = { url: r.pathname + r.search, title: '' }; } catch {} }
+    if (from && !from.url.startsWith('/search/')) { back.href = from.url; back.textContent = from.title ? `← Back to ${from.title}` : '← Back'; back.hidden = false; }
+  }
+  const chipLabels: Record<string, string> = JSON.parse(root.dataset.chips!);
+  const input = root.querySelector<HTMLInputElement>('#q')!;
+  // The where-filters combine into one scope: a street, else a neighborhood, else a district, else everywhere.
+  const dSel = root.querySelector<HTMLSelectElement>('[data-where="district"]');
+  const hSel = root.querySelector<HTMLSelectElement>('[data-where="hood"]');
+  const cSel = root.querySelector<HTMLSelectElement>('[data-where="street"]');
+  const scopeValue = () => (cSel?.value ? `c:${cSel.value}` : hSel?.value ? hSel.value : dSel?.value ? `a:${dSel.value}` : '');
+  const syncHoods = () => {
+    if (!hSel) return;
+    for (const o of hSel.options) if (o.value) o.hidden = !!dSel?.value && o.dataset.district !== dSel.value;
+    if (hSel.selectedOptions[0]?.hidden) hSel.value = '';
+  };
+  const setScope = (v: string) => {
+    if (dSel) dSel.value = v.startsWith('a:') ? v.slice(2) : '';
+    if (hSel) { hSel.value = v && !v.includes(':') ? v : ''; const d = hSel.selectedOptions[0]?.dataset.district; if (d && dSel) dSel.value = d; }
+    if (cSel) cSel.value = v.startsWith('c:') ? v.slice(2) : '';
+    syncHoods();
+  };
+  const scopeLabel = (v: string) => {
+    if (v.startsWith('c:')) return cSel?.selectedOptions[0]?.textContent ?? '';
+    if (v.startsWith('a:')) return dSel?.selectedOptions[0]?.textContent ?? '';
+    return hSel?.selectedOptions[0]?.textContent ?? '';
+  };
+  const results = root.querySelector<HTMLElement>('[data-results]')!;
+  const pool = root.querySelector<HTMLElement>('[data-pool]')!;
+  const summary = root.querySelector<HTMLElement>('[data-summary]')!;
+  const widen = root.querySelector<HTMLElement>('[data-widen]')!;
+  const empty = root.querySelector<HTMLElement>('[data-empty]')!;
+
+  // Pages published in the storefront builder (this browser) are searchable too.
+  mergeOwnerDrafts(index);
+
+  const inScope = (e: IndexEntry, scope: string) => !scope || (scope.startsWith('c:') ? e.corridor === scope.slice(2) : scope.startsWith('a:') ? e.areaSlug === scope.slice(2) : e.hoodSlug === scope);
+  const card = (slug: string) => root.querySelector<HTMLElement>(`.shop-card[data-slug="${slug}"]`);
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+
+  function show(list: Result[]) {
+    // Put every card back in the pool, then move the matches into the results, in order.
+    for (const c of results.querySelectorAll<HTMLElement>('.shop-card')) { c.querySelector('.why')?.remove(); pool.append(c); }
+    for (const r of list) {
+      const c = card(r.entry.slug); if (!c) continue;
+      const why = document.createElement('p');
+      why.className = 'why';
+      why.innerHTML = whyHtml(r, esc);
+      c.querySelector('.body')!.append(why);
+      results.append(c);
+    }
+    document.dispatchEvent(new CustomEvent('ww:rendered')); // open-now badges, Street View for newly visible cards
+  }
+
+  function run() {
+    const q = input.value.trim(), scope = scopeValue();
+    const url = new URL(location.href);
+    q ? url.searchParams.set('q', q) : url.searchParams.delete('q');
+    scope ? url.searchParams.set('in', scope) : url.searchParams.delete('in');
+    history.replaceState(null, '', url);
+    widen.hidden = true; empty.hidden = true;
+    if (!q) { show([]); summary.textContent = ''; return; }
+
+    const all = search(index, q);
+    const here = all.filter((r) => inScope(r.entry, scope));
+    const where = scope ? `on ${scopeLabel(scope)}` : `across ${everywhere}`;
+    const whereHood = scope && !scope.startsWith('c:') ? `in ${scopeLabel(scope)}` : where;
+    show(here.slice(0, 40));
+    // A name-only fallback (nothing matched on stock) is described as such, never as "likely carries."
+    const nameOnly = here.length > 0 && here.every((r) => r.nameOnly);
+    summary.textContent = !here.length ? ''
+      : nameOnly ? `No shop ${whereHood} lists "${q}". ${here.length} ${here.length === 1 ? 'shop has' : 'shops have'} the word in ${here.length === 1 ? 'its' : 'their'} name, which may not mean they carry it.`
+      : `${here.length} ${here.length === 1 ? 'shop' : 'shops'} ${whereHood} likely ${here.length === 1 ? 'carries' : 'carry'} "${q}"${here.length > 40 ? ' (showing the best 40)' : ''}.`;
+
+    const elsewhere = all.length - here.length;
+    if (scope && elsewhere > 0) {
+      widen.hidden = false;
+      widen.innerHTML = `<p>${here.length ? 'Also' : 'None here, but'} ${elsewhere} more across ${everywhere}. <button type="button" class="btn" data-everywhere>Search all of ${everywhere}</button></p>`;
+      widen.querySelector('[data-everywhere]')!.addEventListener('click', () => { setScope(''); run(); });
+    }
+    if (!all.length) {
+      empty.hidden = false;
+      empty.innerHTML = `<h2>No shop names or pages mention "${esc(q)}" yet</h2>
+        <p>Try a broader word (for example "kitchen" instead of a brand), or one of the searches below. When owners describe what they carry, more searches like this will find them.</p>`;
+    }
+  }
+
+  let t: number | undefined;
+  input.addEventListener('input', () => { clearTimeout(t); t = window.setTimeout(run, 150); });
+  dSel?.addEventListener('change', () => { if (hSel) hSel.value = ''; if (cSel) cSel.value = ''; syncHoods(); run(); });
+  hSel?.addEventListener('change', () => { if (cSel) cSel.value = ''; const d = hSel.selectedOptions[0]?.dataset.district; if (d && dSel) dSel.value = d; syncHoods(); run(); });
+  cSel?.addEventListener('change', () => { if (cSel.value) { if (dSel) dSel.value = ''; if (hSel) hSel.value = ''; syncHoods(); } run(); });
+  for (const b of root.querySelectorAll<HTMLButtonElement>('[data-suggest]')) b.addEventListener('click', () => { input.value = b.dataset.suggest!; run(); input.focus(); });
+
+  const params = new URLSearchParams(location.search);
+  input.value = params.get('q') ?? '';
+  if (params.get('in') && scopes.some((s) => s.value === params.get('in'))) setScope(params.get('in')!);
+  run();
+</script>
+
+<style>
+  .back-link { display: inline-block; margin-bottom: .6rem; font-weight: 600; text-decoration: none; }
+  .back-link:hover { text-decoration: underline; }
+  .search-form { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1.2rem 0 .8rem; }
+  .search-form input { flex: 1 1 18rem; min-width: 0; min-height: 52px; padding: .6rem 1.1rem; border-radius: 999px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 1.1rem; }
+  .search-form input:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+  .where { display: flex; flex-wrap: wrap; gap: .6rem 1rem; margin: -.2rem 0 1rem; }
+  .where label { display: grid; gap: .2rem; font-size: .82rem; font-weight: 600; color: var(--ink-2); }
+  .where select { min-height: 44px; padding: .4rem .9rem; border-radius: 999px; border: 1.5px solid var(--line); background-color: var(--surface); color: var(--ink); font: inherit; font-size: .95rem; max-width: 100%; }
+  .suggest { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: 1.2rem; }
+  .chip { font: inherit; font-size: .88rem; min-height: 38px; padding: .3rem .85rem; border-radius: 999px; border: 1px dashed var(--line); background: transparent; color: var(--ink); cursor: pointer; }
+  .chip:hover { border-style: solid; }
+  .summary { font-weight: 600; min-height: 1.5em; }
+  .widen { margin-top: 1rem; }
+  .widen p { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+  .empty { padding: 1.2rem; margin-top: 1rem; }
+  .empty :global(h2) { margin-top: 0; font-size: 1.2rem; }
+  .results :global(.why) { margin: .45rem 0 0; font-size: .8rem; color: var(--ink-2); line-height: 1.35; }
+  .results :global(.likely) { display: inline-block; font-weight: 700; color: var(--open); margin-right: .2rem; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+</style>

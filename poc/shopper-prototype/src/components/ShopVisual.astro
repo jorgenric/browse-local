@@ -1,0 +1,172 @@
+---
+// A shop's storefront image, from the best available source:
+//   1. an openly licensed photo from Wikimedia Commons (stored in public/photos/)
+//   2. Google Street View, looked up and loaded in the browser at view time (never stored)
+//   3. the generated illustration
+// The illustration shows until a Street View image has loaded, and stays if none is found.
+import Storefront from './Storefront.astro';
+import { photoSrc, photoCredit, STREETVIEW_KEY, FRONTAGE, type Shop } from '../lib/data';
+
+interface Props { shop: Shop; credit?: boolean; eager?: boolean; size?: 'card' | 'hero' }
+const { shop, credit = false, eager = false, size = 'card' } = Astro.props;
+const photo = shop.photos[0];
+const useSv = !photo && Boolean(STREETVIEW_KEY);
+const front = FRONTAGE[shop.id]?.point;
+---
+{photo ? (
+  <div class="visual has-photo" data-shop-slug={shop.slug}>
+    <img class="photo" src={photoSrc(photo)} alt={`${shop.name} storefront`} width={photo.width} height={photo.height}
+      loading={eager ? 'eager' : 'lazy'} decoding="async" title={`Photo: ${photoCredit(photo)}`} />
+    <div class="illus"><Storefront shop={shop} label={false} /></div>
+    {credit && <p class="credit">Photo: <a href={photo.sourceUrl} target="_blank" rel="noopener">{photo.author}</a>, {photo.licenseUrl ? <a href={photo.licenseUrl} target="_blank" rel="noopener">{photo.license}</a> : photo.license}, via Wikimedia Commons{photo.date && ` · ${photo.date.slice(0, 4)}`}</p>}
+  </div>
+) : useSv ? (
+  <div class="visual sv-pending" data-shop-slug={shop.slug} data-sv-lat={shop.lat} data-sv-lon={shop.lon} data-sv-flat={front?.[0]} data-sv-flon={front?.[1]} data-sv-size={size} data-sv-name={shop.name}>
+    <div class="sv-frame">
+      <img class="photo sv" alt={`Street View of ${shop.name}`} width={size === 'hero' ? 640 : 556} height={size === 'hero' ? 480 : 640} decoding="async" />
+      <span class="google" aria-hidden="true">© Google</span>
+    </div>
+    <div class="illus"><Storefront shop={shop} label={false} /></div>
+    {credit && <p class="credit sv-credit">Image: Google Street View<span data-sv-date></span>. May show a neighboring building.</p>}
+  </div>
+) : (
+  <div class="visual" data-shop-slug={shop.slug}><Storefront shop={shop} label={false} /></div>
+)}
+
+<script>
+  // Street View lookup, in the browser, only for storefronts near the screen.
+  // Metadata requests are free; only the final image counts against the quota.
+  import { publishedSlugs, loadDraft, photoUrl } from '../lib/builder-store';
+  const KEY = import.meta.env.PUBLIC_STREETVIEW_KEY as string | undefined;
+  const API = 'https://maps.googleapis.com/maps/api/streetview';
+
+  type Meta = { status: string; pano_id?: string; copyright?: string; date?: string; location?: { lat: number; lng: number } };
+  const metaCache = new Map<string, Promise<Meta>>();
+  const meta = (lat: number, lon: number, radius: number) => {
+    const k = `${lat.toFixed(6)},${lon.toFixed(6)},${radius}`;
+    if (!metaCache.has(k)) {
+      const q = new URLSearchParams({ location: `${lat},${lon}`, radius: String(radius), source: 'outdoor', key: KEY! });
+      metaCache.set(k, fetch(`${API}/metadata?${q}`).then((r) => r.json()).catch(() => ({ status: 'ERROR' })));
+    }
+    return metaCache.get(k)!;
+  };
+
+  // Google's own street-level imagery: "Google" in the copyright AND a capture date.
+  // User uploads carry the uploader's name; business indoor tours say Google but have no date.
+  const isGoogleStreet = (m: Meta) => m.status === 'OK' && /google/i.test(m.copyright ?? '') && Boolean(m.date);
+
+  const metres = (a: { lat: number; lng: number }, lat: number, lon: number) =>
+    Math.hypot((a.lng - lon) * Math.cos((lat * Math.PI) / 180), a.lat - lat) * 111000;
+
+  // Prefer a panorama on the shop's own street, at the point in front of it (from OSM centerlines).
+  // Otherwise look around the shop's point and out toward the surrounding streets.
+  // All lookups are free; the closest Google street-level panorama wins.
+  async function findPano(lat: number, lon: number, front?: [number, number]): Promise<Meta | null> {
+    if (front) {
+      for (const r of [12, 25, 45]) {
+        const m = await meta(front[0], front[1], r);
+        if (isGoogleStreet(m)) return m;
+      }
+    }
+    const dLat = 1 / 111000, dLon = 1 / (111000 * Math.cos((lat * Math.PI) / 180));
+    const tries: Array<[number, number, number]> = [[0, 0, 50]];
+    for (const d of [25, 45]) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) tries.push([a * d, b * d, 20]);
+    const found = (await Promise.all(tries.map(([n, e, r]) => meta(lat + n * dLat, lon + e * dLon, r))))
+      .filter(isGoogleStreet)
+      .sort((a, b) => metres(a.location!, lat, lon) - metres(b.location!, lat, lon));
+    return found[0] ?? null;
+  }
+
+  const bearing = (from: { lat: number; lng: number }, lat: number, lon: number) => {
+    const toRad = (x: number) => (x * Math.PI) / 180;
+    const y = Math.sin(toRad(lon - from.lng)) * Math.cos(toRad(lat));
+    const x = Math.cos(toRad(from.lat)) * Math.sin(toRad(lat)) - Math.sin(toRad(from.lat)) * Math.cos(toRad(lat)) * Math.cos(toRad(lon - from.lng));
+    return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
+  };
+
+  // A few lookups at a time, so a long grid doesn't fire everything at once.
+  let active = 0;
+  const queue: Array<() => Promise<void>> = [];
+  const pump = () => { while (active < 4 && queue.length) { active++; queue.shift()!().finally(() => { active--; pump(); }); } };
+
+  async function load(el: HTMLElement) {
+    const lat = Number(el.dataset.svLat), lon = Number(el.dataset.svLon);
+    const hero = el.dataset.svSize === 'hero';
+    const front: [number, number] | undefined = el.dataset.svFlat ? [Number(el.dataset.svFlat), Number(el.dataset.svFlon)] : undefined;
+    const m = await findPano(lat, lon, front);
+    if (!m?.pano_id || !m.location) { el.classList.replace('sv-pending', 'sv-none'); return; }
+    const q = new URLSearchParams({
+      size: hero ? '640x480' : '556x640', pano: m.pano_id, heading: bearing(m.location, lat, lon).toFixed(0),
+      fov: hero ? '75' : '70', pitch: '4', return_error_code: 'true', key: KEY!,
+    });
+    const img = el.querySelector<HTMLImageElement>('img.sv')!;
+    img.onload = () => el.classList.replace('sv-pending', 'sv-ready');
+    img.onerror = () => el.classList.replace('sv-pending', 'sv-none');
+    img.src = `${API}?${q}`;
+    const date = el.querySelector('[data-sv-date]');
+    if (date && m.date) date.textContent = `, ${m.date.slice(0, 4)}`;
+  }
+
+  // Storefront photos owners added in the builder (this browser only) replace every other image
+  // of that shop: cards, the street walk, featured slots. Their windows "light up" too.
+  async function applyOwnerPhotos() {
+    for (const slug of publishedSlugs()) {
+      const d = loadDraft(slug);
+      if (!d?.published) continue;
+      const src = d.hasStorefront ? await photoUrl(`${slug}/storefront`) : null;
+      // Cards and street-walk details for this shop: "Owner page" badge and the owner's own tagline.
+      for (const box of document.querySelectorAll<HTMLElement>(`[data-slug="${slug}"]`)) {
+        box.querySelector('.badge.unclaimed')?.replaceWith(Object.assign(document.createElement('span'), { className: 'badge claimed', textContent: 'Owner page' }));
+        const tl = box.querySelector<HTMLElement>('[data-tagline]');
+        if (tl && d.tagline) { tl.textContent = d.tagline; tl.classList.remove('muted'); tl.classList.add('tagline'); }
+      }
+      for (const el of document.querySelectorAll<HTMLElement>(`.visual[data-shop-slug="${slug}"]:not(.owner-photo)`)) {
+        el.closest('.shop-card')?.querySelector('.badge.unclaimed')?.replaceWith(Object.assign(document.createElement('span'), { className: 'badge claimed', textContent: 'Owner page' }));
+        if (!src) continue;
+        el.classList.remove('sv-pending');
+        el.classList.add('owner-photo');
+        const img = Object.assign(document.createElement('img'), { className: 'photo owner-img', src, alt: `${d.name} storefront, from the owner` });
+        el.prepend(img);
+      }
+    }
+  }
+  await applyOwnerPhotos().catch(() => {});
+  document.addEventListener('ww:rendered', () => applyOwnerPhotos().catch(() => {}));
+
+  if (KEY) {
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        io.unobserve(e.target);
+        queue.push(() => load(e.target as HTMLElement));
+        pump();
+      }
+    }, { rootMargin: '400px 600px' });
+    const watch = () => document.querySelectorAll<HTMLElement>('.sv-pending:not([data-sv-watched])').forEach((el) => { el.dataset.svWatched = '1'; io.observe(el); });
+    watch();
+    // Featured slots clone cards after load; pick those up too.
+    document.addEventListener('ww:rendered', watch);
+  }
+</script>
+
+<style>
+  .visual { position: relative; }
+  .photo { display: block; width: 100%; height: auto; aspect-ratio: 200 / 230; object-fit: cover; background: var(--surface-2); }
+  .has-photo .illus { display: none; }
+  .sv-frame { position: relative; display: none; }
+  .sv-ready .sv-frame { display: block; }
+  .sv-ready .illus { display: none; }
+  .sv-pending .sv-credit, .sv-none .sv-credit { display: none; }
+  .google { position: absolute; right: 4px; bottom: 4px; font: 600 9px/1 var(--sans); color: #fff; background: #0008; padding: 2px 4px; border-radius: 3px; }
+  :global(.illustrations-only) .has-photo .photo, :global(.illustrations-only) .credit,
+  :global(.illustrations-only) .sv-ready .sv-frame { display: none; }
+  :global(.illustrations-only) .has-photo .illus, :global(.illustrations-only) .sv-ready .illus { display: block; }
+  /* An admin hid all of a shop's photos (T-21 emergency, or "Hide all photos"): illustrations only, for that shop. */
+  .visual:global(.photos-off) :global(.photo), .visual:global(.photos-off) .sv-frame { display: none !important; }
+  .visual:global(.photos-off) .illus { display: block !important; }
+  .credit { font-size: .7rem; color: var(--ink-2); margin: .3rem 0 0; }
+  .credit a { color: inherit; }
+  /* Owner's own storefront photo wins over everything else. */
+  :global(.owner-photo > :not(.owner-img)) { display: none !important; }
+  :global(.owner-img) { display: block; width: 100%; height: auto; aspect-ratio: 200 / 230; object-fit: cover; outline: 3px solid var(--lit); outline-offset: -3px; }
+</style>

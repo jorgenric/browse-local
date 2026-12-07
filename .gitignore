@@ -10,6 +10,8 @@
 node_modules/
 dist/
 build/
+# ...but not pages named "build" (the storefront builder)
+!apps/web/src/pages/**/build/
 .astro/
 .next/
 __pycache__/
@@ -22,3 +24,18 @@ __pycache__/
 
 # Data pulled for experiments
 poc/**/data/raw/
+
+# Test output
+playwright-report/
+test-results/
+
+# Local database backups from docker compose
+backups/
+
+# Local photo storage
+data/storage/
+apps/web/data/
+
+# Seed tool runs
+tools/seed/examples/*/data/
+tools/seed/examples/*/out/

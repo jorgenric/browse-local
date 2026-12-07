@@ -1,0 +1,216 @@
+---
+// Seed with an LLM (B-37, decision 0020): describe the area, copy the prompt, then check and import the file the LLM
+// returns. Imported shops arrive unconfirmed; the queue has each one, and shops with two sources can be listed together.
+import Base from '../../../layouts/Base.astro';
+import ReasonField from '../../../components/ReasonField.astro';
+import { buildSeedPrompt, formatDoc } from '@browse-local/rules';
+import { t, type MessageKey } from '../../../i18n/index.ts';
+import { getSessionUser } from '../../../lib/auth.ts';
+import { currentAdmin } from '../../../lib/admin.ts';
+import { canImport, checkSeed, importChecked, listWithTwoSources, promptCategories, type SeedCheck } from '../../../lib/seed-admin.ts';
+import { getSettings } from '../../../lib/settings.ts';
+
+const who = await currentAdmin(Astro.cookies);
+if (!who) {
+  const user = await getSessionUser(Astro.cookies);
+  if (!user?.complete) return Astro.redirect(`/signin/?next=${encodeURIComponent('/admin/content/seed/')}`, 303);
+  return Astro.rewrite('/404');
+}
+const { admin } = who;
+const settings = await getSettings();
+const cats = await promptCategories();
+const q = Astro.url.searchParams;
+const prompt = buildSeedPrompt({
+  community: settings.communityName ?? settings.siteName,
+  region: settings.region ?? '',
+  area: q.get('area') ?? '',
+  known: q.get('known') ?? '',
+  categories: cats,
+});
+
+let check: SeedCheck | null = null;
+let text = '';
+let message: string | null = null;
+let error: string | null = null;
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const op = String(form.get('op') ?? '');
+  const file = form.get('file');
+  text = file instanceof File && file.size > 0 ? await file.text() : String(form.get('text') ?? '');
+  if (op === 'list') {
+    const n = await listWithTwoSources(admin, String(form.get('reason') ?? ''));
+    if (n === 'role') error = 'role';
+    else message = t('seed.listed', { n });
+  } else if (!text.trim()) error = 'file';
+  else if (op === 'import') {
+    const n = await importChecked(admin, text);
+    if (typeof n === 'number') {
+      message = t('seed.imported', { n });
+      text = '';
+    } else error = n;
+  } else check = await checkSeed(text);
+}
+const STATUSES = ['ready', 'duplicate', 'not-fit', 'incomplete'] as const;
+---
+<Base title={t('content.tab.seed')}>
+  <div class="seed">
+    <p class="small"><a href="/admin/content/">{t('content.title')}</a></p>
+    <h1>{t('content.tab.seed')}</h1>
+    <p class="muted">{t('seed.lede')}</p>
+    {message && <p class="card notice" role="status">{message}</p>}
+    {error && <p class="card notice form-error" role="alert">{t(`seed.error.${error}` as MessageKey)}</p>}
+
+    <form class="card form" method="get" action="/admin/content/seed/">
+      <h2>{t('seed.step1')}</h2>
+      <label>
+        {t('seed.area')}
+        <span class="hint">{t('seed.areaHint')}</span>
+        <input name="area" value={q.get('area') ?? ''} placeholder={t('seed.areaPlaceholder')} />
+      </label>
+      <label>
+        {t('seed.known')}
+        <textarea name="known" rows="2" placeholder={t('seed.knownPlaceholder')}>{q.get('known') ?? ''}</textarea>
+      </label>
+      <p><button class="btn" type="submit">{t('seed.makePrompt')}</button></p>
+    </form>
+
+    <div class="card form">
+      <h2>{t('seed.step2')}</h2>
+      <label>
+        {t('seed.promptLabel')}
+        <textarea id="prompt" rows="12" readonly>{prompt}</textarea>
+      </label>
+      <p class="buttons">
+        <button class="btn btn-primary" type="button" data-copy hidden>{t('seed.copy')}</button>
+        <a class="btn" href="/api/admin/seed-example" download="browse-local-seed-example.json">{t('seed.example')}</a>
+      </p>
+      <details>
+        <summary>{t('seed.format')}</summary>
+        <pre class="format">{formatDoc(cats)}</pre>
+      </details>
+    </div>
+
+    <form class="card form" method="post" action="/admin/content/seed/" enctype="multipart/form-data">
+      <h2>{t('seed.step3')}</h2>
+      <label>
+        {t('seed.file')}
+        <span class="hint">{t('seed.fileHint')}</span>
+        <input type="file" name="file" accept=".json,application/json,text/plain" />
+      </label>
+      <label>
+        {t('seed.paste')}
+        <textarea name="text" rows="6" placeholder={t('seed.pastePlaceholder')}>{text}</textarea>
+      </label>
+      <p class="buttons">
+        <button class="btn" type="submit" name="op" value="check">{t('seed.check')}</button>
+        {check && check.errors.length === 0 && canImport(admin) && (
+          <button class="btn btn-primary" type="submit" name="op" value="import">{t('seed.import')}</button>
+        )}
+      </p>
+      {check && <p class="hint">{t('seed.importHint')}</p>}
+    </form>
+
+    {
+      check && (
+        <section class="card results" aria-live="polite">
+          {check.errors.length > 0 ? (
+            <>
+              <p class="form-error">{t('seed.errors')}</p>
+              <ul>{check.errors.map((e) => <li>{e}</li>)}</ul>
+            </>
+          ) : (
+            <>
+              <p>
+                <strong>{t('seed.summary', check.counts)}</strong>
+              </p>
+              {check.newHoods.length > 0 && <p class="warn">{t('seed.newHoods', { names: check.newHoods.join(', ') })}</p>}
+              {STATUSES.map((st) => {
+                const rows = check!.screened.filter((s) => s.status === st);
+                return (
+                  rows.length > 0 && (
+                    <details open={st !== 'ready'}>
+                      <summary>
+                        {t(`seed.status.${st}`)} ({rows.length})
+                      </summary>
+                      <ul>
+                        {rows.map((s) => (
+                          <li>
+                            <strong>{s.shop.name}</strong>
+                            <span class="small muted">
+                              {' '}
+                              · {s.shop.neighborhood} · {s.shop.sources?.length ?? 0} sources
+                              {s.issues.length > 0 && <> · {s.issues.join('; ')}</>}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  )
+                );
+              })}
+            </>
+          )}
+        </section>
+      )
+    }
+
+    {
+      canImport(admin) && (
+        <form class="card form" method="post" action="/admin/content/seed/">
+          <input type="hidden" name="op" value="list" />
+          <h2>{t('seed.listTwo')}</h2>
+          <p class="hint">{t('seed.listTwoHint')}</p>
+          <ReasonField />
+          <p>
+            <button class="btn" type="submit">{t('seed.listTwo')}</button>
+          </p>
+        </form>
+      )
+    }
+  </div>
+</Base>
+<script is:inline define:vars={{ copied: t('seed.copied') }}>
+  const button = document.querySelector('[data-copy]');
+  const box = document.getElementById('prompt');
+  if (button && box && navigator.clipboard) {
+    button.hidden = false;
+    button.addEventListener('click', async () => {
+      await navigator.clipboard.writeText(box.value);
+      button.textContent = copied;
+    });
+  }
+</script>
+<style>
+  .seed {
+    max-width: 760px;
+  }
+  .notice,
+  .results {
+    padding: 0.8rem 1rem;
+    margin: 0.8rem 0;
+  }
+  .card.form {
+    margin: 0.8rem 0;
+  }
+  .format {
+    white-space: pre-wrap;
+    font-size: 0.8rem;
+    overflow-wrap: anywhere;
+  }
+  #prompt {
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 0.85rem;
+  }
+  .buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .warn {
+    border-left: 4px solid var(--closed);
+    padding-left: 0.6rem;
+  }
+  details {
+    margin: 0.5rem 0;
+  }
+</style>

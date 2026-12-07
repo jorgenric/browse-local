@@ -1,0 +1,1 @@
+ALTER TABLE "shops" ADD COLUMN "independence_confirmed_at" timestamp with time zone;

@@ -1,0 +1,201 @@
+---
+// A newly added shop's page (decision 0013), shown right away from this browser's saved additions, until a
+// rebuild gives it a full page, a place in the street view, search and maps.
+import Base from '../../layouts/Base.astro';
+import { crumbsFor, url, hoods, ROOT_NAME, INSTANCE } from '../../lib/data';
+import { CHIPS } from '../../lib/chips';
+const chipLabels = Object.fromEntries(Object.entries(CHIPS).map(([k, c]) => [k, c.label]));
+const hoodUrls = Object.fromEntries(hoods.map((h) => [h.slug, url.hood(h.slug)]));
+---
+<Base title="New shop" crumbs={[...crumbsFor('city'), { label: 'New shop', level: 'Shops' }]} description="A shop just added to Browse Local.">
+  <article class="ns" data-new-shop data-registry={INSTANCE.registry.name} data-chips={JSON.stringify(chipLabels)} data-hood-urls={JSON.stringify(hoodUrls)}>
+    <p class="muted" data-ns-missing hidden>This shop isn't in this browser's saved additions. <a href={url.root()}>Back to {ROOT_NAME}</a></p>
+    <div data-ns-body hidden>
+      <p class="ns-added" data-ns-added hidden>Your shop is listed. Thanks for adding it!</p>
+      <section class="card review" data-ns-review hidden role="status" aria-labelledby="ns-review-h">
+        <h2 id="ns-review-h">Review of your shop is still pending, so it isn't visible to the public yet</h2>
+        <p data-ns-review-what></p>
+        <div class="btn-row"><button type="button" class="btn btn-primary" data-ns-review-btn>Request review</button></div>
+        <p class="review-done" data-ns-review-done hidden></p>
+      </section>
+      <section class="card confirm" data-ns-confirm hidden aria-labelledby="ns-confirm-h">
+        <h2 id="ns-confirm-h">Confirm it's yours to make it public</h2>
+        <p data-ns-sent></p>
+        <form data-ns-code-form>
+          <label>Code<span class="hint">6 digits. Spaces are fine.</span><input name="code" inputmode="numeric" maxlength="9" autocomplete="one-time-code" placeholder="e.g. 482915" required></label>
+          <div class="btn-row"><button class="btn btn-primary">Confirm and publish</button></div>
+        </form>
+        <p class="muted small">Prototype: your code is <code data-ns-code></code>.</p>
+        <p class="result" data-ns-result aria-live="polite"></p>
+        <details class="resend"><summary>Didn't get it, or want another way?</summary>
+          <label>Send a new code by<select data-ns-method>
+            <option value="email">Email at your website's domain</option>
+            <option value="vouch">Your business association or market organizer</option>
+            <option value="request">Another way, arranged by a local admin (postcard, registry check and video call, or steward visit)</option>
+          </select></label>
+          <div class="btn-row"><button type="button" class="btn" data-ns-resend>Send a new code</button></div>
+        </details>
+        <p class="muted small">Bookmark this page to come back to it. Your shop is saved, and nobody else can see it until it's confirmed.</p>
+      </section>
+      <p class="eyebrow" data-ns-eyebrow></p>
+      <h1 data-ns-name></h1>
+      <p class="row"><span class="status-flag sf-new" data-ns-badge></span></p>
+      <dl class="facts" data-ns-facts></dl>
+      <p class="muted small" data-ns-note></p>
+    </div>
+  </article>
+</Base>
+
+<script>
+  import { findAdded, addressOf, confirmAdded, resendCode, MAX_CODE_ATTEMPTS, waitingOn, requestReview, lastReviewRequest, nextReviewRequest, METHOD_TIMING } from '../../lib/added-shops';
+  import { logAddition } from '../../lib/admin';
+  import { currentEmail } from '../../lib/session';
+  import { statusOf } from '../../lib/shop-status';
+  const root = document.querySelector<HTMLElement>('[data-new-shop]')!;
+  const chips: Record<string, string> = JSON.parse(root.dataset.chips!);
+  const hoodUrls: Record<string, string> = JSON.parse(root.dataset.hoodUrls!);
+  const q = new URLSearchParams(location.search);
+  const x = findAdded(q.get('id') ?? '');
+  // Where each method sends the code (prototype wording; the real service sends it).
+  const SENT: Record<string, string> = {
+    email: "We've emailed a code to an address at your website's domain.",
+    postcard: "We're mailing a postcard with a code to your shop. It takes a few days.",
+    vouch: 'Your business association or market organizer will confirm you and give you a code.',
+    registry: `A steward will check your ${root.dataset.registry} record, meet you on a short video call, and give you a code.`,
+    request: 'A local admin will contact you to arrange a postcard to the shop, a business registry check with a short video call, or a steward visit, usually within a few days. Your code comes that way.',
+  };
+  const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+  if (!x || x.status === 'dismissed' || statusOf(x.slug)?.hideEverywhere) root.querySelector<HTMLElement>('[data-ns-missing]')!.hidden = false;
+  else {
+    document.title = `${x.name} · Browse Local`;
+    root.querySelector<HTMLElement>('[data-ns-body]')!.hidden = false;
+    root.querySelector<HTMLElement>('[data-ns-added]')!.hidden = !q.get('added') || x.status === 'unconfirmed';
+    // Only the account that added the shop confirms it or asks for review (shops added before accounts: anyone here).
+    const mine = !x.owner || x.owner === currentEmail();
+    if (x.status === 'unconfirmed' && mine) showConfirm();
+    if (!mine && x.status !== 'live') root.querySelector<HTMLElement>('[data-ns-body]')!.hidden = true, root.querySelector<HTMLElement>('[data-ns-missing]')!.hidden = false;
+    if (mine) showReview();
+    if (x.status === 'pending') root.querySelector<HTMLElement>('[data-ns-added]')!.textContent = 'Thanks! A local admin will check that your shop fits and let you know. Your page goes up once it\'s confirmed.';
+    root.querySelector('[data-ns-eyebrow]')!.textContent = `${chips[x.chip] ?? ''} · ${x.hood}`;
+    root.querySelector('[data-ns-name]')!.textContent = x.name;
+    root.querySelector('[data-ns-badge]')!.textContent = x.status === 'unconfirmed' ? 'Saved · not public until you confirm it' : x.status === 'pending' ? (x.source === 'owner' ? 'Waiting for a local admin to check it fits' : 'Suggested · waiting for a local admin to confirm') : x.source === 'owner' ? 'New · added by its owner' : x.source === 'suggestion' ? 'New · suggested by a shopper, confirmed by an admin' : x.source === 'import' ? 'New · found in a community survey, confirmed by an admin' : 'New · added by an admin';
+    root.querySelector('[data-ns-facts]')!.innerHTML = [
+      ['Where', esc(addressOf(x) || 'Address to come') + (hoodUrls[x.hoodSlug] ? ` · <a href="${hoodUrls[x.hoodSlug]}">${esc(x.hood)}</a>` : '')],
+      x.phone && ['Phone', `<a href="tel:${esc(x.phone.replace(/[^\d+]/g, ''))}">${esc(x.phone)}</a>`],
+      x.website && ['Website', `<a href="${esc(x.website)}" rel="noopener" target="_blank">${esc(x.website.replace(/^https?:\/\//, ''))}</a>`],
+      x.source !== 'owner' && x.note && ['Shopper note', esc(x.note)],
+      ...(() => {
+        const d = x.detailsStatus === 'confirmed' ? x.details : undefined;
+        if (!d) return [];
+        return [
+          d.tagline && ['About', esc(d.tagline)],
+          d.hours && ['Hours', esc(d.hours)],
+          d.carries.length && ['Carries', esc(d.carries.join(', '))],
+          d.knownFor && ['Known for', esc(d.knownFor)],
+          d.story && ['How it started', esc(d.story)],
+          (d.stepFree || d.access) && ['Getting in', esc([d.stepFree === 'yes' ? 'Step-free entrance' : d.stepFree === 'no' ? 'Not step-free' : '', d.access].filter(Boolean).join('. '))],
+          d.gettingThere && ['Getting there', esc(d.gettingThere)],
+          d.links.length && ['Also at', d.links.map((u) => `<a href="${esc(u)}" rel="noopener" target="_blank">${esc(u.replace(/^https?:\/\/(www\.)?/, ''))}</a>`).join(' · ')],
+        ];
+      })(),
+    ].filter(Boolean).map((r) => `<dt>${(r as string[])[0]}</dt><dd>${(r as string[])[1]}</dd>`).join('');
+    const detailsLine = x.source === 'owner' && x.details && x.detailsStatus !== 'confirmed'
+      ? (x.detailsStatus === 'returned' ? ` An admin sent your page details back${x.detailsNote ? `: "${x.detailsNote}"` : ''}. You can fix them in the page builder once your shop is in the next site update.` : ' Your full page details are with a local admin and show here once they\'ve looked them over.')
+      : '';
+    root.querySelector('[data-ns-note]')!.textContent = (x.status === 'unconfirmed'
+      ? `Only you can see this page until you enter your code.${x.fitUnsure ? ' After that, a local admin checks that your shop fits, usually within a few days.' : ' Once you do, it goes up on its neighborhood page under "Just added."'}`
+      : x.status === 'pending'
+      ? (x.source === 'owner' ? 'This page is only visible to you until an admin confirms the shop fits Browse Local.' : 'Shoppers suggest shops; a local admin confirms each one with a second source or a visit before it\'s listed.')
+      : `It's listed on its neighborhood page under "Just added." It joins the street view, search and maps in the next update of the site.${x.claimed ? ' The owner can add photos and a story then.' : ' The owner can claim this page.'}`) + detailsLine;
+  }
+
+  // "Review pending": when the shop is waiting on a person (an admin checking fit, or whoever gives the owner
+  // their code), the owner can ask for it to be looked at. That flags the admin queue item and moves it up.
+  function showReview() {
+    const box = root.querySelector<HTMLElement>('[data-ns-review]')!;
+    const btn = box.querySelector<HTMLButtonElement>('[data-ns-review-btn]')!;
+    const done = box.querySelector<HTMLElement>('[data-ns-review-done]')!;
+    const day = (t: number) => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    const render = () => {
+      const cur = findAdded(x!.id)!;
+      const w = waitingOn(cur);
+      box.hidden = !(w === 'admin' || w === 'contact');
+      if (box.hidden) return;
+      const ago = Math.floor((Date.now() - cur.at) / 864e5);
+      const added = ago === 0 ? 'today' : ago === 1 ? 'yesterday' : `${ago} days ago`;
+      box.querySelector('[data-ns-review-what]')!.textContent = w === 'admin'
+        ? `A local volunteer admin is checking that your shop fits Browse Local. This usually takes a few days. You added it ${added}.`
+        : `Your code comes from ${METHOD_TIMING[cur.verification!.method]?.who ?? 'a local contact'}, usually within a week. You added your shop ${added}.`;
+      const last = lastReviewRequest(cur), next = nextReviewRequest(cur);
+      const wait = Date.now() < next;
+      btn.disabled = wait;
+      btn.textContent = last ? 'Request review again' : 'Request review';
+      done.hidden = !last;
+      if (last) done.innerHTML = `<strong>Review requested ${day(last)}.</strong> Your shop is flagged and moved to the top of the local admin's queue.${wait ? ` If you haven't heard by ${day(next)}, you can ask again.` : ' You can ask again now.'}`;
+    };
+    render();
+    btn.addEventListener('click', async () => {
+      const cur = requestReview(x!.id);
+      if (cur) await logAddition(cur.slug, cur.name, 'owner', 'Review requested', `Owner asked for review while waiting on ${waitingOn(cur) === 'admin' ? 'an admin to check it fits' : 'their confirmation contact'} (request ${cur.reviewRequests?.length ?? 1})`, 'Request review');
+      render();
+    });
+  }
+
+  // The confirmation step for a shop its owner has saved but not confirmed (decision 0024: five tries per code).
+  function showConfirm() {
+    const box = root.querySelector<HTMLElement>('[data-ns-confirm]')!;
+    const result = box.querySelector<HTMLElement>('[data-ns-result]')!;
+    const render = () => {
+      const cur = findAdded(x!.id)!;
+      const v = cur.verification!;
+      box.hidden = false;
+      box.querySelector('[data-ns-sent]')!.textContent = v.method === 'email' && v.to ? `We've emailed a code to ${v.to}. It usually arrives within a few minutes; check your spam folder if it doesn't.` : SENT[v.method] ?? SENT.email;
+      box.querySelector('[data-ns-code]')!.textContent = v.code;
+      box.querySelector<HTMLSelectElement>('[data-ns-method]')!.value = v.method;
+      const out = v.attempts >= MAX_CODE_ATTEMPTS;
+      box.querySelector<HTMLButtonElement>('[data-ns-code-form] button')!.disabled = out;
+      if (out) { result.className = 'result bad'; result.textContent = 'That code has had five wrong tries. Send yourself a new one below.'; box.querySelector<HTMLDetailsElement>('.resend')!.open = true; }
+    };
+    render();
+    box.querySelector<HTMLFormElement>('[data-ns-code-form]')!.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = box.querySelector<HTMLInputElement>('input[name="code"]')!;
+      const r = confirmAdded(x!.id, input.value);
+      if (!r.ok) {
+        result.className = 'result bad';
+        result.textContent = r.left > 0 ? `That code doesn't match. ${r.left} ${r.left === 1 ? 'try' : 'tries'} left.` : 'That code has had five wrong tries. Send yourself a new one below.';
+        render(); input.select(); return;
+      }
+      await logAddition(r.shop.slug, r.shop.name, 'owner', r.shop.status === 'pending' ? `Waiting for an admin to check it fits (${r.shop.presence}, ${r.shop.hood})` : `Listed (${r.shop.presence}, ${r.shop.hood})`, `Confirmed by ${r.shop.verifiedBy}`);
+      location.href = `${location.pathname}?id=${encodeURIComponent(r.shop.id)}&added=1`;
+    });
+    box.querySelector('[data-ns-resend]')!.addEventListener('click', () => {
+      resendCode(x!.id, box.querySelector<HTMLSelectElement>('[data-ns-method]')!.value);
+      result.className = 'result'; result.textContent = 'New code sent. The old one no longer works.';
+      render();
+    });
+  }
+</script>
+
+<style>
+  .ns { max-width: 720px; }
+  .small { font-size: .88rem; }
+  .ns-added { padding: .7rem .9rem; border-radius: 10px; background: color-mix(in srgb, var(--open) 18%, var(--surface)); font-weight: 600; }
+  .facts { display: grid; grid-template-columns: max-content 1fr; gap: .4rem 1rem; margin: 1rem 0; }
+  .facts dt { font-weight: 700; }
+  .facts dd { margin: 0; }
+  .review { padding: 1rem 1.1rem; display: grid; gap: .6rem; margin: 1rem 0; border-left: 4px solid var(--lit, #d9a400); background: color-mix(in srgb, var(--lit, #d9a400) 12%, var(--surface)); }
+  .review h2 { margin: 0; font-size: 1.15rem; }
+  .review p { margin: 0; }
+  .review-done { font-size: .92rem; }
+  .confirm { padding: 1rem 1.1rem; display: grid; gap: .6rem; margin: 1rem 0; border-left: 4px solid var(--accent); }
+  .confirm h2 { margin: 0; font-size: 1.2rem; }
+  .confirm p { margin: 0; }
+  .confirm label { display: grid; gap: .3rem; font-weight: 600; font-size: .92rem; max-width: 18rem; }
+  .confirm input, .confirm select { font: inherit; font-weight: 400; min-height: 44px; padding: .45rem .75rem; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+  .confirm .resend { display: grid; gap: .5rem; }
+  .confirm .resend summary { cursor: pointer; min-height: 32px; }
+  .result:empty { display: none; }
+  .result { font-weight: 600; }
+  .result.bad { color: var(--closed); }
+</style>

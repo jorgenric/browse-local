@@ -1,0 +1,425 @@
+---
+import { ATTRIBUTION, CITY, OTHER_COMMUNITIES, url, type Crumb } from '../lib/data';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+
+interface Props { title: string; crumbs?: Crumb[]; description?: string; ownerEditUrl?: string }
+const { title, crumbs = [], description = 'Window shopping for independent local shops.', ownerEditUrl } = Astro.props;
+const isAdmin = Astro.url.pathname.startsWith('/admin');
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content={description} />
+    <meta name="robots" content="noindex" />
+    <title>{title} · Browse Local</title>
+    {/* Apply the chosen palette before first paint, so there's no flash of the old colors. */}
+    <script is:inline>try { var q = new URLSearchParams(location.search).get('palette'); if (q) localStorage.setItem('ww:palette', q); var p = q || localStorage.getItem('ww:palette'); if (p && p !== 'original') document.documentElement.dataset.palette = p; } catch (e) {}</script>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='3' y='9' width='26' height='20' fill='%233e4a52'/><path d='M2 9h28l-3 6H5z' fill='%23b5532a'/><rect x='7' y='18' width='12' height='8' fill='%23f7d58a'/></svg>" />
+  </head>
+  <body>
+    <div class="proto-banner" role="note">
+      Prototype with real {CITY.name} shop data. Unclaimed pages show public facts only; the three "claimed" shops use <strong>invented sample content</strong>.
+    </div>
+    <header class="site-header">
+      <div class="wrap header-row">
+        <a class="wordmark" href="/" aria-label="Browse Local home">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="9" width="26" height="20" fill="currentColor" opacity=".85"/><path d="M2 9h28l-3 6H5z" fill="var(--accent)"/><rect x="7" y="18" width="12" height="8" fill="var(--lit)"/></svg>
+          <span>Browse Local</span>
+        </a>
+        <div class="header-actions">
+          <a class="search-link" href="/search/" aria-label="Search what shops carry" title="Search what shops carry">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+            <span>Search</span>
+          </a>
+          <div class="account" data-account><a class="account-link" href="/signin/">Sign in</a></div>
+          <button class="controls-toggle" type="button" aria-expanded="false" aria-controls="proto-controls">Prototype controls</button>
+        </div>
+      </div>
+      {/* Prototype controls: pinned to the top of the screen while open, so options can be flipped while viewing content. */}
+      <div id="proto-controls" class="proto-controls" role="region" aria-label="Prototype controls" hidden>
+        <div class="pc-inner">
+          <div class="pc-head">
+            <strong>Prototype controls</strong>
+            {isAdmin
+              ? <a class="pc-view" href={url.root()}>← Back to the shopper view</a>
+              : <a class="pc-view" href="/admin/" target="_blank" rel="noopener" title="Moderation queue, conflict checks, the append-only log">Admin tools ↗<span class="sr-only"> (opens in a new tab)</span></a>}
+            {ownerEditUrl && <a class="pc-view pc-owner" href={ownerEditUrl}>Edit as owner</a>}
+            <span class="muted pc-hint">Stays pinned while you scroll · Esc to close</span>
+            <button type="button" class="pc-close" data-pc-close aria-label="Close prototype controls">Close ✕</button>
+          </div>
+          <fieldset class="palettes">
+            <legend>Color palette</legend>
+            {[
+              ['original', 'Original', ['#f7f2ea', '#b5532a', '#f7d58a', '#2f7d4f']],
+              ['porch', 'Porch Light', ['#FFF8EE', '#E4572E', '#F2B134', '#17736A']],
+              ['rose', 'Rose City', ['#FFF5F3', '#D6336C', '#FFC857', '#2F6F4F']],
+              ['market', 'Market Day', ['#FBF7EF', '#F26B38', '#3E8E41', '#2D7DD2']],
+              ['evergreen', 'Evergreen & Brass', ['#F6F4EE', '#1F4D3A', '#C9962B', '#E76F51']],
+            ].map(([value, label, sw]) => (
+              <label class="palette">
+                <input type="radio" name="palette" value={value as string} />
+                <span class="swatches" aria-hidden="true">{(sw as string[]).map((c) => <i style={`background:${c}`}></i>)}</span>
+                {label}
+              </label>
+            ))}
+          </fieldset>
+          <fieldset class="pc-more">
+            <legend>Preview options</legend>
+            <label><input type="checkbox" data-setting="stubsInSlots" /> Let unclaimed shops appear in featured slots <span class="muted">(decision 0002 says no)</span></label>
+            <label><input type="checkbox" data-setting="lightAll" /> Preview the street as if every shop had claimed its page <span class="muted">(lights all windows)</span></label>
+            <label><input type="checkbox" data-setting="illustrationsOnly" /> Show illustrations instead of photos</label>
+          </fieldset>
+        </div>
+      </div>
+      {crumbs.length > 0 && <div class="wrap"><Breadcrumbs crumbs={crumbs} /></div>}
+    </header>
+    <div class="owner-reminder" data-owner-reminder role="status" hidden></div>
+    <div class="owner-reminder terms-banner" data-terms-banner role="status" hidden></div>
+
+    <main class="wrap">
+      <slot />
+    </main>
+
+    <footer class="site-footer wrap">
+      <p class="footer-add"><strong>Is your shop missing?</strong> <a href="/add/">Add it</a> · <strong>Know a shop we're missing?</strong> <a href="/suggest/">Suggest one</a> · <a href="/activity/">Admin activity</a>: what volunteer admins did each month</p>
+      {OTHER_COMMUNITIES.length > 0 && <p class="footer-others"><strong>Browse Local elsewhere:</strong> {OTHER_COMMUNITIES.map((c, i) => <>{i > 0 && ' · '}<a href={c.url} rel="noopener">{c.name}</a></>)} <span class="muted">(each run by its own community)</span></p>}
+      <p>{ATTRIBUTION}</p>
+      <p>Storefront images come from Wikimedia Commons under open licenses and, where marked © Google, from Google Street View (<a href="/credits/">credits</a>); illustrations stand in where neither has imagery. Browse Local is a community project concept; this is not a live service.</p>
+    </footer>
+
+    <div class="toast" role="status" aria-live="polite" hidden></div>
+
+    <script>
+      // Admin content edits saved in this browser (featured-street names, blurbs, removals…) show on every page.
+      import { applyContent } from '../lib/content';
+      import { applyStatusBadges } from '../lib/shop-status';
+      // Category edits from the admin page (Content › Categories, decision 0027) show at once in this browser: names,
+      // examples and colors. Adding, splitting and removing categories change which shops go where, so those apply
+      // when the site is rebuilt from the exported categories.json.
+      const applyCategoryEdits = () => {
+        let cats: { id: string; label: string; color: string; carries: string }[] = [];
+        try { cats = JSON.parse(localStorage.getItem('ww:categories') || '[]'); } catch {}
+        for (const c of cats) {
+          document.querySelectorAll<HTMLElement>(`[data-cat-label="${CSS.escape(c.id)}"]`).forEach((el) => { if (el.textContent !== c.label) el.textContent = c.label; });
+          document.querySelectorAll<HTMLElement>(`[data-cat-carries="${CSS.escape(c.id)}"]`).forEach((el) => { if (el.textContent !== c.carries) el.textContent = c.carries; });
+          if (/^#[0-9a-f]{6}$/i.test(c.color)) document.documentElement.style.setProperty(`--chip-${c.id}`, c.color);
+        }
+      };
+      applyContent(); applyStatusBadges(); applyCategoryEdits();
+      document.addEventListener('ww:rendered', () => { applyContent(); applyStatusBadges(); applyCategoryEdits(); });
+    </script>
+    <script>
+      // Links to Search note the page they were on, so Search can offer "← Back to …".
+      document.addEventListener('click', (e) => {
+        const a = (e.target as Element).closest?.('a[href^="/search/"]');
+        if (!a || location.pathname.startsWith('/search/')) return;
+        try { sessionStorage.setItem('ww:search-from', JSON.stringify({ url: location.pathname + location.search, title: document.title.replace(/ · Browse Local$/, '') })); } catch {}
+      });
+    </script>
+    <script>
+      // Account (simulated sign-in, src/lib/session.ts): "Sign in", or the signed-in name with a short menu.
+      import { currentAccount, signOut, shopsFor, signInUrl } from '../lib/session';
+      const acct = document.querySelector<HTMLElement>('[data-account]');
+      const a = currentAccount();
+      if (acct) {
+        const escA = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+        if (!a) acct.innerHTML = `<a class="account-link" href="${signInUrl(location.pathname + location.search)}">Sign in</a>`;
+        else {
+          const mine = shopsFor(a.email);
+          acct.innerHTML = `<details class="account-menu"><summary title="${escA(a.email)}">${escA(a.name.split(' ')[0])}</summary><div class="account-pop card">
+            <p class="muted small">Signed in as ${escA(a.email)}</p>
+            ${mine.length ? `<p class="small"><strong>Your shops</strong></p><ul>${mine.map((m) => `<li><a href="/shop/${m.slug}/owner/">${escA(m.name)}</a>${m.role === 'editor' ? ' <span class="muted">(editor)</span>' : ''}</li>`).join('')}</ul>` : '<p class="small muted">No shops yet. <a href="/add/">Add yours</a>, or claim it from its page.</p>'}
+            ${a.email.endsWith('@admins.example') ? '<p class="small"><a href="/admin/">Admin tools</a></p>' : ''}
+            <button type="button" class="btn small-btn" data-signout>Sign out</button></div></details>`;
+          acct.querySelector('[data-signout]')!.addEventListener('click', () => { signOut(); location.reload(); });
+        }
+      }
+    </script>
+    <script>
+      // Updated terms of use (T-23): after a change that matters, signed-in owners agree again before editing.
+      import { currentTerms, needsTermsAgreement, recordTermsAgreed } from '../lib/claims';
+      import { currentEmail as termsEmail, shopsFor as termsShops } from '../lib/session';
+      const tb = document.querySelector<HTMLElement>('[data-terms-banner]');
+      const em = termsEmail();
+      if (tb && em && termsShops(em).length && needsTermsAgreement(em)) {
+        const t = currentTerms();
+        const escT = (x: string) => x.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+        tb.innerHTML = `<div class="wrap"><span><strong>The terms of use have changed</strong> (version ${escT(t.version)}): ${escT(t.summary)} <a href="/terms/">Read the terms</a>. Please agree to keep editing your shop's page.</span> <button type="button" class="btn small-btn" data-terms-agree>I agree</button></div>`;
+        tb.hidden = false;
+        tb.querySelector('[data-terms-agree]')!.addEventListener('click', () => { recordTermsAgreed(em, t.version); tb.hidden = true; document.dispatchEvent(new CustomEvent('ww:terms-agreed')); });
+      }
+    </script>
+    <script>
+      // A reminder for owners whose shop isn't public yet, so they can find it again and check on it.
+      // Prototype: their shops are the ones added in this browser; the real service uses their sign-in.
+      import { ownerShopsWaiting, waitingOn, newShopUrl } from '../lib/added-shops';
+      import { currentEmail } from '../lib/session';
+      const box = document.querySelector<HTMLElement>('[data-owner-reminder]');
+      const here = new URLSearchParams(location.search).get('id');
+      // Only the signed-in owner's shops (shops added before accounts existed show for anyone in this browser).
+      const me = currentEmail();
+      const list = ownerShopsWaiting().filter((x) => (!x.owner || x.owner === me) && !(location.pathname.startsWith('/new-shop/') && x.id === here));
+      if (box && list.length) {
+        const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+        const what = (w: ReturnType<typeof waitingOn>) => (w === 'code' ? 'waiting for your confirmation code' : 'review is still pending');
+        box.innerHTML = `<div class="wrap">${list.map((x) => `<span><strong>${esc(x.name)}</strong> isn't visible to the public yet: ${what(waitingOn(x))}. <a href="${newShopUrl(x)}">${waitingOn(x) === 'code' ? 'Enter your code' : 'Check on it or request review'}</a></span>`).join('')}</div>`;
+        box.hidden = false;
+      }
+    </script>
+    <script>
+      import { parseHours, openStatus } from '../lib/hours';
+      import { ownerCategories } from '../lib/builder-store';
+      import { CHIPS, chipColor } from '../lib/chips';
+
+      // Open-now badges, computed in the browser so they're always current.
+      const badges = () => {
+        for (const el of document.querySelectorAll<HTMLElement>('[data-hours]')) {
+          const week = parseHours(el.dataset.hours);
+          if (!week) { el.hidden = true; continue; }
+          const s = openStatus(week);
+          el.textContent = s.label;
+          el.classList.remove('is-open', 'is-closed');
+          el.classList.add(s.open ? 'is-open' : 'is-closed');
+          el.hidden = false;
+        }
+      };
+      badges();
+      document.addEventListener('ww:rendered', badges);
+
+      // Prototype controls, kept per browser.
+      const read = (k: string) => { try { return localStorage.getItem(`ww:${k}`) === '1'; } catch { return false; } };
+      const write = (k: string, v: boolean) => { try { localStorage.setItem(`ww:${k}`, v ? '1' : '0'); } catch {} };
+      const toggle = document.querySelector<HTMLButtonElement>('.controls-toggle')!;
+      const panel = document.getElementById('proto-controls')!;
+      const setOpen = (open: boolean) => {
+        panel.hidden = !open;
+        toggle.setAttribute('aria-expanded', String(open));
+        try { sessionStorage.setItem('ww:controls-open', open ? '1' : '0'); } catch {}
+        if (!open) toggle.focus({ preventScroll: true });
+      };
+      toggle.addEventListener('click', () => setOpen(panel.hidden));
+      panel.querySelector('[data-pc-close]')!.addEventListener('click', () => setOpen(false));
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !panel.hidden) setOpen(false); });
+      // Stay open across page loads in this tab, so you can click through pages while comparing palettes.
+      try { if (sessionStorage.getItem('ww:controls-open') === '1') setOpen(true); } catch {}
+      const apply = () => {
+        document.documentElement.classList.toggle('light-all', read('lightAll'));
+        document.documentElement.classList.toggle('illustrations-only', read('illustrationsOnly'));
+        document.dispatchEvent(new CustomEvent('ww:settings'));
+      };
+      for (const box of panel.querySelectorAll<HTMLInputElement>('input[data-setting]')) {
+        box.checked = read(box.dataset.setting!);
+        box.addEventListener('change', () => { write(box.dataset.setting!, box.checked); apply(); });
+      }
+      apply();
+
+      // Palette switcher.
+      const current = (() => { try { return localStorage.getItem('ww:palette') || 'original'; } catch { return 'original'; } })();
+      for (const r of panel.querySelectorAll<HTMLInputElement>('input[name=palette]')) {
+        r.checked = r.value === current;
+        r.addEventListener('change', () => {
+          if (r.value === 'original') delete document.documentElement.dataset.palette;
+          else document.documentElement.dataset.palette = r.value;
+          try { localStorage.setItem('ww:palette', r.value); } catch {}
+        });
+      }
+
+      // Owner-chosen categories (pages published in this browser): primary category label, color and awning.
+      const ownCats = ownerCategories();
+      const applyCategories = () => {
+        for (const [slug, chips] of Object.entries(ownCats)) {
+          const primary = chips[0] as keyof typeof CHIPS;
+          if (!CHIPS[primary]) continue;
+          const color = chipColor(primary), label = CHIPS[primary].label;
+          document.querySelectorAll<HTMLElement>(`.visual[data-shop-slug="${slug}"]`).forEach((v) => v.style.setProperty('--awning', color));
+          document.querySelectorAll<HTMLElement>(`.shop-card[data-slug="${slug}"]`).forEach((card) => {
+            card.dataset.chip = primary;
+            const dot = card.querySelector<HTMLElement>('.chip-dot');
+            if (dot) { dot.style.setProperty('--c', color); if (dot.nextSibling?.nodeType === Node.TEXT_NODE) dot.nextSibling.textContent = label; }
+          });
+          document.querySelectorAll<HTMLElement>(`[data-detail][data-slug="${slug}"] .eyebrow`).forEach((e) => { e.textContent = chips.map((c) => CHIPS[c as keyof typeof CHIPS]?.label).filter(Boolean).join(' · '); e.style.color = color; });
+        }
+      };
+      applyCategories();
+      document.addEventListener('ww:rendered', applyCategories);
+
+      // Shops marked closed in the admin prototype get a badge on their cards (this browser).
+      try {
+        const closed: string[] = JSON.parse(localStorage.getItem('ww:admin') || '{}').closed ?? [];
+        const markClosed = () => closed.forEach((slug) => document.querySelectorAll(`.shop-card[data-slug="${slug}"] .status-row`).forEach((row) => {
+          if (!row.querySelector('.badge.closed-badge')) row.insertAdjacentHTML('afterbegin', '<span class="badge closed-badge">Marked closed</span>');
+        }));
+        markClosed();
+        document.addEventListener('ww:rendered', markClosed);
+      } catch {}
+
+      // Fake actions (follow, report, claim) explain themselves instead of doing anything.
+      const toast = document.querySelector<HTMLElement>('.toast')!;
+      let t: number | undefined;
+      document.addEventListener('submit', (e) => {
+        const form = e.target as HTMLFormElement;
+        if (!form.matches('[data-fake]')) return;
+        e.preventDefault();
+        toast.textContent = form.dataset.fake!;
+        toast.hidden = false;
+        clearTimeout(t);
+        t = window.setTimeout(() => (toast.hidden = true), 4200);
+        form.reset();
+      });
+    </script>
+
+    <style is:global>
+      /* Light only: dark mode is dropped platform-wide for now (T-20), so owner color themes (T-19) only have to
+         work in one mode. */
+      :root {
+        --bg: #f7f2ea; --surface: #fffdf9; --surface-2: #efe7da; --ink: #2b2723; --ink-2: #5d564e; --line: #ddd2c2;
+        --accent: #b5532a; --accent-ink: #fff; --lit: #f7d58a; --open: #2f7d4f; --closed: #8a5a3c; --focus: #2e6b8a;
+        --sky-top: #bcd6e2; --sky-bottom: #e7eef0;
+        --radius: 14px; --shadow: 0 1px 2px #0000000d, 0 4px 16px #0000000f;
+        --serif: Georgia, 'Iowan Old Style', 'Times New Roman', serif;
+        --sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        color-scheme: light;
+      }
+      /* ---- Palettes (prototype controls) -------------------------------------------------
+         Each palette sets the core tokens (light only).
+         Category (interest chip) colors come in two sets: vivid and professional. */
+      :root[data-palette='porch'] { --bg: #FFF8EE; --surface: #FFFFFF; --surface-2: #F7EBDA; --ink: #23201C; --ink-2: #5E554B; --line: #EADBC6; --accent: #E4572E; --accent-ink: #fff; --lit: #F2B134; --open: #17736A; --closed: #B4532A; --focus: #17736A; }
+      :root[data-palette='rose'] { --bg: #FFF5F3; --surface: #FFFFFF; --surface-2: #FBE6E3; --ink: #2A1F24; --ink-2: #6A5560; --line: #F1D5D2; --accent: #D6336C; --accent-ink: #fff; --lit: #FFC857; --open: #2F6F4F; --closed: #A33A5C; --focus: #2F6F4F; }
+      :root[data-palette='market'] { --bg: #FBF7EF; --surface: #FFFFFF; --surface-2: #F1EADB; --ink: #22211F; --ink-2: #5C5850; --line: #E6DCC8; --accent: #E85F2C; --accent-ink: #fff; --lit: #FFC93C; --open: #3E8E41; --closed: #C0502A; --focus: #2D7DD2; }
+      :root[data-palette='evergreen'] { --bg: #F6F4EE; --surface: #FFFFFF; --surface-2: #ECE8DD; --ink: #1E2421; --ink-2: #55605A; --line: #DCD7C9; --accent: #1F4D3A; --accent-ink: #fff; --lit: #E2B44E; --open: #2F7D4F; --closed: #B5532A; --focus: #C9962B; }
+      :root[data-palette='porch'], :root[data-palette='rose'], :root[data-palette='market'] {
+        --chip-books: #2D6CDF; --chip-tools: #E4572E; --chip-vintage: #B5651D; --chip-kids: #E83E8C; --chip-kitchen: #1597A8;
+        --chip-home: #7B4FD0; --chip-plants: #2E9E44; --chip-crafts: #D9822B; --chip-style: #C2185B; --chip-outdoors: #1E88A8;
+        --chip-food: #C98A00; --chip-music: #5C4DD6; --chip-tech: #3A6EA5; --chip-pets: #A0782C; --chip-wellness: #3C9D7A;
+      }
+      :root[data-palette='evergreen'] {
+        --chip-books: #34557A; --chip-tools: #A4502E; --chip-vintage: #7C5A3A; --chip-kids: #A94170; --chip-kitchen: #2C7A6E;
+        --chip-home: #5E5390; --chip-plants: #3D7A3A; --chip-crafts: #9A6233; --chip-style: #8E3A57; --chip-outdoors: #2E6680;
+        --chip-food: #A5782B; --chip-music: #4B4B85; --chip-tech: #3B5F6E; --chip-pets: #77683A; --chip-wellness: #4E7F69;
+      }
+      /* The new palettes put the header on the page color, so the background reads as light and airy. */
+      :root[data-palette] .site-header { background: var(--bg); }
+      :root[data-palette] .proto-banner { background: var(--accent); color: var(--accent-ink); }
+      .admin-link { margin: .2rem 0; font-weight: 600; }
+      .pc-view { display: inline-flex; align-items: center; min-height: 36px; padding: .25rem .8rem; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-weight: 600; font-size: .85rem; text-decoration: none; }
+      .pc-view:hover { filter: brightness(1.08); }
+      .pc-owner { background: var(--surface-2); color: var(--ink); }
+      .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+      .admin-link a { color: var(--accent); }
+      .closed-badge { background: var(--closed) !important; color: #fff !important; }
+      .palettes { border: 0; padding: .4rem 0 0; margin: 0; display: flex; flex-wrap: wrap; gap: .4rem; }
+      .pc-more { border: 0; padding: .4rem 0 0; margin: 0; }
+      .palettes legend, .pc-more legend { font-weight: 700; padding: 0; margin-bottom: .3rem; width: 100%; }
+      .palette { display: inline-flex; align-items: center; gap: .45rem; padding: .35rem .7rem; border: 1px solid var(--line); border-radius: 999px; cursor: pointer; font-size: .88rem; }
+      .palette:has(input:checked) { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent); }
+      .palette input { position: absolute; opacity: 0; pointer-events: none; }
+      .swatches { display: inline-flex; }
+      .swatches i { width: 14px; height: 14px; border-radius: 50%; border: 1px solid #0002; margin-left: -4px; }
+      .swatches i:first-child { margin-left: 0; }
+
+      *, *::before, *::after { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 var(--sans); padding-bottom: env(safe-area-inset-bottom, 0px); }
+      a { color: inherit; }
+      a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+      h1, h2, h3 { font-family: var(--serif); line-height: 1.15; margin: 0 0 .4em; text-wrap: balance; }
+      h1 { font-size: clamp(1.9rem, 5vw, 2.8rem); }
+      h2 { font-size: clamp(1.35rem, 3.4vw, 1.7rem); margin-top: 2.2rem; }
+      h3 { font-size: 1.1rem; }
+      p { margin: 0 0 .8em; }
+      img, svg { max-width: 100%; }
+      [hidden] { display: none !important; }
+      .wrap { max-width: 1100px; margin: 0 auto; padding-inline: max(16px, env(safe-area-inset-left, 0px)); }
+      .muted { color: var(--ink-2); }
+      .account { position: relative; }
+      .account-link, .account-menu summary { display: inline-flex; align-items: center; min-height: 40px; padding: .3rem .85rem; border-radius: 999px; border: 1px solid var(--line); text-decoration: none; font-weight: 600; font-size: .9rem; cursor: pointer; list-style: none; background: var(--surface); color: var(--ink); }
+      .account-menu summary::-webkit-details-marker { display: none; }
+      .account-menu summary::after { content: '▾'; margin-left: .35rem; font-size: .75rem; }
+      .account-pop { position: absolute; right: 0; top: calc(100% + .4rem); z-index: 30; min-width: 230px; padding: .8rem .9rem; display: grid; gap: .4rem; }
+      .account-pop p { margin: 0; }
+      .account-pop ul { margin: 0; padding-left: 1rem; display: grid; gap: .2rem; font-size: .9rem; }
+      /* Every drop-down gets the same arrow, inset from its edge (the browser's sits against rounded borders).
+         !important because components set the background shorthand and padding; the street view's picker on
+         the green sign draws its own white arrow, so it's left out. */
+      select:not([multiple]):not([size]):not([data-street-select]) {
+        appearance: none; -webkit-appearance: none;
+        padding-right: 2.4rem !important;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23777' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
+        background-repeat: no-repeat !important; background-position: right .9rem center !important; background-size: 12px 8px !important;
+      }
+      .owner-reminder { background: color-mix(in srgb, var(--lit) 35%, var(--surface)); border-bottom: 1px solid var(--line); font-size: .9rem; }
+      .owner-reminder .wrap { display: grid; gap: .25rem; padding-block: .5rem; }
+      .terms-banner .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+      /* A field's explanation: what it's for and what a good value looks like. Sits under the label text. */
+      .hint { display: block; font-size: .82rem; font-weight: 400; color: var(--ink-2); line-height: 1.35; }
+      .geo-note { margin: -.2rem 0 0; font-size: .88rem; color: var(--ink-2); }
+      .geo-note[data-kind="ok"] { color: var(--open); }
+      .geo-note[data-kind="warn"] { color: var(--ink); }
+      .eyebrow { text-transform: uppercase; letter-spacing: .08em; font-size: .75rem; font-weight: 700; color: var(--ink-2); margin-bottom: .3rem; }
+      .lede { font-size: 1.1rem; color: var(--ink-2); max-width: 46em; }
+
+      .proto-banner { background: var(--ink); color: var(--bg); font-size: .82rem; padding: .45rem 16px; text-align: center; padding-top: calc(.45rem + env(safe-area-inset-top, 0px)); }
+      .site-header { background: var(--surface); border-bottom: 1px solid var(--line); margin-bottom: 1.5rem; }
+      .header-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: .7rem; }
+      .wordmark { display: inline-flex; align-items: center; gap: .5rem; text-decoration: none; font-family: var(--serif); font-weight: 700; font-size: 1.3rem; }
+      .wordmark svg { width: 28px; height: 28px; }
+      .header-actions { display: flex; align-items: center; gap: .5rem; }
+      .search-link { display: inline-flex; align-items: center; gap: .35rem; min-height: 40px; padding: .3rem .85rem; border-radius: 999px; background: var(--surface-2); text-decoration: none; font-weight: 600; font-size: .9rem; }
+      .wordmark span { white-space: nowrap; }
+      @media (max-width: 420px) { .search-link span { display: none; } .controls-toggle { font-size: .75rem !important; padding: .3rem .6rem !important; } .wordmark { font-size: 1.12rem; } }
+      .controls-toggle { font: inherit; font-size: .85rem; background: transparent; color: var(--ink-2); border: 1px dashed var(--line); border-radius: 999px; padding: .35rem .8rem; cursor: pointer; }
+      .proto-controls {
+        position: fixed; top: 0; left: 0; right: 0; z-index: 40;
+        padding-top: env(safe-area-inset-top, 0px);
+        background: color-mix(in srgb, var(--surface) 94%, transparent);
+        backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+        border-bottom: 1px solid var(--line); box-shadow: 0 8px 28px #0003;
+        max-height: 70vh; overflow-y: auto; font-size: .92rem;
+      }
+      .pc-inner { max-width: 1100px; margin: 0 auto; padding: .6rem max(16px, env(safe-area-inset-left, 0px)) .8rem; display: grid; gap: .55rem; }
+      .pc-head { display: flex; align-items: center; gap: .4rem .9rem; flex-wrap: wrap; }
+      .pc-hint { font-size: .78rem; }
+      .pc-close { margin-left: auto; font: inherit; font-weight: 600; font-size: .85rem; min-height: 38px; padding: .3rem .9rem; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+      .pc-more { display: grid; gap: .45rem; }
+      .pc-more label { display: block; }
+      .proto-controls input[type=checkbox] { margin-right: .4rem; }
+      @media (max-width: 600px) { .pc-hint { display: none; } }
+
+      .site-footer { margin-top: 4rem; padding-block: 2rem; border-top: 1px solid var(--line); font-size: .8rem; color: var(--ink-2); }
+
+      .btn { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 44px; padding: .55rem 1.1rem; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+      .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+      .btn-row { display: flex; flex-wrap: wrap; gap: .6rem; }
+
+      .badge { display: inline-flex; align-items: center; gap: .3rem; font-size: .75rem; font-weight: 700; padding: .15rem .55rem; border-radius: 999px; background: var(--surface-2); color: var(--ink-2); white-space: nowrap; }
+      .badge.unclaimed { border: 1px dashed var(--ink-2); background: transparent; }
+      .badge.claimed { background: var(--lit); color: #3b2f12; }
+      .open-status { font-size: .8rem; font-weight: 700; }
+      .open-status.is-open { color: var(--open); }
+      .open-status.is-closed { color: var(--closed); }
+
+      .grid { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); }
+      @media (min-width: 700px) { .grid { gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); } }
+      .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+      .section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem 1rem; }
+
+      /* Shop status badges from admin activity (src/lib/shop-status.ts). */
+      .status-flag { display: inline-block; font-size: .7rem; font-weight: 800; letter-spacing: .03em; padding: .12rem .5rem; border-radius: 999px; margin: 0 .35rem .25rem 0; color: #fff; }
+      .sf-reported, .sf-closed, .sf-owner-closed, .sf-closing { background: var(--closed); }
+      .sf-uncertain, .sf-temp-closed { background: #8a6d1f; }
+      .sf-moved { background: #2e6b8a; }
+      .status-suppressed { display: none !important; }
+      .footer-add { font-size: .95rem; }
+      .sf-new { background: var(--open); }
+      .intro-copy { font-size: 1.05rem; line-height: 1.55; max-width: 46rem; margin: .2rem 0 1rem; }
+      .shop-card[data-gone] { display: none !important; }
+      .front > .status-flag { position: absolute; top: 6px; left: 6px; z-index: 2; box-shadow: 0 1px 3px #0006; }
+      .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); background: var(--ink); color: var(--bg); padding: .7rem 1.1rem; border-radius: 12px; max-width: min(92vw, 30rem); font-size: .9rem; box-shadow: 0 6px 24px #0004; z-index: 20; }
+
+      /* "Preview as if every shop had claimed its page" lights every window. */
+      .light-all .storefront [fill^="url(#sf-"][stroke] { fill: #f7d58a; }
+    </style>
+  </body>
+</html>

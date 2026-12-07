@@ -1,0 +1,48 @@
+---
+// Find a shop (B-23): a search box on region pages, already limited to the place.
+import { t } from '../i18n/index.ts';
+
+interface Props {
+  place: string;
+  scope?: string; // "district:<slug>" or "hood:<slug>"; none for the whole community
+  shopCount: number;
+}
+const { place, scope, shopCount } = Astro.props;
+---
+<section class="find-shop card" aria-labelledby="find-h">
+  <h2 id="find-h">{t('find.title', { place })}</h2>
+  <form method="get" action="/search/" role="search">
+    {scope && <input type="hidden" name="in" value={scope} />}
+    <label class="sr-only" for="find-q">{t('search.label')}</label>
+    <input id="find-q" type="search" name="q" maxlength="120" placeholder={t('search.placeholder', { n: shopCount })} />
+    <button class="btn btn-primary" type="submit">{t('search.submit')}</button>
+  </form>
+  <p class="muted hint">{t('search.hint')}</p>
+</section>
+<style>
+  .find-shop {
+    padding: 1rem 1.1rem;
+    margin: 2rem 0;
+  }
+  .find-shop h2 {
+    margin: 0 0 0.6rem;
+  }
+  form {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+  input {
+    flex: 1 1 16rem;
+    font: inherit;
+    min-height: 44px;
+    padding: 0.4rem 0.9rem;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .hint {
+    margin: 0.5rem 0 0;
+    font-size: 0.88rem;
+  }
+</style>

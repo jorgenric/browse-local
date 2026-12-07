@@ -1,0 +1,13 @@
+---
+// A shopping block page (decision 0035): /streets/<block>/.
+import Base from '../../layouts/Base.astro';
+import { getPlaces } from '../../lib/places.ts';
+import BlockView from '../../views/BlockView.astro';
+
+const places = await getPlaces();
+const block = places?.blocks.find((b) => b.slug === Astro.params.block);
+if (!places || !block) return Astro.rewrite('/404');
+---
+<Base title={block.name} description={block.blurb}>
+  <BlockView places={places} block={block} />
+</Base>

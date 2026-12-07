@@ -1,0 +1,238 @@
+{
+  "_note": "Website audit (2026-11-29): links that seem unlikely to belong to the shop are removed, or replaced where the shop's own page moved. Keys are seed shop ids, or added:<slug> for added shops. Applied by src/lib/data.ts; delete an entry to restore the original link. kind: unrelated (another business or a directory), unconfirmed (may be theirs, not confirmed), dead (the domain or page is gone).",
+  "checkedAt": "2026-11-29",
+  "websites": {
+    "osm-node-3883962289": {
+      "name": "Family Pet",
+      "website": "http://www.portlandfamilypet.com",
+      "action": "remove",
+      "kind": "dead",
+      "reason": "The domain no longer exists"
+    },
+    "osm-node-5154013330": {
+      "name": "Heart's Decor",
+      "website": "https://www.sosmoves.com/consignment",
+      "action": "remove",
+      "kind": "unrelated",
+      "reason": "Points to a moving company's consignment page (sosmoves.com), not the shop's own site"
+    },
+    "osm-node-9044592917": {
+      "name": "PACS Thrift Store",
+      "website": "https://www.pacsonline.org/pacs-thrift-stores/",
+      "action": "replace",
+      "replaceWith": "https://www.pacsonline.org/",
+      "kind": "dead",
+      "reason": "The thrift-store page returns not found; the organization's home page works"
+    },
+    "osm-node-11254434040": {
+      "name": "Remote Control Hobbies",
+      "website": "https://shop.pdxrchobbies.com",
+      "action": "remove",
+      "kind": "dead",
+      "reason": "The domain no longer exists"
+    },
+    "osm-way-138284851": {
+      "name": "Hồng Phát Food Center",
+      "website": "https://www.hongphatmarket.com/",
+      "action": "remove",
+      "kind": "dead",
+      "reason": "The domain no longer exists"
+    },
+    "osm-node-3758295439": {
+      "name": "Mount Tabor Roastery",
+      "website": "https://www.mttaborroastery.com/",
+      "action": "remove",
+      "kind": "dead",
+      "reason": "The domain no longer exists"
+    },
+    "osm-node-3724010103": {
+      "name": "Personal Beast",
+      "website": "https://www.montavillapetsupply.com/",
+      "action": "remove",
+      "kind": "unrelated",
+      "reason": "Domain is another shop's name (Montavilla Pet Supply)"
+    },
+    "osm-way-368223922": {
+      "name": "Hongs",
+      "website": "http://hongd4.wixsite.com/hongsinc",
+      "action": "remove",
+      "kind": "dead",
+      "reason": "A free Wix page that returns not found"
+    },
+    "osm-way-499694641": {
+      "name": "Nam Phuong",
+      "website": "https://namphuongmkt.com",
+      "action": "remove",
+      "kind": "dead",
+      "reason": "The site's hosting is suspended"
+    },
+    "osm-node-3729031715": {
+      "name": "K&W Fashion",
+      "website": "https://kwfashion.business.site/",
+      "action": "remove",
+      "kind": "dead",
+      "reason": "A Google business page; Google shut these down, and the link returns not found"
+    },
+    "osm-way-368433814": {
+      "name": "Eileen Hagen Studios",
+      "website": "https://portlandaccordioncenter.com/",
+      "action": "remove",
+      "kind": "unconfirmed",
+      "reason": "Domain (portlandaccordioncenter.com) is a different business name; may be related, not confirmed"
+    },
+    "osm-way-502174660": {
+      "name": "Ragan’s Boutique",
+      "website": "https://ragans-boutique.business.site",
+      "action": "remove",
+      "kind": "dead",
+      "reason": "A Google business page; Google shut these down, and the link returns not found"
+    },
+    "osm-way-93791926": {
+      "name": "Hong Phat Supercenter",
+      "website": "https://www.hongphatmarket.com/",
+      "action": "remove",
+      "kind": "dead",
+      "reason": "The domain no longer exists"
+    },
+    "osm-node-6323407889": {
+      "name": "Top To Bottom",
+      "website": "https://top-to-bottom-one-stop-shopping.business.site/",
+      "action": "remove",
+      "kind": "dead",
+      "reason": "A Google business page; Google shut these down, and the link returns not found"
+    },
+    "osm-node-6340373418": {
+      "name": "DJ TECH",
+      "website": "http://dtechpro.net",
+      "action": "remove",
+      "kind": "unrelated",
+      "reason": "Domain (dtechpro.net) doesn't match the shop's name"
+    },
+    "osm-node-5879869958": {
+      "name": "A1 Bird Bath",
+      "website": "https://portlandgardendecor.com/",
+      "action": "remove",
+      "kind": "unconfirmed",
+      "reason": "Domain (portlandgardendecor.com) doesn't name the shop; may be theirs, not confirmed"
+    },
+    "osm-way-369161899": {
+      "name": "Whistle Stop Trains",
+      "website": "https://wsor.com/",
+      "action": "remove",
+      "kind": "unrelated",
+      "reason": "wsor.com is the Wisconsin & Southern Railroad, not a Portland train shop"
+    },
+    "osm-node-3728983599": {
+      "name": "Gen X",
+      "website": "http://genxusa.com/",
+      "action": "remove",
+      "kind": "unconfirmed",
+      "reason": "Domain (genxusa.com) may belong to a different Gen X; not confirmed"
+    },
+    "osm-node-6348334482": {
+      "name": "Old Car Parts",
+      "website": "https://www.oldgmcarparts.com/",
+      "action": "remove",
+      "kind": "dead",
+      "reason": "The domain no longer exists"
+    },
+    "osm-node-8600791355": {
+      "name": "Lily Market Deli",
+      "website": "http://lily-market.com/deli.html",
+      "action": "remove",
+      "kind": "dead",
+      "reason": "The domain serves another site's security certificate, so it likely no longer belongs to the shop"
+    },
+    "osm-way-368266187": {
+      "name": "Lily Market Oriental Food and Gifts",
+      "website": "https://lily-market.com",
+      "action": "remove",
+      "kind": "dead",
+      "reason": "The domain serves another site's security certificate, so it likely no longer belongs to the shop"
+    },
+    "osm-way-368226592": {
+      "name": "Stan's Food & Deli",
+      "website": "https://stans-food-deli.business.site/",
+      "action": "remove",
+      "kind": "dead",
+      "reason": "A Google business page; Google shut these down, and the link returns not found"
+    },
+    "osm-node-5906624629": {
+      "name": "Far West Restaurant Equipment",
+      "website": "https://far-west-restaurant-equipment.business.site/",
+      "action": "remove",
+      "kind": "dead",
+      "reason": "A Google business page; Google shut these down, and the link returns not found"
+    },
+    "osm-way-498995294": {
+      "name": "The Service Center",
+      "website": "http://oregonservicecenter.com/",
+      "action": "remove",
+      "kind": "dead",
+      "reason": "The domain no longer exists"
+    },
+    "osm-node-4927359407": {
+      "name": "Aunt Tillie's",
+      "website": "http://aunttilliesdeli.com/",
+      "action": "remove",
+      "kind": "dead",
+      "reason": "The domain no longer exists"
+    },
+    "osm-node-9168502436": {
+      "name": "Mei Sum Bakery",
+      "website": "http://places.singleplatform.com/mei-sum-bakery/menu",
+      "action": "remove",
+      "kind": "unrelated",
+      "reason": "A third-party menu listing (SinglePlatform), not the bakery's own site"
+    },
+    "added:enthea-teahouse": {
+      "name": "Enthea Teahouse",
+      "website": "https://www.rabbitsmoontea.com/",
+      "action": "remove",
+      "kind": "unrelated",
+      "reason": "Domain is a different tea brand (Rabbit's Moon Tea)"
+    },
+    "added:acme-construction-supply": {
+      "name": "Acme Construction Supply",
+      "website": "https://www.acmetool.com/portland",
+      "action": "remove",
+      "kind": "unrelated",
+      "reason": "acmetool.com is Acme Tools, a different company"
+    },
+    "added:fountain": {
+      "name": "Fountain",
+      "website": "https://www.coattonline.com/",
+      "action": "remove",
+      "kind": "unrelated",
+      "reason": "Domain (coattonline.com) doesn't match the shop's name"
+    },
+    "added:masons-supply-company": {
+      "name": "Masons Supply Company",
+      "website": "https://www.masco.net/",
+      "action": "remove",
+      "kind": "unrelated",
+      "reason": "masco.net doesn't match the shop's name and suggests a different company (Masco)"
+    },
+    "added:scs": {
+      "name": "SCS",
+      "website": "http://www.spearsonline.com/",
+      "action": "remove",
+      "kind": "unrelated",
+      "reason": "Domain (spearsonline.com) doesn't match the shop's name"
+    },
+    "added:zahara": {
+      "name": "Zahara",
+      "website": "http://gypsy-chic.com/",
+      "action": "remove",
+      "kind": "unrelated",
+      "reason": "Domain (gypsy-chic.com) doesn't match the shop's name"
+    },
+    "added:eastside-deli": {
+      "name": "Eastside Deli",
+      "website": "https://www.pdxdeli.com/",
+      "action": "remove",
+      "kind": "unconfirmed",
+      "reason": "Generic domain (pdxdeli.com) that doesn't name the shop; not confirmed"
+    }
+  }
+}

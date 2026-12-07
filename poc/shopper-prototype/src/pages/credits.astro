@@ -1,0 +1,33 @@
+---
+import Base from '../layouts/Base.astro';
+import { shops, corridors, STREET_SCENES, STREETVIEW_KEY, photoSrc, url } from '../lib/data';
+
+const shopPhotos = shops.filter((s) => s.photos.length).flatMap((s) => s.photos.map((p) => ({ p, label: s.name, href: url.shop(s) })));
+const scenePhotos = corridors.flatMap((c) => (STREET_SCENES[c.slug] ?? []).map((p) => ({ p, label: `Around ${c.short}`, href: url.corridor(c) })));
+const all = [...shopPhotos, ...scenePhotos];
+---
+<Base title="Photo credits">
+  <h1>Photo credits</h1>
+  <p class="lede">Stored photos in this prototype come from Wikimedia Commons under open licenses, each shown with its author and license.</p>
+  {STREETVIEW_KEY && <p>Storefronts marked "© Google" are Google Street View images, loaded live from Google each time a page is viewed and never stored here.</p>}
+  {all.length === 0 && <p class="muted">No photos yet.</p>}
+  <ul class="credits">
+    {all.map(({ p, label, href }) => (
+      <li class="card">
+        <img src={photoSrc(p)} alt="" loading="lazy" width={p.width} height={p.height} />
+        <div>
+          <a href={href}><strong>{label}</strong></a>
+          <p class="muted">{p.title.replace(/^File:/, '')}</p>
+          <p><a href={p.sourceUrl} target="_blank" rel="noopener">{p.author}</a> · {p.licenseUrl ? <a href={p.licenseUrl} target="_blank" rel="noopener">{p.license}</a> : p.license}{p.date && ` · ${p.date}`}</p>
+        </div>
+      </li>
+    ))}
+  </ul>
+</Base>
+
+<style>
+  .credits { list-style: none; padding: 0; display: grid; gap: .8rem; }
+  .credits li { display: grid; grid-template-columns: 96px 1fr; gap: .9rem; padding: .7rem; align-items: center; }
+  .credits img { width: 96px; height: 72px; object-fit: cover; border-radius: 8px; }
+  .credits p { margin: .1rem 0; font-size: .88rem; word-break: break-word; }
+</style>

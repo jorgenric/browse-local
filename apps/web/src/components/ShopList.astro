@@ -1,0 +1,57 @@
+---
+// A plain list of shops with their category and address, each name linking to the shop's page.
+import { t } from '../i18n/index.ts';
+import type { ShopView } from '../lib/places.ts';
+
+interface Props {
+  shops: ShopView[];
+}
+const { shops } = Astro.props;
+const address = (s: ShopView) => (s.number != null && s.street ? `${s.number} ${s.street}` : (s.place ?? t('shop.noAddress')));
+---
+<ul class="shop-list">
+  {
+    shops.map((s) => (
+      <li class="shop-row" style={`--cat:${s.color}`}>
+        <span class="dot" aria-hidden="true" />
+        <a class="name" href={`/shop/${s.slug}/`}>{s.name}</a>
+        <span class="muted">
+          {s.categoryLabel} · {address(s)}
+        </span>
+        {s.tagline && <span class="tagline">{s.tagline}</span>}
+      </li>
+    ))
+  }
+</ul>
+<style>
+  .shop-list {
+    list-style: none;
+    padding: 0;
+    margin: 0.6rem 0 0;
+    display: grid;
+    gap: 0.45rem;
+  }
+  .shop-row {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 0.55rem;
+    align-items: baseline;
+  }
+  .shop-row .tagline {
+    grid-column: 2;
+    font-size: 0.92rem;
+  }
+  .shop-row .muted {
+    grid-column: 2;
+    font-size: 0.9rem;
+  }
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--cat);
+  }
+  .name {
+    font-weight: 600;
+  }
+</style>

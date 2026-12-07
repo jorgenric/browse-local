@@ -1,0 +1,36 @@
+{
+  "_note": "Shopping blocks named by admins (decision 0028). Most shopping blocks are found in the shop data; a block here gives one a name and blurb (it replaces any found block it overlaps), or adds one the data misses. hidden lists found blocks (by slug) that admins hid. Each is a street and a house-number range, with a name and blurb. Neighborhoods are worked out from the shops on it.",
+  "corridors": [
+    {
+      "slug": "se-stark",
+      "street": "Southeast Stark Street",
+      "from": 7600,
+      "to": 8399,
+      "name": "SE Stark Street",
+      "short": "SE Stark",
+      "district": null,
+      "blurb": "Montavilla's main street: vintage furniture, a game shop, a framer, a lumber yard and an international grocer within a few blocks."
+    },
+    {
+      "slug": "ne-sandy",
+      "street": "Northeast Sandy Boulevard",
+      "from": 5100,
+      "to": 7799,
+      "name": "NE Sandy Boulevard",
+      "short": "NE Sandy",
+      "district": null,
+      "blurb": "The diagonal boulevard from Rose City Park into Roseway: comics, gems and fossils, resale, records and a Vietnamese market."
+    },
+    {
+      "slug": "ne-halsey",
+      "street": "Northeast Halsey Street",
+      "from": 10200,
+      "to": 11999,
+      "name": "NE Halsey Street",
+      "short": "NE Halsey",
+      "district": "Gateway",
+      "blurb": "Gateway's shopping street: a family furniture maker, an Indian bazaar, an old-school hardware store, bikes, golf and pets."
+    }
+  ],
+  "hidden": []
+}

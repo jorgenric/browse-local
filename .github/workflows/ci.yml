@@ -1,0 +1,148 @@
+# Checks on every push and pull request (decision 0036, TODO B-02).
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Lint, format, types, unit and database tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgis/postgis:17-3.5
+        env:
+          POSTGRES_USER: browse_local
+          POSTGRES_PASSWORD: browse_local
+          POSTGRES_DB: browse_local
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U browse_local" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      DATABASE_URL: postgres://browse_local:browse_local@localhost:5432/browse_local
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - name: Shell scripts parse
+        run: bash -n scripts/local.sh docker-entrypoint.sh
+      - run: npm run format:check
+      - run: npm run typecheck
+      - run: npm test
+      # Portland is the first real instance (B-44): its setup, boundaries and seed files must load into a fresh database.
+      - name: Portland's instance data loads into a fresh database
+        run: |
+          PGPASSWORD=browse_local createdb -h localhost -U browse_local portland
+          seeds=$(for f in instances/portland/seeds/*.json; do printf -- '--seed ../../%s ' "$f"; done)
+          DATABASE_URL=postgres://browse_local:browse_local@localhost:5432/portland \
+            npm run setup -w @browse-local/db -- ../../instances/portland/setup.json --boundaries ../../instances/portland/neighborhoods.geojson $seeds
+          q() { PGPASSWORD=browse_local psql -h localhost -U browse_local -d portland -tAc "$1"; }
+          test "$(q "SELECT count(*) FROM neighborhoods")" -eq 81
+          test "$(q "SELECT count(*) FROM neighborhoods WHERE boundary IS NOT NULL")" -eq 81
+          test "$(q "SELECT count(*) FROM shops WHERE review_status = 'listed'")" -gt 300
+
+  browser:
+    name: Build, start, browser tests, accessibility and page size
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgis/postgis:17-3.5
+        env:
+          POSTGRES_USER: browse_local
+          POSTGRES_PASSWORD: browse_local
+          POSTGRES_DB: browse_local
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U browse_local" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      DATABASE_URL: postgres://browse_local:browse_local@localhost:5432/browse_local
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+        working-directory: apps/web
+      # A fresh instance with sample data (decision 0033): Riverton, a fictional community, so nothing depends on Portland.
+      - name: Set up the Riverton sample community
+        run: >-
+          npm run setup -w @browse-local/db -- ../../samples/riverton/setup.json
+          --boundaries ../../samples/riverton/neighborhoods.geojson --seed ../../samples/riverton/seed.json
+      # The Playwright web server builds the app and starts it fresh against that database.
+      - run: npm run test:e2e
+        env:
+          CI: true
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report
+          path: apps/web/playwright-report
+          retention-days: 7
+
+  container:
+    name: Container image builds and starts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the image
+        run: docker build -t browse-local:ci .
+      - name: Start a database
+        run: |
+          docker network create bl
+          docker run -d --name db --network bl -e POSTGRES_USER=bl -e POSTGRES_PASSWORD=bl -e POSTGRES_DB=bl postgis/postgis:17-3.5
+          # The image restarts once after first-time setup; wait for the final "ready" message, not the first one.
+          for i in $(seq 1 90); do [ "$(docker logs db 2>&1 | grep -c 'ready to accept connections')" -ge 2 ] && break; sleep 1; done
+      - name: Start the web process, which migrates the database, and check it answers
+        run: |
+          docker run -d --name web --network bl -p 8080:8080 -e DATABASE_URL=postgres://bl:bl@db:5432/bl browse-local:ci
+          for i in $(seq 1 60); do curl -fsS http://localhost:8080/health && break; sleep 1; done
+          curl -fsS http://localhost:8080/health | grep -q '"database":"ok"'
+          docker exec db psql -U bl -d bl -tAc "SELECT count(*) FROM shops" | grep -qx 0
+          curl -fsS http://localhost:8080/ | grep -q 'Browse Local</h1>'
+      - name: Set up the sample community with the setup command
+        run: |
+          docker run --rm --network bl -e DATABASE_URL=postgres://bl:bl@db:5432/bl browse-local:ci setup samples/riverton/setup.json \
+            --boundaries samples/riverton/neighborhoods.geojson --seed samples/riverton/seed.json
+          docker exec db psql -U bl -d bl -tAc "SELECT count(*) FROM shops" | grep -qx 13
+          docker exec db psql -U bl -d bl -tAc "SELECT count(*) FROM shops WHERE review_status = 'listed'" | grep -qx 12
+          docker exec db psql -U bl -d bl -tAc "SELECT count(*) FROM admin_roles WHERE role = 'Super admin'" | grep -qx 2
+      - name: Start the worker process
+        run: docker run --rm --network bl -e WORKER_ONCE=1 -e DATABASE_URL=postgres://bl:bl@db:5432/bl browse-local:ci worker | tee worker.log && grep -q 'worker:' worker.log
+      - name: Web logs on failure
+        if: failure()
+        run: docker logs web
+
+  compose:
+    name: Self-hosting setup starts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Start every service with docker compose
+        run: docker compose up -d --build --wait --wait-timeout 180
+      - name: Check it answers with the database connected
+        run: curl -fsS http://localhost:8080/health | grep -q '"database":"ok"'
+      - name: Back up and restore into an empty database (the restore drill)
+        run: |
+          docker compose exec -T db psql -U browse_local -d browse_local -c "INSERT INTO districts (slug, name) VALUES ('drill', 'Drill')"
+          docker compose run --rm --entrypoint sh backup -c 'pg_dump --format=custom --file=/backups/drill.dump'
+          docker compose exec -T db createdb -U browse_local restored
+          docker compose run --rm --entrypoint sh backup -c 'pg_restore --dbname=restored --no-owner /backups/drill.dump'
+          docker compose exec -T db psql -U browse_local -d restored -tAc "SELECT name FROM districts WHERE slug = 'drill'" | grep -qx Drill
+          docker compose exec -T db psql -U browse_local -d restored -tAc "SELECT count(*) FROM drizzle.__drizzle_migrations" | grep -qx "$(ls packages/db/migrations/*.sql | wc -l | tr -d ' ')"
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs

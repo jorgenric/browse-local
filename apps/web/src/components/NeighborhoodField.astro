@@ -1,0 +1,28 @@
+---
+// The neighborhood picker that follows the address (decision 0022); see scripts/locate.ts.
+import { t } from '../i18n/index.ts';
+
+interface Props {
+  neighborhoods: { id: string; name: string }[];
+  value: string;
+}
+const { neighborhoods, value } = Astro.props;
+---
+<label>
+  {t('add.neighborhood')}
+  <select name="neighborhoodId" data-locate-hood>
+    <option value="">{t('add.neighborhoodNone')}</option>
+    {neighborhoods.map((n) => <option value={n.id} selected={n.id === value}>{n.name}</option>)}
+  </select>
+  <span
+    class="hint"
+    aria-live="polite"
+    data-locate-note
+    data-found={t('add.neighborhoodFound', { name: '{name}' })}
+    data-disagree={t('add.neighborhoodDisagree', { name: '{name}' })}
+    data-outside={t('add.neighborhoodOutside')}
+    data-not-found={t('add.neighborhoodNotFound')}></span>
+</label>
+<script>
+  import '../scripts/locate.ts';
+</script>

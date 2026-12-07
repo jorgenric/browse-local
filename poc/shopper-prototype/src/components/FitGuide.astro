@@ -1,0 +1,67 @@
+---
+// "Who Browse Local is for": the kinds of businesses it lists and doesn't (decisions 0001, 0002, 0016).
+// variant "full" (Add your shop), "summary" (homepage) or "brief" (Suggest a shop). Who fits is the rule, not a
+// list of categories (decision 0027); the categories are shown as examples of what shoppers find, with counts.
+import { shops } from '../lib/data';
+import { CHIPS, chipColor, type ChipKey } from '../lib/chips';
+import { DOESNT_FIT, CASE_BY_CASE } from '../lib/fit';
+
+interface Props { variant?: 'full' | 'summary' | 'brief'; id?: string }
+const { variant = 'full', id = 'who-its-for' } = Astro.props;
+const counts = new Map<ChipKey, number>();
+for (const s of shops) counts.set(s.chip, (counts.get(s.chip) ?? 0) + 1);
+const kinds = [...counts].sort((a, b) => b[1] - a[1]);
+const NOT = DOESNT_FIT;
+const CASE = CASE_BY_CASE;
+---
+{variant === 'brief' ? (
+  <p class="fit-brief muted">Browse Local lists <strong>independent shops that sell things people might otherwise order online</strong>: not chains, services, restaurants, or remodeling and installation businesses. <a href="/add/#who-its-for">More about who it's for</a></p>
+) : (
+<section class:list={['fit-guide', variant]} id={id} aria-labelledby={`${id}-h`}>
+  <h2 id={`${id}-h`}>Who Browse Local is for</h2>
+  <p class="fit-lede">Independent shops that sell <strong>things people might otherwise order online</strong>, so there's a real alternative around the corner. "Independent" means not a chain or franchise, independently owned, with five or fewer locations. Storefronts, market stalls and studios all count, and so do <strong>nonprofits</strong> (thrift stores, reuse centers, tool libraries, clothing programs) that are a local route to things people would otherwise order online. Browse Local is for shoppers and the community as much as for businesses.</p>
+  <div class="fit-cols">
+    <div class="fit-yes">
+      <h3>Fits</h3>
+      <p class="fit-rule"><strong>Any independent shop that sells goods people might otherwise buy online.</strong> That's the whole test. Some of what shoppers find here now:</p>
+      <ul class="kinds">
+        {(variant === 'summary' ? kinds.slice(0, 8) : kinds).map(([k, n]) => (
+          <li style={`--c:${chipColor(k)}`}><strong data-cat-label={k}>{CHIPS[k].label}</strong><span class="muted">: <span data-cat-carries={k}>{CHIPS[k].carries}</span> · {n} listed</span></li>
+        ))}
+      </ul>
+      <p class="muted small fit-more">Not one of these? It still fits if it passes the test: a yarn shop, a lighting store, a map and globe shop. Categories only help shoppers browse, and local admins add new ones as shops need them.</p>
+    </div>
+    <div class="fit-no">
+      <h3>Doesn't fit</h3>
+      <ul>
+        {NOT.map(([t, d]) => <li><strong>{t}</strong>{d && <span class="muted">: {d}</span>}</li>)}
+      </ul>
+      {variant === 'full' && (
+        <>
+          <h3>Case by case</h3>
+          <p class="muted small">An admin looks at these: {CASE.join(', ').toLowerCase()}. The question is always the same: would someone buy it here instead of ordering it online?</p>
+        </>
+      )}
+    </div>
+  </div>
+  {variant === 'summary' && <p class="small"><a href="/add/#who-its-for">The full guide for owners</a> · <a href="/add/">Add your shop</a></p>}
+</section>
+)}
+
+<style>
+  .fit-guide { margin: 1.6rem 0; padding: 1.1rem 1.2rem; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); }
+  .fit-guide h2 { margin: 0 0 .4rem; }
+  .fit-lede { margin: 0 0 1rem; max-width: 48rem; }
+  .fit-cols { display: grid; gap: 1rem 2rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+  .fit-cols h3 { margin: 0 0 .5rem; font-size: 1.05rem; }
+  .fit-yes h3 { color: var(--open); }
+  .fit-no h3 { color: var(--closed); }
+  .fit-cols ul { margin: 0; padding: 0; list-style: none; display: grid; gap: .4rem; }
+  .kinds li { padding-left: .7rem; border-left: 4px solid var(--c); }
+  .fit-no li { padding-left: .7rem; border-left: 4px solid color-mix(in srgb, var(--closed) 60%, transparent); }
+  .fit-no h3 + ul + h3 { margin-top: 1rem; }
+  .small { font-size: .9rem; margin: .8rem 0 0; }
+  .fit-brief { font-size: .95rem; padding: .6rem .8rem; border-radius: 10px; background: var(--surface-2); }
+  .fit-rule { margin: 0 0 .5rem; }
+  .fit-more { margin: .6rem 0 0; }
+</style>

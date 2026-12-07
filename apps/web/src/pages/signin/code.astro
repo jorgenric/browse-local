@@ -1,0 +1,89 @@
+---
+// A super admin's second factor (decision 0026): an authenticator-app code. The first time, it shows a new key to add
+// to the app; the key is saved only once a code from it checks out.
+import Base from '../../layouts/Base.astro';
+import QRCode from 'qrcode';
+import { newTotpSecret, otpauthUrl } from '@browse-local/rules';
+import { t } from '../../i18n/index.ts';
+import { getSessionUser, safeNext } from '../../lib/auth.ts';
+import { getSettings } from '../../lib/settings.ts';
+
+const user = await getSessionUser(Astro.cookies);
+const next = safeNext(Astro.url.searchParams.get('next'));
+if (!user || !user.superAdmin) return Astro.redirect(`/signin/?next=${encodeURIComponent(next)}`, 303);
+if (user.complete) return Astro.redirect(next, 303);
+const site = (await getSettings()).siteName;
+const secret = user.hasTotp ? null : (Astro.url.searchParams.get('key') ?? newTotpSecret());
+const qr = secret ? await QRCode.toString(otpauthUrl(secret, user.email, site), { type: 'svg', margin: 1 }) : '';
+const error = Astro.url.searchParams.get('error');
+---
+<Base title={t('code.title')}>
+  <div class="code">
+    <h1>{t('code.title')}</h1>
+    <p class="lede">{t('code.lede')}</p>
+    <form class="card step" method="post" action="/api/signin/code">
+      <input type="hidden" name="next" value={next} />
+      {
+        secret && (
+          <>
+            <p>{t('code.setup')}</p>
+            <div class="qr" set:html={qr.replace('<svg ', '<svg role="img" aria-label="QR code for your authenticator app" ')} />
+            <p>
+              {t('code.key')}: <code>{secret}</code>
+            </p>
+            <input type="hidden" name="key" value={secret} />
+          </>
+        )
+      }
+      <label>
+        {t('code.label')}
+        <span class="hint muted">{t('code.hint')}</span>
+        <input name="code" pattern="[0-9]{6}|[A-Za-z0-9]{4}-?[A-Za-z0-9]{4}" maxlength="9" required autocomplete="one-time-code" placeholder={t('code.placeholder')} />
+      </label>
+      {!secret && <p class="hint muted">{t('code.recoveryHint')}</p>}
+      {error === 'code' && <p class="error" role="alert">{t('code.error')}</p>}
+      {error === 'limit' && <p class="error" role="alert">{t('code.limit')}</p>}
+      <p><button class="btn btn-primary" type="submit">{t('code.submit')}</button></p>
+    </form>
+  </div>
+</Base>
+<style>
+  .code {
+    max-width: 620px;
+  }
+  .step {
+    padding: 1.1rem 1.2rem;
+    display: grid;
+    gap: 0.9rem;
+  }
+  .step p {
+    margin: 0;
+  }
+  .qr :global(svg) {
+    width: 180px;
+    height: auto;
+  }
+  label {
+    display: grid;
+    gap: 0.3rem;
+    font-weight: 600;
+  }
+  .hint {
+    font-weight: 400;
+    font-size: 0.88rem;
+  }
+  input[name='code'] {
+    font: inherit;
+    font-size: 1.3rem;
+    letter-spacing: 0.2em;
+    max-width: 12rem;
+    min-height: 46px;
+    padding: 0.4rem 0.8rem;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+  }
+  .error {
+    color: var(--closed);
+    font-weight: 600;
+  }
+</style>

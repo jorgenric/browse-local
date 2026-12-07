@@ -1,0 +1,23 @@
+{
+  "name": "@browse-local/seed",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Offline seed tool: OpenStreetMap, boundaries and website checks into browse-local-seed/1 files (decisions 0020 and 0036).",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "seed": "tsx src/index.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "bin": {
+    "browse-local-seed": "src/index.ts"
+  },
+  "dependencies": {
+    "@browse-local/rules": "*",
+    "tsx": "^4.23.15"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,30 @@
+---
+// A featured-street card for the city, section and neighborhood pages. Its name, blurb and district carry
+// data-c keys, and the card data-c-hide, so admin edits (src/lib/content.ts) show without a rebuild.
+import Storefront from './Storefront.astro';
+import { url, hoodBySlug, type Corridor } from '../lib/data';
+
+interface Props { corridor: Corridor }
+const { corridor: c } = Astro.props;
+const through = [c.hoodSlug, ...c.alsoIn].map((x) => hoodBySlug.get(x)?.name).filter(Boolean);
+---
+<a class="street-card card" href={url.corridor(c)} data-c-hide={`street.${c.slug}`}>
+  <div class="mini-street" aria-hidden="true">{c.shops.slice(0, 6).map((s) => <Storefront shop={s} label={false} />)}</div>
+  <div class="body">
+    <p class="eyebrow">Shopping block<span data-c={`street.${c.slug}.district`}>{c.district ? ` · ${c.district}` : ''}</span></p>
+    <h3 data-c={`street.${c.slug}.name`}>{c.name}</h3>
+    <p class="muted">{c.shops.length} shops · {through.join(', ')}</p>
+    <p class="blurb" data-c={`street.${c.slug}.blurb`}>{c.blurb}</p>
+  </div>
+</a>
+
+<style>
+  .street-card { text-decoration: none; display: flex; flex-direction: column; }
+  .street-card[hidden] { display: none; }
+  .mini-street { display: flex; align-items: flex-end; background: linear-gradient(var(--sky-top), var(--sky-bottom)); border-bottom: 10px solid #6b6b6b; overflow: hidden; height: 110px; }
+  .mini-street :global(.storefront) { flex: 0 0 auto; width: 92px; }
+  .body { padding: .8rem 1rem 1rem; }
+  h3 { margin: 0; }
+  p { margin: 0; }
+  .blurb { font-size: .9rem; margin-top: .35rem; }
+</style>

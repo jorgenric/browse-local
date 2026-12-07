@@ -16,7 +16,7 @@ Every earlier local-stock search either faded or became a data feed for Google. 
 | [Pointy](https://searchengineland.com/startup-helps-small-retailers-get-local-inventory-data-online-at-pos-313117) | Barcode-scanner device for shop inventory; bought by Google | Data capture is the hard, valuable part |
 | [Locally.com](https://retailwire.com/?p=49572) | Still active, 30,000+ retailers | Only works for retailers with a POS system |
 
-Implication for Window Walk: lead with character and the Hometown Shelf, not stock; launch one corridor deeply; rely on local partners and physical presence for reach.
+Implication for Browse Local: lead with character and featured items, not stock; launch one corridor deeply; rely on local partners and physical presence for reach.
 
 ## Portland ecosystem
 
@@ -57,8 +57,9 @@ Reviewed November 26, 2026, as a reference for what a richer front end would add
 
 No direct conflicts found in web searches on November 26, 2026.
 
-- **Window Walk:** no service by that name; [Streetify](https://apps.apple.com/app/streetify/id1450938613) (virtual shopping streets with store windows) is conceptually close
-- **Hometown Shelf:** no service by that name; "Hometown" is common in shop names
+- **Browse Local** (the name since [decision 0015](../decisions/0015-rename-browse-local.md)): a web search on November 28, 2026 found no service by that name. Similar local-shopping apps exist (Independent We Stand's Buy Local app, Shoppi, local•), but none use it. Domains and trademarks still need checking (O-09)
+- **Window Walk** (the earlier name): no service by that name; [Streetify](https://apps.apple.com/app/streetify/id1450938613) (virtual shopping streets with store windows) is conceptually close
+- **Hometown Shelf:** no service by that name; "Hometown" is common in shop names. Since dropped in favor of the plain "Featured items."
 - Still to check: domains, [USPTO trademarks](https://tmsearch.uspto.gov/), [Oregon business registry](https://sos.oregon.gov/business/pages/find.aspx)
 
 ## Next actions

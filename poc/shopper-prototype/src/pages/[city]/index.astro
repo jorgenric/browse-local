@@ -1,0 +1,59 @@
+---
+import Base from '../../layouts/Base.astro';
+import Collections from '../../components/Collections.astro';
+import MiniMap from '../../components/MiniMap.astro';
+import FindShops from '../../components/FindShops.astro';
+import StreetCard from '../../components/StreetCard.astro';
+import WalkStreet from '../../components/WalkStreet.astro';
+import FeaturedPlaces from '../../components/FeaturedPlaces.astro';
+import { shops, hoods, areas, corridors, crumbsFor, walkGroups, CITY, shows } from '../../lib/data';
+
+// The city page exists only when the city is where shoppers start (decision 0025).
+export function getStaticPaths() {
+  return shows('city') ? [{ params: { city: CITY.slug } }] : [];
+}
+
+// Find a shop offers a district filter only when this instance shows districts (decision 0025).
+const districts = shows('district');
+// The every-shop street view, street by street (A to Z by street name, shops without an address last), so it has
+// street signs, block markers and a street picker like the neighborhood views.
+const cityWalk = walkGroups(shops, 'No street address').sort((a, b) => (a.street ? 0 : 1) - (b.street ? 0 : 1) || a.short.localeCompare(b.short, undefined, { numeric: true }));
+---
+<Base title={CITY.name} crumbs={crumbsFor('city')} description={`Window shopping for independent local shops in ${CITY.name}.`}>
+  <div class="intro">
+    <div>
+      <p class="eyebrow">City</p>
+      <h1>Window shopping, {CITY.name}</h1>
+      <p class="lede">{shops.length} independent shops, each one an alternative to ordering online. Search what they carry, narrow by {districts ? 'district and neighborhood' : 'neighborhood'}{corridors.length ? ', or browse a shopping block' : ''}.</p>
+      <p class="muted small">This prototype covers Portland's east side, from the Willamette to the city's eastern edge, and the west side, downtown included: {hoods.length} neighborhoods in {areas.length} districts. North Portland comes later.</p>
+      <div class="btn-row">
+        <a class="btn btn-primary" href="#find">Find a shop ↓</a>
+        <a class="btn" href="#featured">Featured places ↓</a>
+      </div>
+    </div>
+    <MiniMap shops={shops} corridors={corridors} showAll label="Neighborhoods in this prototype, colored by district, with shops. Click a neighborhood to browse it; hover to see its name" />
+  </div>
+
+  {/* Featured places (decision 0028): picked on every visit. */}
+  <FeaturedPlaces />
+
+  <Collections shops={shops} regionName={CITY.name} />
+
+
+  {/* Every shop as one street view, like neighborhood pages; the sort (name, street, recently updated) reorders it. */}
+  <FindShops shops={shops.slice().sort((a, b) => a.name.localeCompare(b.name))} regionName={CITY.name} showHood sortWalk>
+    <div slot="walk">
+      <p class="muted small">Street by street in house-number order: pick a street from the green sign, or click a street sign. Sort A to Z or by what's been updated recently instead, and narrow it with search and the filters above.</p>
+      <WalkStreet groups={cityWalk} title={`Every shop in ${CITY.name}`} id="browse-all" allLabel={`All of ${CITY.name}`} lazyVisuals />
+    </div>
+  </FindShops>
+</Base>
+
+
+<style>
+  .intro { display: grid; gap: 1.5rem; align-items: center; grid-template-columns: 1fr; }
+  @media (min-width: 820px) { .intro { grid-template-columns: 1fr 1.1fr; } }
+  .streets { scroll-margin-top: 1rem; }
+  .dest { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+  .small { font-size: .9rem; }
+</style>

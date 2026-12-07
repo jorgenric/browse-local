@@ -1,0 +1,65 @@
+---
+// The public monthly summary (B-34): counts of admin actions only. Cached like any public page.
+import Base from '../layouts/Base.astro';
+import { t } from '../i18n/index.ts';
+import { monthlySummary } from '../lib/log-view.ts';
+
+const months = await monthlySummary();
+const monthName = (m: string) =>
+  new Date(`${m}-01T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+---
+<Base title={t('activity.title')} description={t('activity.lede')}>
+  <div class="activity">
+    <h1>{t('activity.title')}</h1>
+    <p>{t('activity.lede')}</p>
+    {months.length === 0 && <p class="muted">{t('activity.none')}</p>}
+    {
+      months.map((m) => (
+        <section class="card month" aria-labelledby={`m-${m.month}`}>
+          <h2 id={`m-${m.month}`}>{monthName(m.month)}</h2>
+          <table>
+            <tbody>
+              {m.counts.map((c) => (
+                <tr>
+                  <th scope="row">{c.action}</th>
+                  <td>{c.n}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p class="small muted">
+            {t('activity.blocked', { n: m.blocked })} · {t('activity.flagged', { n: m.flagged })} ·{' '}
+            {t('activity.emergencies', { n: m.emergencies })}
+          </p>
+        </section>
+      ))
+    }
+  </div>
+</Base>
+<style>
+  .activity {
+    max-width: 680px;
+  }
+  .month {
+    padding: 1rem 1.1rem;
+    margin: 1rem 0;
+  }
+  .month h2 {
+    margin: 0 0 0.4rem;
+    font-size: 1.15rem;
+  }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+  }
+  th,
+  td {
+    text-align: left;
+    padding: 0.25rem 0;
+    border-bottom: 1px solid var(--line);
+  }
+  td {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+</style>

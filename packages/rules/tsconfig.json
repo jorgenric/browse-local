@@ -1,0 +1,8 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // Rules run on the server and in the browser, so both sets of globals (URL, Intl) are available.
+    "lib": ["ES2023", "DOM"]
+  },
+  "include": ["src"]
+}

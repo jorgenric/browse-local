@@ -1,0 +1,33 @@
+{
+  "name": "@browse-local/db",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Browse Local's database schema, migrations and queries (Drizzle ORM on Postgres with PostGIS; decisions 0034 and 0036).",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "generate": "drizzle-kit generate",
+    "migrate": "node --import tsx src/migrate.ts",
+    "test": "vitest run",
+    "setup": "node --import tsx src/setup-cli.ts",
+    "config": "node --import tsx src/config-cli.ts"
+  },
+  "dependencies": {
+    "drizzle-orm": "^0.45.4",
+    "postgres": "^3.4.10",
+    "tsx": "^4.23.15",
+    "@browse-local/rules": "*"
+  },
+  "devDependencies": {
+    "drizzle-kit": "^0.31.11",
+    "vitest": "^5.1.2"
+  },
+  "files": [
+    "src",
+    "migrations"
+  ]
+}

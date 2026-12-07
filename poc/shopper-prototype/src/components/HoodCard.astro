@@ -1,0 +1,49 @@
+---
+// A neighborhood card: a strip of its storefronts, its name, how many shops it has, its main street and the
+// kinds of shop it's strongest in. It doesn't list shops; the whole card leads to them. A neighborhood with
+// its own page links there; a small one links to its district's street view, starting at its first shop.
+import Storefront from './Storefront.astro';
+import { url, type Hood } from '../lib/data';
+import { CHIPS, chipColor, type ChipKey } from '../lib/chips';
+
+interface Props { hood: Hood }
+const { hood } = Astro.props;
+const order = hood.walk.flatMap((g) => g.shops);
+const street = hood.walk.find((g) => g.street)?.short; // the main street; one line keeps cards the same size
+// The three most common kinds of shop here.
+const counts = new Map<ChipKey, number>();
+for (const s of hood.shops) counts.set(s.chip, (counts.get(s.chip) ?? 0) + 1);
+const kinds = [...counts].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => k);
+const href = hood.hasPage ? url.hood(hood.slug) : order[0] ? `${url.area(hood.areaSlug)}?at=${order[0].slug}#browse` : url.area(hood.areaSlug);
+const cta = hood.hasPage ? `Browse ${hood.name}` : 'Browse in the street view';
+---
+<a class="hood-card card" id={hood.slug} href={href}>
+  <div class="mini-street" aria-hidden="true">{order.slice(0, 6).map((s) => <Storefront shop={s} label={false} />)}</div>
+  <div class="body">
+    <p class="eyebrow">Neighborhood</p>
+    <h3>{hood.name}</h3>
+    <p class="muted meta">{hood.shops.length} {hood.shops.length === 1 ? 'shop' : 'shops'}{street && ` · mostly on ${street}`}</p>
+    {kinds.length > 0 && (
+      <p class="kinds" aria-label="Most common kinds of shop">
+        {kinds.map((k) => <span><i style={`background:${chipColor(k)}`} aria-hidden="true"></i><span data-cat-label={k}>{CHIPS[k].label}</span></span>)}
+      </p>
+    )}
+    <p class="cta">{cta} <span aria-hidden="true">→</span></p>
+  </div>
+</a>
+
+<style>
+  /* Every card is the same size: one-line name, street line and kinds line, then the call to action. */
+  .hood-card { display: flex; flex-direction: column; scroll-margin-top: 1rem; height: 100%; text-decoration: none; color: inherit; }
+  .hood-card:hover h3, .hood-card:hover .cta { text-decoration: underline; }
+  .mini-street { display: flex; align-items: flex-end; background: linear-gradient(var(--sky-top), var(--sky-bottom)); border-bottom: 10px solid #6b6b6b; overflow: hidden; height: 110px; border-radius: var(--radius) var(--radius) 0 0; }
+  .mini-street :global(.storefront) { flex: 0 0 auto; width: 92px; }
+  .body { padding: .8rem 1rem 1rem; display: flex; flex-direction: column; gap: .35rem; flex: 1; }
+  .body p { margin: 0; }
+  h3 { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kinds { display: flex; flex-wrap: wrap; gap: .25rem .8rem; font-size: .88rem; }
+  .kinds span { display: inline-flex; align-items: baseline; gap: .35rem; }
+  .kinds i { flex: 0 0 auto; width: 8px; height: 8px; border-radius: 50%; transform: translateY(-1px); }
+  .cta { margin-top: auto !important; padding-top: .3rem; font-weight: 700; color: var(--accent); }
+</style>

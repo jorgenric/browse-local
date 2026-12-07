@@ -1,0 +1,123 @@
+---
+// Featured places (decision 0028): neighborhoods and shopping blocks, picked in the browser on every page load.
+// Each place's chance grows with its number of shops (on a diminishing scale), shops added in the last 30 days, owner
+// updates in the last 30 days, and likes on its shops (capped, diminishing). About 1 pick in 10 comes from the quiet
+// pool instead: the quarter of places with the lowest scores, chosen evenly, so small or quiet places get seen too.
+import { hoods, corridors, areaBySlug, url, shows, type Hood, type Corridor } from '../lib/data';
+import { CHIPS, chipColor } from '../lib/chips';
+import Carousel from './Carousel.astro';
+
+// area: limit to one district's places. hoods/streets: how many of each to show.
+interface Props { heading?: string; area?: string; hoodCount?: number; streetCount?: number; id?: string }
+// Eight by default, as a carousel: four neighborhoods and four streets, alternating.
+const { heading = 'Featured places', area, hoodCount = 4, streetCount = 4, id = 'featured' } = Astro.props;
+
+const topKinds = (list: { chip: string }[]) => [...list.reduce((m, s) => m.set(s.chip, (m.get(s.chip) ?? 0) + 1), new Map<string, number>())].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => k);
+const recentSample = (list: Hood['shops']) => list.filter((s) => s.sample?.update && s.sample.update.daysAgo <= 30).length;
+const inArea = (h: Hood) => !area || h.areaSlug === area;
+const hoodPlaces = shows('neighborhood') ? hoods.filter((h) => h.hasPage && inArea(h)).map((h) => ({
+  key: `hood:${h.slug}`, kind: 'Neighborhood', name: h.name, url: url.hood(h.slug), blurb: h.intro || `${h.shops.length} independent shop${h.shops.length === 1 ? '' : 's'}${h.walk[0]?.street ? `, most along ${h.walk[0].short}` : ''}.`,
+  shops: h.shops.map((s) => ({ slug: s.slug, claimed: s.claimed })), kinds: topKinds(h.shops), sampleUpdates: recentSample(h.shops), hoods: [h.slug], street: null as null | { street: string; from: number; to: number },
+})) : [];
+const streetPlaces = corridors.filter((c: Corridor) => !area || [c.hoodSlug, ...c.alsoIn].some((x) => areaBySlug.get(area)?.hoods.some((h) => h.slug === x))).map((c) => ({
+  key: `street:${c.slug}`, kind: 'Shopping block', name: c.name, url: url.corridor(c), blurb: c.blurb,
+  shops: c.shops.map((s) => ({ slug: s.slug, claimed: s.claimed })), kinds: topKinds(c.shops), sampleUpdates: recentSample(c.shops), hoods: [c.hoodSlug, ...c.alsoIn],
+  street: { street: c.street, from: Math.min(...c.shops.map((s) => s.number ?? 0)), to: Math.max(...c.shops.map((s) => s.number ?? 0)) },
+}));
+const places = [...hoodPlaces, ...streetPlaces];
+const chipInfo = Object.fromEntries(Object.entries(CHIPS).map(([k, c]) => [k, { label: c.label, color: chipColor(k) }]));
+---
+{places.length > 0 && (
+  <section class="featured-places" id={id} data-featured={JSON.stringify({ places, hoodCount, streetCount, chips: chipInfo })} aria-labelledby={`${id}-h`}>
+    <h2 id={`${id}-h`}>{heading}</h2>
+    <div class="fp-grid"><Carousel label={heading}><Fragment slot="desc">
+      <p class="muted small">A different mix on every visit. Places with new shops, owners posting updates, and shops people like come up more often, and some picks go to quieter places that rarely get noticed. <a href="#how-featured" data-how-toggle>How places are picked</a></p>
+      <p class="muted small fp-how" id="how-featured" hidden>Each neighborhood and street gets a score: its number of shops (each extra shop counts for a little less), shops added in the last 30 days, owner updates in the last 30 days, and likes on its shops. Likes count for less as they add up and stop counting past a point, so no shop or place can be pushed to the top. About 1 pick in 10 goes to the quarter of places with the lowest scores, chosen evenly. Nobody can pay to be featured.</p>
+    </Fragment></Carousel></div>
+  </section>
+)}
+
+<script>
+  import { likeCount, likeWeight } from '../lib/likes';
+  import { loadAdded } from '../lib/added-shops';
+  import { loadUpdates } from '../lib/owner-updates';
+  import { loadDraft } from '../lib/builder-store';
+  import { loadContent } from '../lib/content';
+
+  type Place = { key: string; kind: string; name: string; url: string; blurb: string; shops: { slug: string; claimed: boolean }[]; kinds: string[]; sampleUpdates: number; hoods: string[]; street: { street: string; from: number; to: number } | null };
+  const QUIET_SHARE = 0.1, QUIET_QUANTILE = 0.25, DAY = 864e5;
+  const esc = (x: string) => x.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-featured]')) {
+    const content = loadContent();
+    const hiddenStreets = new Set([...(content.hiddenBlocks ?? []), ...(content.streets ?? []).filter((x) => x.status === 'removed').map((x) => x.slug)]);
+    const { places: allPlaces, hoodCount, streetCount, chips } = JSON.parse(root.dataset.featured!) as { places: Place[]; hoodCount: number; streetCount: number; chips: Record<string, { label: string; color: string }> };
+    const places = allPlaces.filter((p) => !(p.key.startsWith('street:') && hiddenStreets.has(p.key.slice(7)))); // shopping blocks an admin hid
+    const now = Date.now();
+    const added = loadAdded().filter((a) => a.status === 'live' && now - a.at <= 30 * DAY);
+    // A place's signals: new shops, owner updates and page edits in the last 30 days, and likes.
+    const signals = (p: Place) => {
+      const adds = added.filter((a) => (p.street ? a.street === p.street.street && (a.number ?? -1) >= p.street.from - 100 && (a.number ?? -1) <= p.street.to + 100 : p.hoods.includes(a.hoodSlug))).length;
+      let updates = p.sampleUpdates;
+      let likes = 0;
+      for (const s of p.shops) {
+        updates += loadUpdates(s.slug).filter((u) => now - u.at <= 30 * DAY).length;
+        const d = loadDraft(s.slug); if (d?.published && now - d.updatedAt <= 30 * DAY) updates++;
+        likes += likeWeight(likeCount(s.slug, s.claimed));
+      }
+      return { adds, updates, likes };
+    };
+    const scored = places.map((p) => {
+      const g = signals(p);
+      const size = Math.log2(1 + p.shops.length);              // diminishing: 5 shops ≈ 2.6, 60 ≈ 5.9
+      const fresh = Math.min(3, g.adds + 0.5 * g.updates);      // capped, so posting more doesn't keep adding
+      const pop = 3 * (1 - Math.exp(-g.likes / 4));             // likes on many shops, capped at 3
+      const reason = g.adds ? 'New shops this month' : g.updates ? 'Owners posting updates' : pop > 2.6 ? 'Shoppers like it' : p.shops.length >= 20 ? 'Lots to browse' : '';
+      return { p, score: size + fresh + pop, reason };
+    });
+    // Pick n places of one kind: weighted by score, except about 1 in 10 picks from the quiet pool (lowest quarter).
+    const pick = (kindTest: (p: Place) => boolean, n: number) => {
+      const pool = scored.filter((x) => kindTest(x.p));
+      const cut = [...pool].sort((a, b) => a.score - b.score)[Math.floor(pool.length * QUIET_QUANTILE)]?.score ?? 0;
+      const quiet = pool.filter((x) => x.score <= cut), busy = pool.filter((x) => x.score > cut);
+      const out: (typeof pool[number] & { quiet: boolean })[] = [];
+      while (out.length < n && out.length < pool.length) {
+        const fromQuiet = (Math.random() < QUIET_SHARE && quiet.some((x) => !out.some((o) => o.p.key === x.p.key))) || !busy.some((x) => !out.some((o) => o.p.key === x.p.key));
+        const left = (fromQuiet ? quiet : busy).filter((x) => !out.some((o) => o.p.key === x.p.key));
+        if (!left.length) break;
+        let r = fromQuiet ? Math.random() * left.length : Math.random() * left.reduce((t, x) => t + x.score, 0), chosen = left[left.length - 1];
+        for (const x of left) { r -= fromQuiet ? 1 : x.score; if (r <= 0) { chosen = x; break; } }
+        out.push({ ...chosen, quiet: fromQuiet });
+      }
+      return out;
+    };
+    // Alternate neighborhoods and streets, so both kinds show near the start of the carousel.
+    const hoodsPicked = pick((p) => p.kind === 'Neighborhood', hoodCount), streetsPicked = pick((p) => p.kind !== 'Neighborhood', streetCount);
+    const chosen = Array.from({ length: Math.max(hoodsPicked.length, streetsPicked.length) }, (_, i) => [hoodsPicked[i], streetsPicked[i]]).flat().filter(Boolean) as typeof hoodsPicked;
+    root.querySelector('[data-c-track]')!.innerHTML = chosen.map(({ p, reason, quiet }) => `
+      <a class="fp-card card" href="${p.url}">
+        <p class="eyebrow">${esc(p.kind)}</p>
+        <h3>${esc(p.name)}</h3>
+        <p class="muted small">${p.shops.length} shop${p.shops.length === 1 ? '' : 's'} · ${p.kinds.map((k) => `<span class="fp-kind"><i style="background:${chips[k]?.color ?? '#777'}"></i>${esc(chips[k]?.label ?? k)}</span>`).join(' ')}</p>
+        <p class="fp-blurb">${esc(p.blurb)}</p>
+        <p class="fp-why">${quiet ? 'A quiet pick: worth a look' : esc(reason || 'Worth a look')}</p>
+      </a>`).join('');
+    root.querySelector('[data-how-toggle]')?.addEventListener('click', (e) => { e.preventDefault(); const h = root.querySelector<HTMLElement>('.fp-how')!; h.hidden = !h.hidden; });
+  }
+</script>
+
+<style>
+  .featured-places { margin: 2rem 0; scroll-margin-top: 1rem; }
+  .fp-grid { margin-top: .4rem; }
+  .fp-grid :global(.carousel) { margin: 0; }
+  .fp-grid :global(.fp-card) { display: grid; gap: .3rem; align-content: start; padding: 1rem 1.1rem; text-decoration: none; color: inherit; height: 100%; box-sizing: border-box; }
+  .fp-grid :global(.fp-card:hover h3) { text-decoration: underline; }
+  .fp-grid :global(.fp-card h3) { margin: 0; font-size: 1.15rem; }
+  .fp-grid :global(.fp-card p) { margin: 0; }
+  .fp-grid :global(.fp-kind) { display: inline-flex; align-items: baseline; gap: .25rem; margin-right: .4rem; white-space: nowrap; }
+  .fp-grid :global(.fp-kind i) { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+  .fp-grid :global(.fp-blurb) { font-size: .92rem; }
+  .fp-grid :global(.fp-why) { margin-top: .2rem !important; font-size: .82rem; font-weight: 700; color: var(--accent); }
+  .fp-grid :global(.fp-how) { margin-top: .6rem; max-width: 70ch; }
+  .small { font-size: .88rem; }
+</style>

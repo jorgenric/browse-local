@@ -1,0 +1,86 @@
+# One-click Render setup for a Browse Local instance (decision 0033): a web service, a background worker and a Postgres
+# database. In Render: New > Blueprint, and point it at your copy of this repository. PostGIS is turned on by the first
+# migration (CREATE EXTENSION postgis), which Render's Postgres supports.
+# Render asks for the service values below (email, Twilio, storage and so on); they can all be left empty and entered
+# later by a super admin on the site's Instance settings page (/admin/settings/, decision 0040).
+services:
+  - type: web
+    name: browse-local-web
+    runtime: docker
+    plan: starter
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: browse-local-db
+          property: connectionString
+      # Generated once by Render and kept: the salt for reporters' and likes' hashes, and the key for stored secrets.
+      - key: HASH_SALT
+        generateValue: true
+      - key: SECRET_KEY
+        generateValue: true
+      - key: SITE_URL
+        sync: false
+      - key: POSTMARK_TOKEN
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      # Phone codes (decision 0038).
+      - key: TWILIO_ACCOUNT_SID
+        sync: false
+      - key: TWILIO_AUTH_TOKEN
+        sync: false
+      - key: TWILIO_VERIFY_SERVICE_SID
+        sync: false
+      # Street-level photos (decision 0039).
+      - key: MAPILLARY_TOKEN
+        sync: false
+      # Photos need a bucket on Render: its disks are wiped on each deploy. Fill these in after the first deploy.
+      - key: S3_ENDPOINT
+        sync: false
+      - key: S3_BUCKET
+        sync: false
+      - key: S3_ACCESS_KEY_ID
+        sync: false
+      - key: S3_SECRET_ACCESS_KEY
+        sync: false
+  - type: worker
+    name: browse-local-worker
+    runtime: docker
+    plan: starter
+    dockerCommand: browse-local worker
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: browse-local-db
+          property: connectionString
+      # The same key as the web service, so the worker can read settings saved on the settings page.
+      - key: SECRET_KEY
+        fromService:
+          type: web
+          name: browse-local-web
+          envVarKey: SECRET_KEY
+      - key: HASH_SALT
+        fromService:
+          type: web
+          name: browse-local-web
+          envVarKey: HASH_SALT
+      - key: SITE_URL
+        sync: false
+      - key: POSTMARK_TOKEN
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: LOG_EXPORT_ENDPOINT
+        sync: false
+      - key: LOG_EXPORT_BUCKET
+        sync: false
+      - key: LOG_EXPORT_ACCESS_KEY_ID
+        sync: false
+      - key: LOG_EXPORT_SECRET_ACCESS_KEY
+        sync: false
+
+databases:
+  - name: browse-local-db
+    plan: basic-256mb
+    postgresMajorVersion: '17'

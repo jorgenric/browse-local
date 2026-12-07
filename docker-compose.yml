@@ -1,0 +1,116 @@
+# Run a Browse Local instance on your own server (decision 0033):
+#   cp .env.example .env    # then set POSTGRES_PASSWORD and anything else
+#   docker compose up -d --build
+# The web app is at http://localhost:8080. Database changes apply when the web process starts.
+name: browse-local
+
+services:
+  db:
+    image: postgis/postgis:17-3.5
+    # PostGIS publishes Intel images only; Apple Silicon Macs run them through Rosetta (OrbStack, Docker Desktop).
+    platform: linux/amd64
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: browse_local
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-browse_local}
+      POSTGRES_DB: browse_local
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U browse_local -d browse_local']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  web:
+    build: .
+    image: browse-local:local
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://browse_local:${POSTGRES_PASSWORD:-browse_local}@db:5432/browse_local
+      PORT: 8080
+      # The instance's settings from .env (see .env.example for each one).
+      HASH_SALT: ${HASH_SALT:-}
+      SECRET_KEY: ${SECRET_KEY:-}
+      SITE_URL: ${SITE_URL:-}
+      POSTMARK_TOKEN: ${POSTMARK_TOKEN:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      CDN_PURGE_URL: ${CDN_PURGE_URL:-}
+      CDN_PURGE_TOKEN: ${CDN_PURGE_TOKEN:-}
+      GEOCODER_URL: ${GEOCODER_URL:-}
+      TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
+      TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
+      TWILIO_VERIFY_SERVICE_SID: ${TWILIO_VERIFY_SERVICE_SID:-}
+      MAPILLARY_TOKEN: ${MAPILLARY_TOKEN:-}
+      # Photos go in this volume unless S3_ENDPOINT and S3_BUCKET point at a bucket (see .env.example).
+      S3_ENDPOINT: ${S3_ENDPOINT:-}
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
+    volumes:
+      - storage:/app/data/storage
+    ports:
+      - '${WEB_PORT:-8080}:8080'
+
+  worker:
+    # The same image as the web app, built here rather than downloaded.
+    build: .
+    image: browse-local:local
+    command: ['worker']
+    # The image's health check asks the web app's /health page, which the worker doesn't serve.
+    healthcheck:
+      disable: true
+    restart: unless-stopped
+    depends_on:
+      web:
+        condition: service_healthy # the web process has applied migrations
+    environment:
+      DATABASE_URL: postgres://browse_local:${POSTGRES_PASSWORD:-browse_local}@db:5432/browse_local
+      # The same key as the web app, so the worker can read settings saved on the settings page.
+      HASH_SALT: ${HASH_SALT:-}
+      SECRET_KEY: ${SECRET_KEY:-}
+      CDN_PURGE_URL: ${CDN_PURGE_URL:-}
+      CDN_PURGE_TOKEN: ${CDN_PURGE_TOKEN:-}
+      # Owner nudges are emailed by the worker, with links to the site.
+      SITE_URL: ${SITE_URL:-}
+      POSTMARK_TOKEN: ${POSTMARK_TOKEN:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      # The daily admin log export goes to the home organization's bucket (see .env.example).
+      LOG_EXPORT_ENDPOINT: ${LOG_EXPORT_ENDPOINT:-}
+      LOG_EXPORT_BUCKET: ${LOG_EXPORT_BUCKET:-}
+      LOG_EXPORT_ACCESS_KEY_ID: ${LOG_EXPORT_ACCESS_KEY_ID:-}
+      LOG_EXPORT_SECRET_ACCESS_KEY: ${LOG_EXPORT_SECRET_ACCESS_KEY:-}
+
+  # Nightly database backups kept 30 days (decision 0033), written to ./backups on the host. Copy them off the server
+  # too; see docs/operations/running-an-instance.md for restoring.
+  backup:
+    image: postgis/postgis:17-3.5
+    platform: linux/amd64
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGUSER: browse_local
+      PGPASSWORD: ${POSTGRES_PASSWORD:-browse_local}
+      PGDATABASE: browse_local
+    volumes:
+      - ./backups:/backups
+    entrypoint:
+      - sh
+      - -c
+      - |
+        while true; do
+          f=/backups/browse_local-$$(date +%Y-%m-%d).dump
+          pg_dump --format=custom --file="$$f.tmp" && mv "$$f.tmp" "$$f" && echo "backup: wrote $$f"
+          find /backups -name 'browse_local-*.dump' -mtime +30 -delete
+          sleep 86400
+        done
+
+volumes:
+  db-data:
+  storage:

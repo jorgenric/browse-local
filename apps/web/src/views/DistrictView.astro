@@ -1,0 +1,68 @@
+---
+// A district page: its neighborhoods on the map and as a list, then its shopping blocks.
+import DigestSignup from '../components/DigestSignup.astro';
+import BlockList from '../components/BlockList.astro';
+import Intro from '../components/Intro.astro';
+import MiniMap from '../components/MiniMap.astro';
+import FindShop from '../components/FindShop.astro';
+import Collections from '../components/Collections.astro';
+import FeaturedPlaces from '../components/FeaturedPlaces.astro';
+import WalkStreet from '../components/WalkStreet.astro';
+import { t } from '../i18n/index.ts';
+import type { DistrictView, Places } from '../lib/places.ts';
+import { hoodCount, shopCount } from '../lib/text.ts';
+import { urls } from '../lib/urls.ts';
+
+interface Props {
+  places: Places;
+  district: DistrictView;
+}
+const { places, district } = Astro.props;
+const u = urls(places);
+const withShops = district.hoods.filter((h) => h.shops.length);
+const blocks = places.blocks.filter((b) => b.hoodSlugs.some((s) => district.hoods.some((h) => h.slug === s)));
+---
+<Intro title={district.name} lede={t('district.lede', { shops: shopCount(district.shops.length), hoods: hoodCount(withShops.length) })}>
+  <Fragment slot="eyebrow">{t('eyebrow.district')} · <a href={u.home()}>{places.communityName}</a></Fragment>
+  {district.coverageNote && <p class="muted">{district.coverageNote}</p>}
+  {district.intro && <p>{district.intro}</p>}
+  <MiniMap slot="map" hoods={places.hoods} focus={district.hoods.map((h) => h.slug)} shops={district.shops} hrefFor={(s) => u.hood(s)} label={t('map.district', { district: district.name })} keyLabel={t('map.keyDistrict', { district: district.name })} />
+</Intro>
+<FindShop place={district.name} scope={`district:${district.slug}`} shopCount={district.shops.length} />
+<WalkStreet scope={`district:${district.slug}`} place={district.name} hint={t('walk.hintDistrict')} />
+<Collections places={places} shops={district.shops} hoodSlugs={district.hoods.map((h) => h.slug)} />
+<FeaturedPlaces heading={t('featured.titleIn', { place: district.name })} district={district.slug} />
+<section aria-labelledby="hoods-h">
+  <h2 id="hoods-h">{t('district.hoods', { district: district.name })}</h2>
+  <ul class="hood-cards">
+    {
+      withShops.map((h) => (
+        <li class="card">
+          <a href={u.hood(h.slug)}>{h.name}</a>
+          <span class="muted">{shopCount(h.shops.length)}</span>
+        </li>
+      ))
+    }
+  </ul>
+</section>
+<BlockList blocks={blocks} place={district.name} hrefFor={u.block} />
+<DigestSignup kind="district" slug={district.slug} name={district.name} />
+<style>
+  .hood-cards {
+    list-style: none;
+    padding: 0;
+    margin: 0.8rem 0 0;
+    display: grid;
+    gap: 0.7rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  }
+  .hood-cards li {
+    display: grid;
+    gap: 0.15rem;
+    padding: 0.9rem 1rem;
+  }
+  .hood-cards a {
+    font-weight: 700;
+    font-size: 1.05rem;
+  }
+</style>

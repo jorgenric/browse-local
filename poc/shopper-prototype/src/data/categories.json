@@ -1,0 +1,200 @@
+{
+  "_note": "This instance's shop categories (decision 0027): navigation and labels only; who fits is decided by the rule in decisions 0001 and 0002, not by this list. Edited by admins on the admin page (Content › Categories) and exported here; the build reads this file. id is stable and never changes; renaming keeps the old label in aliases. base links each category to the shared base list in src/lib/chips.ts, so instances stay comparable. Colors may repeat, but not between categories next to each other in this order. Up to 18 categories.",
+  "categories": [
+    {
+      "id": "books",
+      "label": "Books",
+      "color": "#3b5b8c",
+      "glyphs": [
+        "📚",
+        "📖",
+        "🗞️"
+      ],
+      "carries": "books, comics and paper goods",
+      "base": "books",
+      "aliases": []
+    },
+    {
+      "id": "tools",
+      "label": "Tools",
+      "color": "#b5532a",
+      "glyphs": [
+        "🔧",
+        "🪚",
+        "🔩"
+      ],
+      "carries": "tools, hardware and building supplies",
+      "base": "tools",
+      "aliases": []
+    },
+    {
+      "id": "vintage",
+      "label": "Vintage",
+      "color": "#8a5a3c",
+      "glyphs": [
+        "🕰️",
+        "🪞",
+        "💍"
+      ],
+      "carries": "secondhand, vintage and collectible finds",
+      "base": "vintage",
+      "aliases": []
+    },
+    {
+      "id": "kids",
+      "label": "Kids & play",
+      "color": "#c2417a",
+      "glyphs": [
+        "🧸",
+        "🎲",
+        "🪁"
+      ],
+      "carries": "toys, games and hobby supplies",
+      "base": "kids",
+      "aliases": []
+    },
+    {
+      "id": "kitchen",
+      "label": "Kitchen",
+      "color": "#2f7d6d",
+      "glyphs": [
+        "🍳",
+        "🫖",
+        "🥄"
+      ],
+      "carries": "kitchenware and appliances",
+      "base": "kitchen",
+      "aliases": []
+    },
+    {
+      "id": "home",
+      "label": "Home",
+      "color": "#6b5b95",
+      "glyphs": [
+        "🛋️",
+        "🪴",
+        "🕯️"
+      ],
+      "carries": "furniture, decor and household goods",
+      "base": "home",
+      "aliases": []
+    },
+    {
+      "id": "plants",
+      "label": "Plants",
+      "color": "#3f7d3a",
+      "glyphs": [
+        "🪴",
+        "🌱",
+        "🌻"
+      ],
+      "carries": "plants, seeds and garden supplies",
+      "base": "plants",
+      "aliases": []
+    },
+    {
+      "id": "crafts",
+      "label": "Crafts",
+      "color": "#a0522d",
+      "glyphs": [
+        "🧵",
+        "🖼️",
+        "🎨"
+      ],
+      "carries": "craft supplies, framing and art materials",
+      "base": "crafts",
+      "aliases": []
+    },
+    {
+      "id": "style",
+      "label": "Clothing & accessories",
+      "color": "#9b3b5a",
+      "glyphs": [
+        "👗",
+        "👞",
+        "👜"
+      ],
+      "carries": "clothing, shoes and accessories",
+      "base": "style",
+      "aliases": []
+    },
+    {
+      "id": "outdoors",
+      "label": "Outdoors",
+      "color": "#2e6b8a",
+      "glyphs": [
+        "🚲",
+        "⛳",
+        "🎣"
+      ],
+      "carries": "bikes, sports and outdoor gear",
+      "base": "outdoors",
+      "aliases": []
+    },
+    {
+      "id": "food",
+      "label": "Pantry",
+      "color": "#b0782b",
+      "glyphs": [
+        "🫙",
+        "🌶️",
+        "🍵"
+      ],
+      "carries": "packaged foods, spices and specialty groceries",
+      "base": "food",
+      "aliases": []
+    },
+    {
+      "id": "music",
+      "label": "Music",
+      "color": "#4a4a8a",
+      "glyphs": [
+        "💿",
+        "🎸",
+        "🎧"
+      ],
+      "carries": "records, instruments and audio gear",
+      "base": "music",
+      "aliases": []
+    },
+    {
+      "id": "tech",
+      "label": "Tech",
+      "color": "#37606f",
+      "glyphs": [
+        "📱",
+        "💻",
+        "🔌"
+      ],
+      "carries": "phones, computers and electronics",
+      "base": "tech",
+      "aliases": []
+    },
+    {
+      "id": "pets",
+      "label": "Pets",
+      "color": "#7a6a2f",
+      "glyphs": [
+        "🐾",
+        "🦴",
+        "🐟"
+      ],
+      "carries": "pet food, toys and supplies",
+      "base": "pets",
+      "aliases": []
+    },
+    {
+      "id": "wellness",
+      "label": "Health & beauty",
+      "color": "#4f7f6a",
+      "glyphs": [
+        "🌿",
+        "💊",
+        "🧴"
+      ],
+      "carries": "health, beauty and personal care goods",
+      "base": "wellness",
+      "aliases": []
+    }
+  ]
+}

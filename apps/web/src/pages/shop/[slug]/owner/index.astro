@@ -1,0 +1,537 @@
+---
+// Owner tools (B-31): store updates, shop status (decision 0012) and who can edit. Members only; the storefront builder
+// (B-30) joins at the top.
+import Base from '../../../../layouts/Base.astro';
+import { effectiveStatus, todayIn } from '@browse-local/rules';
+import { t, type MessageKey } from '../../../../i18n/index.ts';
+import { getSessionUser } from '../../../../lib/auth.ts';
+import { MAX_EDITORS, UPDATE_TAGS, memberOf, teamOf, updatesFor } from '../../../../lib/owner.ts';
+import { getSettings } from '../../../../lib/settings.ts';
+import { OWNER_KINDS, photoUrl, photosFor } from '../../../../lib/photos.ts';
+import { actionLabel, immediateFor, noticesFor } from '../../../../lib/admin.ts';
+import { isShopDisputed, ownersOf, reportsForOwners } from '@browse-local/db';
+import { getDb } from '../../../../lib/db.ts';
+
+const slug = Astro.params.slug ?? '';
+const user = await getSessionUser(Astro.cookies);
+if (!user?.complete) return Astro.redirect(`/signin/?next=${encodeURIComponent(`/shop/${slug}/owner/`)}`, 303);
+const m = await memberOf(user, slug);
+if (!m) return Astro.rewrite('/404');
+const settings = await getSettings();
+const { shop } = m;
+const status = effectiveStatus(shop.status, shop.statusUntil, todayIn(settings.timeZone));
+const updates = await updatesFor(shop.id);
+const team = await teamOf(shop.id);
+const shopPhotos = await photosFor(shop.id, { includeHidden: true });
+const owner = m.role === 'owner';
+const done = Astro.url.searchParams.get('done');
+const error = Astro.url.searchParams.get('error');
+const DONE: Record<string, MessageKey> = {
+  posted: 'owner.posted',
+  removed: 'owner.removed',
+  status: 'owner.statusSaved',
+  closing: 'owner.closingConfirmed',
+  invited: 'owner.inviteSent',
+  'editor-removed': 'owner.editorRemoved',
+  accepted: 'owner.accepted',
+  photo: 'owner.photoAdded',
+  'photo-removed': 'owner.photoRemoved',
+  objected: 'owner.done.objected',
+  confirmed: 'owner.confirmed',
+  'report-fixed': 'reports.done.fixed',
+  'report-escalate': 'reports.done.escalated',
+  'owner-approved': 'owners.done.approved',
+  'owner-objected': 'owners.done.objected',
+  'owner-removal': 'owners.done.removal',
+  appealed: 'owner.done.appealed',
+};
+const notices = await noticesFor(shop.id);
+const immediate = await immediateFor(shop.id);
+const doneText = done && DONE[done] ? t(DONE[done]) : null;
+const errorText = error
+  ? t((error.startsWith('owners-') ? `owners.error.${error.slice(7)}` : error === 'pending' ? 'owners.error.pending' : `owner.error.${error}`) as MessageKey)
+  : null;
+const owners = await ownersOf(getDb()!, shop.id);
+const openReports = await reportsForOwners(getDb()!, shop.id);
+const disputed = await isShopDisputed(getDb()!, shop.id);
+const acting = owner && !m.pending;
+const others = owners.filter((o) => o.userId !== m.userId && (o.status === 'active' || o.status === 'removal-pending'));
+const day = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : '');
+const today = todayIn(settings.timeZone);
+const STATUSES = ['open', 'temporarily-closed', 'closing', 'moved'] as const;
+---
+<Base title={t('owner.title', { shop: shop.name })}>
+  <div class="owner">
+    <h1>{t('owner.title', { shop: shop.name })}</h1>
+    <p class="muted">
+      {owner ? t('owner.roleOwner') : t('owner.roleEditor')} {t('owner.lede')} <a href={`/shop/${shop.slug}/`}>{t('owner.viewPage')}</a>
+    </p>
+    <p><a class="btn btn-primary" href={`/shop/${shop.slug}/build/`}>{t('build.link')}</a></p>
+    {doneText && <p class="card notice" role="status">{doneText}</p>}
+    {errorText && <p class="card notice form-error" role="alert">{errorText}</p>}
+    {disputed && <p class="card notice form-error" role="note">{t('owner.disputedNotice')}</p>}
+    {m.pending && <p class="card notice">{t('owners.pendingNotice', { date: day(owners.find((o) => o.userId === m.userId)?.pendingUntil ?? null) })}</p>}
+    {
+      !m.pending && (
+        <>
+
+    {
+      (notices.length > 0 || immediate.length > 0) && (
+        <section id="notices" aria-labelledby="notices-h">
+          <h2 id="notices-h">{t('owner.notices')}</h2>
+          {immediate.map((u) => (
+            <div class="card form notice-item">
+              <p>
+                <strong>
+                  {t('owner.immediateText', { action: actionLabel(u.action).toLowerCase(), date: u.createdAt.toISOString().slice(0, 10) })}
+                </strong>
+              </p>
+              {u.appealNote ? (
+                <p class="muted">{t('owner.appealedNote', { note: u.appealNote })}</p>
+              ) : (
+                <form method="post" action="/api/owner/appeal" class="form">
+                  <input type="hidden" name="slug" value={shop.slug} />
+                  <input type="hidden" name="id" value={u.id} />
+                  <label>
+                    {t('owner.appealLabel')}
+                    <span class="hint">{t('owner.appealHint')}</span>
+                    <textarea name="note" rows="3" maxlength="1000" required placeholder={t('owner.appealPlaceholder')} />
+                  </label>
+                  <p>
+                    <button class="btn btn-primary" type="submit">{t('owner.appeal')}</button>
+                  </p>
+                </form>
+              )}
+            </div>
+          ))}
+          {notices.map((n) => (
+            <div class="card form notice-item">
+              <p>
+                <strong>
+                  {t('owner.noticeText', {
+                    action: actionLabel(n.action).toLowerCase(),
+                    date: n.effectiveAt.toISOString().slice(0, 10),
+                  })}
+                </strong>
+              </p>
+              <p>{t('owner.noticeReason', { reason: n.reason })}</p>
+              {n.status === 'countered' ? (
+                <p class="muted">{t('owner.objectedNote', { note: n.counterNote ?? '' })}</p>
+              ) : (
+                <form method="post" action="/api/owner/object" class="form">
+                  <input type="hidden" name="slug" value={shop.slug} />
+                  <input type="hidden" name="id" value={n.id} />
+                  <label>
+                    {t('owner.objectLabel')}
+                    <span class="hint">{t('owner.objectHint')}</span>
+                    <textarea name="note" rows="3" maxlength="1000" required placeholder={t('owner.objectPlaceholder')} />
+                  </label>
+                  <p>
+                    <button class="btn btn-primary" type="submit">{t('owner.object')}</button>
+                  </p>
+                </form>
+              )}
+            </div>
+          ))}
+        </section>
+      )
+    }
+
+    {
+      owner && (
+        <form class="card form" method="post" action="/api/owner/confirm-details" id="confirm">
+          <input type="hidden" name="slug" value={shop.slug} />
+          <h2>{t('owner.confirmTitle')}</h2>
+          <p class="hint">
+            {shop.detailsConfirmedAt ? t('owner.confirmLast', { date: day(shop.detailsConfirmedAt) }) : t('owner.confirmNever')}{' '}
+            {t('owner.confirmHint')}
+          </p>
+          <p>
+            <button class="btn btn-primary" type="submit">{t('owner.confirm')}</button>
+          </p>
+        </form>
+      )
+    }
+
+    {
+      openReports.length > 0 && (
+        <section id="reports" aria-labelledby="reports-h">
+          <h2 id="reports-h">{t('reports.title')}</h2>
+          <p class="muted">{t('reports.hint')}</p>
+          <ul class="rows">
+            {openReports.map((r) => (
+              <li class="card report-row">
+                <span>
+                  <strong>{t(`shop.reportKinds.${r.kind}` as MessageKey)}</strong> · {day(r.createdAt)}
+                  {r.note && <> · {r.note}</>}
+                  {r.escalatedAt && <span class="muted"> · {t('reports.withAdmins')}</span>}
+                </span>
+                {!r.escalatedAt && (
+                  <span class="buttons">
+                    <form method="post" action="/api/owner/report-fixed">
+                      <input type="hidden" name="slug" value={shop.slug} />
+                      <input type="hidden" name="id" value={r.id} />
+                      <button class="btn btn-primary" type="submit">{t('reports.fixed')}</button>
+                    </form>
+                    <form method="post" action="/api/owner/report-escalate">
+                      <input type="hidden" name="slug" value={shop.slug} />
+                      <input type="hidden" name="id" value={r.id} />
+                      <button class="btn" type="submit">{t('reports.escalate')}</button>
+                    </form>
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+
+    <section id="updates" aria-labelledby="updates-h">
+      <h2 id="updates-h">{t('owner.updates')}</h2>
+      <form class="card form" method="post" action="/api/owner/update">
+        <input type="hidden" name="slug" value={shop.slug} />
+        <label>
+          {t('owner.updateText')}
+          <span class="hint">{t('owner.updatesHint')}</span>
+          <textarea name="text" maxlength="200" rows="2" required placeholder={t('owner.updatePlaceholder')}></textarea>
+        </label>
+        <label>
+          {t('owner.updateTag')}
+          <select name="tag">
+            <option value="">{t('owner.updateTagNone')}</option>
+            {UPDATE_TAGS.map((tag) => <option>{tag}</option>)}
+          </select>
+        </label>
+        <p><button class="btn btn-primary" type="submit">{t('owner.post')}</button></p>
+      </form>
+      <h3>{t('owner.recent')}</h3>
+      {updates.length === 0 && <p class="muted">{t('owner.noUpdates')}</p>}
+      <ul class="rows">
+        {
+          updates.map((up) => (
+            <li class="card">
+              <span>
+                {up.tag && <strong>{up.tag}: </strong>}
+                {up.text}
+              </span>
+              <form method="post" action="/api/owner/remove-update">
+                <input type="hidden" name="slug" value={shop.slug} />
+                <input type="hidden" name="id" value={up.id} />
+                <button class="btn" type="submit">{t('owner.remove')}</button>
+              </form>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <section id="photos" aria-labelledby="photos-h">
+      <h2 id="photos-h">{t('owner.photos')}</h2>
+      <p class="muted">{t('owner.photosHint')}</p>
+      {shopPhotos.length === 0 && <p class="muted">{t('owner.noPhotos')}</p>}
+      <ul class="photos">
+        {
+          shopPhotos.map((p) => (
+            <li class="card">
+              <img src={photoUrl(p.storageKey, 480)} alt={p.caption ?? t('owner.photoAlt', { kind: t(`owner.photoKind.${p.kind as 'interior'}`) })} width={p.width ?? undefined} height={p.height ?? undefined} loading="lazy" />
+              <span class="small">
+                <strong>{t(`owner.photoKind.${p.kind as 'interior'}`)}</strong>
+                {p.caption && <> · {p.caption}</>}
+                {p.status === 'hidden' && <> · <em>{t('owner.photoHidden')}</em></>}
+              </span>
+              <form method="post" action="/api/owner/remove-photo">
+                <input type="hidden" name="slug" value={shop.slug} />
+                <input type="hidden" name="id" value={p.id} />
+                <button class="btn" type="submit">{t('owner.remove')}</button>
+              </form>
+            </li>
+          ))
+        }
+      </ul>
+      <form class="card form" method="post" action="/api/owner/photo" enctype="multipart/form-data">
+        <input type="hidden" name="slug" value={shop.slug} />
+        <label>
+          {t('owner.photoFile')}
+          <span class="hint">{t('owner.photoFileHint')}</span>
+          <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required />
+        </label>
+        <label>
+          {t('owner.photoKind')}
+          <select name="kind">
+            {OWNER_KINDS.map((k) => <option value={k}>{t(`owner.photoKind.${k}`)}</option>)}
+          </select>
+        </label>
+        <label>
+          {t('owner.photoCaption')}
+          <input name="caption" maxlength="140" placeholder={t('owner.photoCaptionPlaceholder')} />
+        </label>
+        <p><button class="btn btn-primary" type="submit">{t('owner.upload')}</button></p>
+      </form>
+    </section>
+
+    <section id="status" aria-labelledby="status-h">
+      <h2 id="status-h">{t('owner.status')}</h2>
+      <p>{t('owner.statusNow', { status: t(`owner.status.${status}`) })}</p>
+      <form class="card form status-form" method="post" action="/api/owner/status">
+        <input type="hidden" name="slug" value={shop.slug} />
+        <fieldset>
+          <legend>{t('owner.status')} <span class="hint">{t('owner.statusHint')}</span></legend>
+          {
+            STATUSES.map((s) => (
+              <label class="choice">
+                <input type="radio" name="status" value={s} checked={s === (status === 'closed' ? 'closing' : status)} />
+                {t(`owner.status.${s}`)}
+              </label>
+            ))
+          }
+        </fieldset>
+        <label data-for="temporarily-closed">
+          {t('owner.statusUntil')}
+          <span class="hint">{t('owner.statusUntilHint')}</span>
+          <input type="date" name="until" min={today} value={shop.status === 'temporarily-closed' ? (shop.statusUntil ?? '') : ''} />
+        </label>
+        <label data-for="closing">
+          {t('owner.statusLastDay')}
+          <span class="hint">{t('owner.statusLastDayHint')}</span>
+          <input type="date" name="lastDay" min={today} value={shop.status === 'closing' ? (shop.statusUntil ?? '') : ''} />
+        </label>
+        {
+          shop.phone && (
+            <label data-for="closing">
+              {t('phone.channel')}
+              <select name="channel">
+                <option value="sms">{t('phone.sms')}</option>
+                <option value="call">{t('phone.call')}</option>
+              </select>
+            </label>
+          )
+        }
+        <label data-for="temporarily-closed closing moved">
+          {t('owner.statusNote')}
+          <input name="note" maxlength="300" placeholder={t('owner.statusNotePlaceholder')} value={shop.statusNote ?? ''} />
+        </label>
+        <label data-for="closing moved">
+          {t('owner.statusNext')}
+          <span class="hint">{t('owner.statusNextHint')}</span>
+          <input name="next" maxlength="200" placeholder={t('owner.statusNextPlaceholder')} value={shop.statusNext ?? ''} />
+        </label>
+        <p><button class="btn btn-primary" type="submit">{t('owner.setStatus')}</button></p>
+      </form>
+    </section>
+
+    {
+      owner && (
+        <section id="owners" aria-labelledby="owners-h">
+          <h2 id="owners-h">{t('owners.title')}</h2>
+          <p class="muted">{t('owners.hint')}</p>
+          {m.removal && !m.removal.disputed && (
+            <form class="card form" method="post" action="/api/owner/object-removal">
+              <input type="hidden" name="slug" value={shop.slug} />
+              <p>
+                <strong>{t('owners.removalNotice', { date: day(m.removal.until) })}</strong>
+              </p>
+              <label>
+                {t('owners.objectLabel')}
+                <textarea name="note" rows="2" maxlength="1000" required placeholder={t('owners.removalObjectPlaceholder')} />
+              </label>
+              <p>
+                <button class="btn btn-primary" type="submit">{t('owners.object')}</button>
+              </p>
+            </form>
+          )}
+          <ul class="rows">
+            {owners.map((o) => (
+              <li class="card owner-row">
+                <span>
+                  {o.name ?? o.email}
+                  {o.userId === m.userId && <> ({t('owners.you')})</>} ·{' '}
+                  <span class="muted">
+                    {o.status === 'pending'
+                      ? t('owners.pending', { date: day(o.pendingUntil) })
+                      : o.status === 'removal-pending'
+                        ? t('owners.removalPending', { date: day(o.pendingUntil) })
+                        : o.status === 'disputed'
+                          ? t('owners.disputed')
+                          : t('owners.active')}
+                  </span>
+                </span>
+                {acting && o.status === 'pending' && (
+                  <div class="owner-actions">
+                    <form method="post" action="/api/owner/approve-owner">
+                      <input type="hidden" name="slug" value={shop.slug} />
+                      <input type="hidden" name="userId" value={o.userId} />
+                      <button class="btn btn-primary" type="submit">{t('owners.approve')}</button>
+                    </form>
+                    <form method="post" action="/api/owner/object-owner" class="form">
+                      <input type="hidden" name="slug" value={shop.slug} />
+                      <input type="hidden" name="userId" value={o.userId} />
+                      <label>
+                        {t('owners.objectLabel')}
+                        <textarea name="note" rows="2" maxlength="1000" required placeholder={t('owners.objectPlaceholder')} />
+                      </label>
+                      <p>
+                        <button class="btn" type="submit">{t('owners.object')}</button>
+                      </p>
+                    </form>
+                  </div>
+                )}
+                {acting && o.status === 'active' && o.userId !== m.userId && (
+                  <form method="post" action="/api/owner/remove-owner" title={t('owners.removeHint')}>
+                    <input type="hidden" name="slug" value={shop.slug} />
+                    <input type="hidden" name="userId" value={o.userId} />
+                    <button class="btn" type="submit">{t('owners.remove')}</button>
+                  </form>
+                )}
+                {acting && o.userId === m.userId && others.length > 0 && (
+                  <form method="post" action="/api/owner/leave-owner">
+                    <input type="hidden" name="slug" value={shop.slug} />
+                    <button class="btn" type="submit">{t('owners.leave')}</button>
+                  </form>
+                )}
+              </li>
+            ))}
+          </ul>
+          {acting && others.length === 0 && (
+            <form class="card form" method="post" action="/api/owner/release">
+              <input type="hidden" name="slug" value={shop.slug} />
+              <p class="hint">{t('owners.releaseHint')}</p>
+              <p>
+                <button class="btn" type="submit">{t('owners.release')}</button>
+              </p>
+            </form>
+          )}
+        </section>
+      )
+    }
+
+    <section id="editors" aria-labelledby="editors-h">
+      <h2 id="editors-h">{t('owner.editors')}</h2>
+      <p class="muted">{t('owner.editorsHint')}</p>
+      <ul class="rows">
+        {
+          team.members.filter((x) => x.role === 'editor').map((x) => (
+            <li class="card">
+              <span>
+                {x.email}
+                {x.userId === m.userId && <> ({t('owner.you')})</>} · <span class="muted">{t(`owner.role.${x.role}`)}</span>
+              </span>
+              {x.role === 'editor' && (owner || x.userId === m.userId) && (
+                <form method="post" action="/api/owner/remove-editor">
+                  <input type="hidden" name="slug" value={shop.slug} />
+                  <input type="hidden" name="userId" value={x.userId} />
+                  <button class="btn" type="submit">{x.userId === m.userId ? t('owner.leave') : t('owner.removeEditor')}</button>
+                </form>
+              )}
+            </li>
+          ))
+        }
+        {
+          team.invites.map((x) => (
+            <li class="card">
+              <span>
+                {x.email} · <span class="muted">{t('owner.invited', { date: x.expiresAt.toISOString().slice(0, 10) })}</span>
+              </span>
+            </li>
+          ))
+        }
+      </ul>
+      {
+        owner && team.members.length - 1 + team.invites.length < MAX_EDITORS && (
+          <form class="card form" method="post" action="/api/owner/invite">
+            <input type="hidden" name="slug" value={shop.slug} />
+            <label>
+              {t('owner.inviteEmail')}
+              <span class="hint">{t('owner.inviteEmailHint')}</span>
+              <input type="email" name="email" required autocomplete="off" placeholder={t('owner.inviteEmailPlaceholder')} />
+            </label>
+            <p><button class="btn btn-primary" type="submit">{t('owner.invite')}</button></p>
+          </form>
+        )
+      }
+    </section>
+        </>
+      )
+    }
+  </div>
+</Base>
+<script>
+  // Show only the fields that go with the chosen status; without scripts, every field shows with its hint.
+  const form = document.querySelector<HTMLFormElement>('.status-form');
+  if (form) {
+    const sync = () => {
+      const s = new FormData(form).get('status');
+      for (const el of form.querySelectorAll<HTMLElement>('[data-for]')) el.hidden = !el.dataset.for!.split(' ').includes(String(s));
+    };
+    form.addEventListener('change', sync);
+    sync();
+  }
+</script>
+<style>
+  .owner {
+    max-width: 680px;
+  }
+  section {
+    margin-top: 1.8rem;
+  }
+  .notice {
+    padding: 0.8rem 1rem;
+  }
+  .rows {
+    list-style: none;
+    padding: 0;
+    margin: 0.6rem 0;
+    display: grid;
+    gap: 0.5rem;
+  }
+  .rows li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.8rem;
+    padding: 0.6rem 0.9rem;
+  }
+  .rows form {
+    margin: 0;
+    flex: none;
+  }
+  .photos {
+    list-style: none;
+    padding: 0;
+    margin: 0.6rem 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 0.6rem;
+  }
+  .photos li {
+    display: grid;
+    gap: 0.4rem;
+    padding: 0.5rem;
+    align-content: start;
+  }
+  .photos img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: 8px;
+  }
+  .report-row {
+    flex-wrap: wrap;
+  }
+  .buttons {
+    display: flex;
+    gap: 0.5rem;
+  }
+  .owner-row {
+    flex-wrap: wrap;
+  }
+  .owner-actions {
+    display: grid;
+    gap: 0.5rem;
+    width: 100%;
+  }
+  .rows span {
+    overflow-wrap: anywhere;
+  }
+</style>

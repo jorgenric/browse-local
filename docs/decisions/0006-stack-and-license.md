@@ -1,6 +1,6 @@
 # 0006: Default stack choices and open-source license
 
-- Status: accepted as default; confirm license before accepting outside contributions
+- Status: accepted as default; confirm license before accepting outside contributions. Partly changed: pages are server-rendered with CDN caching instead of static rebuilds ([0031](0031-server-rendered-pages-with-cdn.md)), and there's one app with no separate Fastify API ([0032](0032-one-app-and-code-layout.md)). Postgres, Render, R2, Postmark and the licenses stand.
 - Date: 2026-11-26
 - Decided by: Eric (defaults proposed by Claude)
 - Settles: T-08, T-09, O-11

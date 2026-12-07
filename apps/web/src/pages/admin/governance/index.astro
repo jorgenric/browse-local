@@ -1,0 +1,248 @@
+---
+// Governance (B-36; decisions 0004, 0011, 0026): the admin roster, region settings, changes waiting their 7 days or
+// stopped by an objection, and the signed-in admin's own affiliations.
+import Base from '../../../layouts/Base.astro';
+import ReasonField from '../../../components/ReasonField.astro';
+import { t, type MessageKey } from '../../../i18n/index.ts';
+import { getSessionUser } from '../../../lib/auth.ts';
+import { currentAdmin } from '../../../lib/admin.ts';
+import { governanceData } from '../../../lib/governance-admin.ts';
+import { getSettings } from '../../../lib/settings.ts';
+
+const who = await currentAdmin(Astro.cookies);
+if (!who) {
+  const user = await getSessionUser(Astro.cookies);
+  if (!user?.complete) return Astro.redirect(`/signin/?next=${encodeURIComponent('/admin/governance/')}`, 303);
+  return Astro.rewrite('/404');
+}
+const { admin } = who;
+const data = await governanceData(admin.id);
+const settings = await getSettings();
+const canPropose = admin.role === 'Region admin' || admin.role === 'Super admin';
+const isSuper = admin.role === 'Super admin';
+const ROLES: string[] = isSuper ? ['Super admin', 'Region admin', 'Moderator', 'Steward'] : ['Region admin', 'Moderator', 'Steward'];
+const q = Astro.url.searchParams;
+const done = q.get('done');
+const error = q.get('error');
+const day = (d: Date) => d.toISOString().slice(0, 10);
+---
+<Base title={t('gov.title')}>
+  <div class="gov">
+    <p class="small"><a href="/admin/">{t('admin.title')}</a></p>
+    <h1>{t('gov.title')}</h1>
+    <p class="muted">{t('gov.lede')}</p>
+    {done && <p class="card notice" role="status">{t(`gov.done.${done}` as MessageKey, { what: q.get('what') ?? '' })}</p>}
+    {error && <p class="card notice form-error" role="alert">{t(`gov.error.${error}` as MessageKey)}</p>}
+
+    <section aria-labelledby="waiting-h">
+      <h2 id="waiting-h">{t('gov.waiting')}</h2>
+      {data.proposals.length === 0 && <p class="muted">{t('gov.none')}</p>}
+      {
+        data.proposals.map(({ p, by, byEmail }) => (
+          <div class="card form">
+            <h3>{p.summary}</h3>
+            <p class="small muted">
+              {p.status === 'objected' ? t('gov.objected') : t('gov.applies', { date: day(p.effectiveAt) })} ·{' '}
+              {t('gov.proposedBy', { name: by ?? byEmail ?? '', reason: p.reason })}
+            </p>
+            {p.objections.map((o) => (
+              <p class="warn small">
+                {o.by}: {o.note}
+              </p>
+            ))}
+            <form method="post" action="/api/admin/governance" class="form">
+              <input type="hidden" name="id" value={p.id} />
+              <ReasonField />
+              <p class="buttons">
+                <button class="btn" type="submit" name="op" value="object">{t('gov.object')}</button>
+                {isSuper && <button class="btn btn-primary" type="submit" name="op" value="apply">{t('gov.apply')}</button>}
+                {(isSuper || p.proposedBy === admin.id) && <button class="btn" type="submit" name="op" value="withdraw">{t('gov.withdraw')}</button>}
+              </p>
+            </form>
+          </div>
+        ))
+      }
+    </section>
+
+    <section aria-labelledby="roster-h">
+      <h2 id="roster-h">{t('gov.roster')}</h2>
+      <ul class="roster">
+        {
+          data.roster.map((r) => (
+            <li class="card">
+              <p>
+                <strong>{r.name ?? r.email}</strong> · {r.role} · {t('gov.home', { home: r.hood ?? r.district ?? t('gov.wholeCommunity') })}
+                {r.endsAt && <span class="small muted"> · {t('gov.until', { date: day(r.endsAt) })}</span>}
+              </p>
+              {canPropose && (isSuper || r.role !== 'Super admin') && r.userId !== admin.id && (
+                <details>
+                  <summary>{t('gov.change')}</summary>
+                  <form method="post" action="/api/admin/governance" class="form">
+                    <input type="hidden" name="userId" value={r.userId} />
+                    <label>
+                      {t('gov.role')}
+                      <select name="role">{ROLES.map((x) => <option selected={x === r.role}>{x}</option>)}</select>
+                    </label>
+                    <label>
+                      {t('gov.homeArea')}
+                      <span class="hint">{t('gov.homeHint')}</span>
+                      <select name="home">
+                        <option value="">{t('gov.wholeCommunity')}</option>
+                        {data.districts.map((d) => <option value={`district:${d.id}`}>{d.name}</option>)}
+                        {data.neighborhoods.map((h) => <option value={`hood:${h.id}`}>{h.name}</option>)}
+                      </select>
+                    </label>
+                    <ReasonField />
+                    <p class="buttons">
+                      <button class="btn" type="submit" name="op" value="change">{t('gov.propose')}</button>
+                      <button class="btn" type="submit" name="op" value="remove">{t('gov.remove')}</button>
+                    </p>
+                  </form>
+                </details>
+              )}
+            </li>
+          ))
+        }
+      </ul>
+      {
+        canPropose && (
+          <form method="post" action="/api/admin/governance" class="card form">
+            <input type="hidden" name="op" value="add" />
+            <h3>{t('gov.add')}</h3>
+            <label>
+              {t('gov.email')}
+              <span class="hint">{t('gov.emailHint')}</span>
+              <input type="email" name="email" required placeholder={t('gov.emailPlaceholder')} />
+            </label>
+            <label>
+              {t('gov.name')}
+              <input name="name" placeholder={t('gov.namePlaceholder')} />
+            </label>
+            <label>
+              {t('gov.role')}
+              <select name="role">{ROLES.map((x) => <option selected={x === 'Moderator'}>{x}</option>)}</select>
+            </label>
+            <label>
+              {t('gov.homeArea')}
+              <span class="hint">{t('gov.homeHint')}</span>
+              <select name="home">
+                <option value="">{t('gov.wholeCommunity')}</option>
+                {data.districts.map((d) => <option value={`district:${d.id}`}>{d.name}</option>)}
+                {data.neighborhoods.map((h) => <option value={`hood:${h.id}`}>{h.name}</option>)}
+              </select>
+            </label>
+            <ReasonField />
+            <p><button class="btn btn-primary" type="submit">{t('gov.propose')}</button></p>
+          </form>
+        )
+      }
+    </section>
+
+    <section aria-labelledby="settings-h">
+      <h2 id="settings-h">{t('gov.settings')}</h2>
+      <form method="post" action="/api/admin/governance" class="card form">
+        <input type="hidden" name="op" value="setting" />
+        <input type="hidden" name="key" value="collectionsIncludeUnclaimed" />
+        <label class="choice">
+          <input type="checkbox" name="value" checked={!!settings.regionSettings.collectionsIncludeUnclaimed} disabled={!canPropose} />
+          {t('gov.setting.collectionsIncludeUnclaimed')}
+        </label>
+        <p class="hint">{t('gov.settingHint')}</p>
+        {
+          canPropose && (
+            <>
+              <ReasonField />
+              <p><button class="btn" type="submit">{t('gov.propose')}</button></p>
+            </>
+          )
+        }
+      </form>
+    </section>
+
+    <section aria-labelledby="aff-h">
+      <h2 id="aff-h">{t('gov.affiliations')}</h2>
+      <p class="muted">{t('gov.affiliationsHint')}</p>
+      <ul class="roster">
+        {
+          data.mine.map((a) => (
+            <li class="card">
+              <form method="post" action="/api/admin/governance" class="inline">
+                <input type="hidden" name="op" value="end" />
+                <input type="hidden" name="id" value={a.id} />
+                <span>
+                  {a.shop ?? a.org} · {a.relationship}
+                </span>
+                <button class="btn" type="submit">{t('gov.end')}</button>
+              </form>
+            </li>
+          ))
+        }
+      </ul>
+      <form method="post" action="/api/admin/governance" class="card form">
+        <input type="hidden" name="op" value="declare" />
+        <label>
+          {t('gov.affShop')}
+          <input name="shop" placeholder={t('gov.affShopPlaceholder')} />
+        </label>
+        <label>
+          {t('gov.affOrg')}
+          <input name="org" placeholder={t('gov.affOrgPlaceholder')} />
+        </label>
+        <label>
+          {t('gov.affRel')}
+          <input name="relationship" required placeholder={t('gov.affRelPlaceholder')} />
+        </label>
+        <p><button class="btn" type="submit">{t('gov.declare')}</button></p>
+      </form>
+    </section>
+  </div>
+</Base>
+<style>
+  .gov {
+    max-width: 760px;
+  }
+  section {
+    margin-top: 1.6rem;
+  }
+  .notice {
+    padding: 0.8rem 1rem;
+  }
+  .card.form {
+    margin: 0.7rem 0;
+  }
+  .card.form .form {
+    padding: 0;
+  }
+  .roster {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: 0.5rem;
+  }
+  .roster li {
+    padding: 0.6rem 0.9rem;
+  }
+  .roster p {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .inline {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.8rem;
+  }
+  .warn {
+    border-left: 4px solid var(--closed);
+    padding-left: 0.6rem;
+  }
+  .buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  h3 {
+    margin: 0 0 0.3rem;
+    font-size: 1.05rem;
+  }
+</style>

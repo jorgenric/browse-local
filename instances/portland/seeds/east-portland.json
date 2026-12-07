@@ -1,0 +1,2094 @@
+{
+  "format": "browse-local-seed/1",
+  "community": {
+    "name": "Portland",
+    "region": "Oregon",
+    "notes": "East Portland. Neighborhoods from the official boundary layer; shops from OpenStreetMap, each checked against its own website where one was listed (facts only). Confirm independence with the Oregon Secretary of State business registry: https://sos.oregon.gov/business/Pages/find.aspx"
+  },
+  "districts": [
+    {
+      "name": "East Portland",
+      "source": "https://www.portlandmaps.com/arcgis/rest/services/Public/Boundaries/MapServer/1"
+    }
+  ],
+  "neighborhoods": [
+    {
+      "name": "Argay Terrace",
+      "district": "East Portland",
+      "source": "https://www.portlandmaps.com/arcgis/rest/services/Public/Boundaries/MapServer/1"
+    },
+    {
+      "name": "Centennial",
+      "district": "East Portland",
+      "source": "https://www.portlandmaps.com/arcgis/rest/services/Public/Boundaries/MapServer/1"
+    },
+    {
+      "name": "Glenfair",
+      "district": "East Portland",
+      "source": "https://www.portlandmaps.com/arcgis/rest/services/Public/Boundaries/MapServer/1"
+    },
+    {
+      "name": "Hazelwood",
+      "district": "East Portland",
+      "source": "https://www.portlandmaps.com/arcgis/rest/services/Public/Boundaries/MapServer/1"
+    },
+    {
+      "name": "Lents",
+      "district": "East Portland",
+      "source": "https://www.portlandmaps.com/arcgis/rest/services/Public/Boundaries/MapServer/1"
+    },
+    {
+      "name": "Mill Park",
+      "district": "East Portland",
+      "source": "https://www.portlandmaps.com/arcgis/rest/services/Public/Boundaries/MapServer/1"
+    },
+    {
+      "name": "Parkrose",
+      "district": "East Portland",
+      "source": "https://www.portlandmaps.com/arcgis/rest/services/Public/Boundaries/MapServer/1"
+    },
+    {
+      "name": "Parkrose Heights",
+      "district": "East Portland",
+      "source": "https://www.portlandmaps.com/arcgis/rest/services/Public/Boundaries/MapServer/1"
+    },
+    {
+      "name": "Pleasant Valley",
+      "district": "East Portland",
+      "source": "https://www.portlandmaps.com/arcgis/rest/services/Public/Boundaries/MapServer/1"
+    },
+    {
+      "name": "Powellhurst-Gilbert",
+      "district": "East Portland",
+      "source": "https://www.portlandmaps.com/arcgis/rest/services/Public/Boundaries/MapServer/1"
+    },
+    {
+      "name": "Russell",
+      "district": "East Portland",
+      "source": "https://www.portlandmaps.com/arcgis/rest/services/Public/Boundaries/MapServer/1"
+    },
+    {
+      "name": "Wilkes",
+      "district": "East Portland",
+      "source": "https://www.portlandmaps.com/arcgis/rest/services/Public/Boundaries/MapServer/1"
+    },
+    {
+      "name": "Woodland Park",
+      "district": "East Portland",
+      "source": "https://www.portlandmaps.com/arcgis/rest/services/Public/Boundaries/MapServer/1"
+    }
+  ],
+  "shops": [
+    {
+      "name": "Parkrose Hardware",
+      "neighborhood": "Parkrose",
+      "category": "tools",
+      "sources": [
+        "https://www.openstreetmap.org/node/1279995573",
+        "https://parkrosehardware.com"
+      ],
+      "presence": "storefront",
+      "lat": 45.559501,
+      "lon": -122.553635,
+      "independent": true,
+      "fit_reason": "shop=doityourself: tools goods also sold by online retailers",
+      "confidence": "high",
+      "address": "10625 Northeast Sandy Boulevard",
+      "city": "Portland",
+      "region": "OR",
+      "kind": "hardware store",
+      "website": "https://parkrosehardware.com",
+      "phone": "+1 503-256-3103"
+    },
+    {
+      "name": "Video Game Wizards",
+      "neighborhood": "Lents",
+      "category": "music",
+      "sources": [
+        "https://www.openstreetmap.org/node/1401319568"
+      ],
+      "presence": "storefront",
+      "lat": 45.477907,
+      "lon": -122.563252,
+      "independent": true,
+      "fit_reason": "shop=hifi: leisure goods also sold by online retailers",
+      "confidence": "medium",
+      "city": "Portland",
+      "region": "OR",
+      "kind": "audio store"
+    },
+    {
+      "name": "Original Steer Meat Market",
+      "neighborhood": "Powellhurst-Gilbert",
+      "category": "food",
+      "sources": [
+        "https://www.openstreetmap.org/node/1790752218"
+      ],
+      "presence": "storefront",
+      "lat": 45.503823,
+      "lon": -122.535606,
+      "independent": true,
+      "fit_reason": "shop=butcher: fresh food; check how much stock is online-substitutable",
+      "confidence": "low",
+      "city": "Portland",
+      "region": "OR",
+      "kind": "butcher",
+      "notes": "Flagged for review: shop=butcher: fresh food; check how much stock is online-substitutable"
+    },
+    {
+      "name": "Gateway Hardware",
+      "neighborhood": "Hazelwood",
+      "category": "tools",
+      "sources": [
+        "https://www.openstreetmap.org/node/3526812349"
+      ],
+      "presence": "storefront",
+      "lat": 45.533349,
+      "lon": -122.555189,
+      "independent": true,
+      "fit_reason": "Independently owned True Value member store; hardware, feed and garden supplies (manual)",
+      "confidence": "medium",
+      "address": "10414 Northeast Halsey Street",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97220",
+      "kind": "hardware store"
+    },
+    {
+      "name": "Illusion Florist & Events",
+      "neighborhood": "Hazelwood",
+      "category": "plants",
+      "sources": [
+        "https://www.openstreetmap.org/node/3725211239"
+      ],
+      "presence": "storefront",
+      "lat": 45.5192,
+      "lon": -122.537035,
+      "independent": true,
+      "fit_reason": "shop=florist: service-led; check how much stock is online-substitutable",
+      "confidence": "low",
+      "address": "12231 Southeast Stark Street",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97233",
+      "kind": "florist",
+      "notes": "Flagged for review: shop=florist: service-led; check how much stock is online-substitutable"
+    },
+    {
+      "name": "ABC Produce",
+      "neighborhood": "Powellhurst-Gilbert",
+      "category": "food",
+      "sources": [
+        "https://www.openstreetmap.org/node/3729709194"
+      ],
+      "presence": "storefront",
+      "lat": 45.497826,
+      "lon": -122.568868,
+      "independent": true,
+      "fit_reason": "shop=supermarket: everyday goods also sold by online retailers",
+      "confidence": "medium",
+      "address": "9151 Southeast Powell Boulevard",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97266",
+      "kind": "grocery"
+    },
+    {
+      "name": "Longs Seafood Market",
+      "neighborhood": "Powellhurst-Gilbert",
+      "category": "food",
+      "sources": [
+        "https://www.openstreetmap.org/node/3729709195"
+      ],
+      "presence": "storefront",
+      "lat": 45.497802,
+      "lon": -122.568758,
+      "independent": true,
+      "fit_reason": "shop=seafood: fresh food; check how much stock is online-substitutable",
+      "confidence": "low",
+      "address": "9191 Southeast Powell Boulevard",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97266",
+      "kind": "seafood market",
+      "notes": "Flagged for review: shop=seafood: fresh food; check how much stock is online-substitutable"
+    },
+    {
+      "name": "Fabrics For Less",
+      "neighborhood": "Powellhurst-Gilbert",
+      "category": "crafts",
+      "sources": [
+        "https://www.openstreetmap.org/node/3729750248"
+      ],
+      "presence": "storefront",
+      "lat": 45.497236,
+      "lon": -122.53844,
+      "independent": true,
+      "fit_reason": "shop=fabric: style goods also sold by online retailers",
+      "confidence": "medium",
+      "address": "12111 Southeast Powell Boulevard",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97266",
+      "kind": "fabric store"
+    },
+    {
+      "name": "Family Pet",
+      "neighborhood": "Hazelwood",
+      "category": "pets",
+      "sources": [
+        "https://www.openstreetmap.org/node/3883962289"
+      ],
+      "presence": "storefront",
+      "lat": 45.53323,
+      "lon": -122.539664,
+      "independent": true,
+      "fit_reason": "shop=pet: everyday goods also sold by online retailers",
+      "confidence": "medium",
+      "address": "11916 Northeast Halsey Street",
+      "city": "Portland",
+      "region": "OR",
+      "kind": "pet store",
+      "website": "http://www.portlandfamilypet.com",
+      "notes": "Website not reached"
+    },
+    {
+      "name": "Fubonn Supermarket",
+      "neighborhood": "Powellhurst-Gilbert",
+      "category": "food",
+      "sources": [
+        "https://www.openstreetmap.org/node/4240212169"
+      ],
+      "presence": "storefront",
+      "lat": 45.501832,
+      "lon": -122.576331,
+      "independent": true,
+      "fit_reason": "shop=supermarket: everyday goods also sold by online retailers",
+      "confidence": "medium",
+      "city": "Portland",
+      "region": "OR",
+      "kind": "grocery"
+    },
+    {
+      "name": "Hong Fat Asian Food",
+      "neighborhood": "Parkrose",
+      "category": "food",
+      "sources": [
+        "https://www.openstreetmap.org/node/4283496189"
+      ],
+      "presence": "storefront",
+      "lat": 45.555589,
+      "lon": -122.561495,
+      "independent": true,
+      "fit_reason": "Independent Asian grocer: may fit as a specialty food shop (manual)",
+      "confidence": "low",
+      "city": "Portland",
+      "region": "OR",
+      "kind": "grocery",
+      "notes": "Flagged for review: Independent Asian grocer: may fit as a specialty food shop (manual)"
+    },
+    {
+      "name": "Su Casa Super Mercado",
+      "neighborhood": "Centennial",
+      "category": "food",
+      "sources": [
+        "https://www.openstreetmap.org/node/4878638133"
+      ],
+      "presence": "storefront",
+      "lat": 45.518372,
+      "lon": -122.498284,
+      "independent": true,
+      "fit_reason": "shop=supermarket: everyday goods also sold by online retailers",
+      "confidence": "medium",
+      "address": "16100 Southeast Stark Street",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97233",
+      "kind": "grocery"
+    },
+    {
+      "name": "Tech R Us",
+      "neighborhood": "Hazelwood",
+      "category": "tech",
+      "sources": [
+        "https://www.openstreetmap.org/node/4914093513",
+        "https://www.techrus.net/"
+      ],
+      "presence": "storefront",
+      "lat": 45.524739,
+      "lon": -122.539107,
+      "independent": true,
+      "fit_reason": "shop=mobile_phone: tech goods also sold by online retailers",
+      "confidence": "high",
+      "address": "11962 Northeast Glisan Street",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97220",
+      "kind": "phone store",
+      "website": "https://www.techrus.net/",
+      "phone": "+1-503-384-2415",
+      "hours": "Monday-Friday : 10:00 AM - 7:30 PM; Saturday : 11:00 AM - 7:00 PM"
+    },
+    {
+      "name": "Heart's Decor",
+      "neighborhood": "Hazelwood",
+      "category": "kitchen",
+      "sources": [
+        "https://www.openstreetmap.org/node/5154013330",
+        "https://www.sosmoves.com/consignment"
+      ],
+      "presence": "storefront",
+      "lat": 45.533308,
+      "lon": -122.553192,
+      "independent": true,
+      "fit_reason": "shop=houseware: home goods also sold by online retailers",
+      "confidence": "high",
+      "city": "Portland",
+      "region": "OR",
+      "kind": "housewares store",
+      "website": "https://www.sosmoves.com/consignment",
+      "phone": "+1 503-254-0514",
+      "hours": "Saturday : 11:00- 5:00 pm; Sunday 11:00 am to 4:00 pm"
+    },
+    {
+      "name": "Consignment Store",
+      "neighborhood": "Hazelwood",
+      "category": "vintage",
+      "sources": [
+        "https://www.openstreetmap.org/node/5154013331"
+      ],
+      "presence": "storefront",
+      "lat": 45.533311,
+      "lon": -122.553362,
+      "independent": true,
+      "fit_reason": "shop=second_hand: used goods also sold by online retailers",
+      "confidence": "medium",
+      "city": "Portland",
+      "region": "OR",
+      "kind": "secondhand shop"
+    },
+    {
+      "name": "Anna's Flowers",
+      "neighborhood": "Powellhurst-Gilbert",
+      "category": "plants",
+      "sources": [
+        "https://www.openstreetmap.org/node/5879790224"
+      ],
+      "presence": "storefront",
+      "lat": 45.504448,
+      "lon": -122.575275,
+      "independent": true,
+      "fit_reason": "shop=florist: service-led; check how much stock is online-substitutable",
+      "confidence": "low",
+      "address": "8480 Southeast Division Street",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97266",
+      "kind": "florist",
+      "notes": "Flagged for review: shop=florist: service-led; check how much stock is online-substitutable"
+    },
+    {
+      "name": "A1 Bird Bath",
+      "neighborhood": "Powellhurst-Gilbert",
+      "category": "home",
+      "sources": [
+        "https://www.openstreetmap.org/node/5879869958",
+        "https://portlandgardendecor.com/"
+      ],
+      "presence": "storefront",
+      "lat": 45.504394,
+      "lon": -122.574492,
+      "independent": true,
+      "fit_reason": "shop=garden_furniture: home goods also sold by online retailers",
+      "confidence": "high",
+      "address": "8560 Southeast Division Street",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97266",
+      "kind": "patio furniture store",
+      "website": "https://portlandgardendecor.com/",
+      "phone": "+1 503-235-0404"
+    },
+    {
+      "name": "Miller Paint Company",
+      "neighborhood": "Powellhurst-Gilbert",
+      "category": "tools",
+      "sources": [
+        "https://www.openstreetmap.org/node/5899822006",
+        "https://www.millerpaint.com/"
+      ],
+      "presence": "storefront",
+      "lat": 45.503973,
+      "lon": -122.559384,
+      "independent": true,
+      "fit_reason": "shop=paint: tools goods also sold by online retailers",
+      "confidence": "high",
+      "address": "10114 Southeast Division Street",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97266",
+      "kind": "paint store",
+      "website": "https://www.millerpaint.com/",
+      "phone": "+1 800-452-2315"
+    },
+    {
+      "name": "Bloom Garden Supply",
+      "neighborhood": "Hazelwood",
+      "category": "plants",
+      "sources": [
+        "https://www.openstreetmap.org/node/5899928317",
+        "https://www.bloomgardensupply.com/"
+      ],
+      "presence": "storefront",
+      "lat": 45.504679,
+      "lon": -122.558463,
+      "independent": true,
+      "fit_reason": "shop=garden_centre: tools goods also sold by online retailers",
+      "confidence": "high",
+      "address": "10209 Southeast Division Street",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97266",
+      "kind": "garden store",
+      "website": "https://www.bloomgardensupply.com/",
+      "phone": "+1 971-255-1336",
+      "hours": "Mon – Fri 9:00 am – 6:00 pm; Sat – Sun 10:00 am – 5:00 pm"
+    },
+    {
+      "name": "Yadanar Halal Market",
+      "neighborhood": "Powellhurst-Gilbert",
+      "category": "food",
+      "sources": [
+        "https://www.openstreetmap.org/node/5905021443"
+      ],
+      "presence": "storefront",
+      "lat": 45.503824,
+      "lon": -122.535505,
+      "independent": true,
+      "fit_reason": "shop=grocery: everyday goods also sold by online retailers",
+      "confidence": "medium",
+      "address": "12350 Southeast Division Street",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97236",
+      "kind": "grocery"
+    },
+    {
+      "name": "Europa PDX",
+      "neighborhood": "Hazelwood",
+      "category": "food",
+      "sources": [
+        "https://www.openstreetmap.org/node/5906580353",
+        "http://europapdx.com/"
+      ],
+      "presence": "storefront",
+      "lat": 45.519376,
+      "lon": -122.512241,
+      "independent": true,
+      "fit_reason": "shop=supermarket: everyday goods also sold by online retailers",
+      "confidence": "high",
+      "city": "Portland",
+      "region": "OR",
+      "kind": "grocery",
+      "website": "http://europapdx.com/"
+    },
+    {
+      "name": "Pacific Golf & Turf",
+      "neighborhood": "Hazelwood",
+      "category": "outdoors",
+      "sources": [
+        "https://www.openstreetmap.org/node/5906612185"
+      ],
+      "presence": "storefront",
+      "lat": 45.519743,
+      "lon": -122.512652,
+      "independent": true,
+      "fit_reason": "shop=sports: leisure goods also sold by online retailers",
+      "confidence": "medium",
+      "city": "Portland",
+      "region": "OR",
+      "kind": "sporting goods store",
+      "website": "https://www.pacificgolfturf.com/",
+      "notes": "Website not reached"
+    },
+    {
+      "name": "Far West Restaurant Equipment",
+      "neighborhood": "Hazelwood",
+      "category": "tools",
+      "sources": [
+        "https://www.openstreetmap.org/node/5906624629"
+      ],
+      "presence": "storefront",
+      "lat": 45.519507,
+      "lon": -122.514229,
+      "independent": true,
+      "fit_reason": "Sells mainly to restaurants; check whether households shop there (manual)",
+      "confidence": "low",
+      "city": "Portland",
+      "region": "OR",
+      "kind": "building supplier",
+      "website": "https://far-west-restaurant-equipment.business.site/",
+      "notes": "Flagged for review: Sells mainly to restaurants; check whether households shop there (manual); Website not reached"
+    },
+    {
+      "name": "Happy Deli",
+      "neighborhood": "Centennial",
+      "category": "food",
+      "sources": [
+        "https://www.openstreetmap.org/node/6173630871"
+      ],
+      "presence": "storefront",
+      "lat": 45.504099,
+      "lon": -122.49634,
+      "independent": true,
+      "fit_reason": "shop=deli: fresh food; check how much stock is online-substitutable",
+      "confidence": "low",
+      "address": "2602 Southeast 162nd Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97236",
+      "kind": "deli",
+      "notes": "Flagged for review: shop=deli: fresh food; check how much stock is online-substitutable"
+    },
+    {
+      "name": "Josephs Cafe Deli",
+      "neighborhood": "Hazelwood",
+      "category": "food",
+      "sources": [
+        "https://www.openstreetmap.org/node/6217825428"
+      ],
+      "presence": "storefront",
+      "lat": 45.533202,
+      "lon": -122.548257,
+      "independent": true,
+      "fit_reason": "shop=deli: fresh food; check how much stock is online-substitutable",
+      "confidence": "low",
+      "address": "11120 Northeast Halsey Street",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97220",
+      "kind": "deli",
+      "notes": "Flagged for review: shop=deli: fresh food; check how much stock is online-substitutable"
+    },
+    {
+      "name": "Josephs Cafe Deli",
+      "neighborhood": "Hazelwood",
+      "category": "food",
+      "sources": [
+        "https://www.openstreetmap.org/node/6217826496"
+      ],
+      "presence": "storefront",
+      "lat": 45.533336,
+      "lon": -122.550706,
+      "independent": true,
+      "fit_reason": "shop=deli: fresh food; check how much stock is online-substitutable",
+      "confidence": "low",
+      "address": "10812 Northeast Halsey Street",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97220",
+      "kind": "deli",
+      "notes": "Flagged for review: shop=deli: fresh food; check how much stock is online-substitutable"
+    },
+    {
+      "name": "Lucky Spot",
+      "neighborhood": "Glenfair",
+      "category": "food",
+      "sources": [
+        "https://www.openstreetmap.org/node/6235132746"
+      ],
+      "presence": "storefront",
+      "lat": 45.519931,
+      "lon": -122.510158,
+      "independent": true,
+      "fit_reason": "shop=deli: fresh food; check how much stock is online-substitutable",
+      "confidence": "low",
+      "address": "14919 Southeast Stark Street",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97233",
+      "kind": "deli",
+      "phone": "+1-503-256-7768",
+      "notes": "Flagged for review: shop=deli: fresh food; check how much stock is online-substitutable"
+    },
+    {
+      "name": "Lucky Spin Deli",
+      "neighborhood": "Lents",
+      "category": "food",
+      "sources": [
+        "https://www.openstreetmap.org/node/6235133577"
+      ],
+      "presence": "storefront",
+      "lat": 45.479125,
+      "lon": -122.570346,
+      "independent": true,
+      "fit_reason": "shop=deli: fresh food; check how much stock is online-substitutable",
+      "confidence": "low",
+      "address": "9004 Southeast Woodstock Boulevard",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97266",
+      "kind": "deli",
+      "notes": "Flagged for review: shop=deli: fresh food; check how much stock is online-substitutable"
+    },
+    {
+      "name": "Community Appliances",
+      "neighborhood": "Hazelwood",
+      "category": "kitchen",
+      "sources": [
+        "https://www.openstreetmap.org/node/6309091036",
+        "http://www.community-appliances.com"
+      ],
+      "presence": "storefront",
+      "lat": 45.51929,
+      "lon": -122.538934,
+      "independent": true,
+      "fit_reason": "shop=appliance: home goods also sold by online retailers",
+      "confidence": "high",
+      "address": "12035 Southeast Stark Street",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97216",
+      "kind": "appliance store",
+      "website": "http://www.community-appliances.com"
+    },
+    {
+      "name": "Stark Street Lawn & Garden",
+      "neighborhood": "Hazelwood",
+      "category": "plants",
+      "sources": [
+        "https://www.openstreetmap.org/node/6311212034"
+      ],
+      "presence": "storefront",
+      "lat": 45.519233,
+      "lon": -122.54108,
+      "independent": true,
+      "fit_reason": "shop=agrarian: tools goods also sold by online retailers",
+      "confidence": "medium",
+      "address": "11827 Southeast Stark Street",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97216",
+      "kind": "garden and farm store",
+      "website": "https://www.starkstreet.com/",
+      "notes": "Website not reached"
+    },
+    {
+      "name": "Teso Life",
+      "neighborhood": "Hazelwood",
+      "category": "kitchen",
+      "sources": [
+        "https://www.openstreetmap.org/node/6316597788"
+      ],
+      "presence": "storefront",
+      "lat": 45.517149,
+      "lon": -122.555039,
+      "independent": true,
+      "fit_reason": "shop=houseware: home goods also sold by online retailers",
+      "confidence": "medium",
+      "address": "10548 Southeast Washington Street",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97216",
+      "kind": "housewares store"
+    },
+    {
+      "name": "Top To Bottom",
+      "neighborhood": "Lents",
+      "category": "style",
+      "sources": [
+        "https://www.openstreetmap.org/node/6323407889"
+      ],
+      "presence": "storefront",
+      "lat": 45.483319,
+      "lon": -122.577576,
+      "independent": true,
+      "fit_reason": "shop=clothes: style goods also sold by online retailers",
+      "confidence": "medium",
+      "address": "5420 Southeast 82nd Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97266",
+      "kind": "clothing store",
+      "website": "https://top-to-bottom-one-stop-shopping.business.site/",
+      "hours": "Mo-Sa 10:00-21:00; Su 10:00-19:00",
+      "notes": "Website not reached"
+    },
+    {
+      "name": "Rising Sun Koi",
+      "neighborhood": "Lents",
+      "category": "pets",
+      "sources": [
+        "https://www.openstreetmap.org/node/6323502907"
+      ],
+      "presence": "storefront",
+      "lat": 45.481234,
+      "lon": -122.572661,
+      "independent": true,
+      "fit_reason": "shop=pet: everyday goods also sold by online retailers",
+      "confidence": "medium",
+      "address": "8721 Southeast Foster Road",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97266",
+      "kind": "pet store"
+    },
+    {
+      "name": "El Patron Elegante",
+      "neighborhood": "Lents",
+      "category": "style",
+      "sources": [
+        "https://www.openstreetmap.org/node/6340299914"
+      ],
+      "presence": "storefront",
+      "lat": 45.476199,
+      "lon": -122.57866,
+      "independent": true,
+      "fit_reason": "shop=clothes: style goods also sold by online retailers",
+      "confidence": "medium",
+      "city": "Portland",
+      "region": "OR",
+      "kind": "clothing store"
+    },
+    {
+      "name": "VIP Flowers",
+      "neighborhood": "Lents",
+      "category": "plants",
+      "sources": [
+        "https://www.openstreetmap.org/node/6358980767",
+        "https://www.vipflowerspdx.com/"
+      ],
+      "presence": "storefront",
+      "lat": 45.495834,
+      "lon": -122.549687,
+      "independent": true,
+      "fit_reason": "shop=florist: service-led; check how much stock is online-substitutable",
+      "confidence": "low",
+      "address": "11050 Southeast Powell Boulevard",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97266",
+      "kind": "florist",
+      "website": "https://www.vipflowerspdx.com/",
+      "phone": "+1 503-760-1000",
+      "hours": "Tu-Sa 10:00-18:00;  off",
+      "notes": "Flagged for review: shop=florist: service-led; check how much stock is online-substitutable"
+    },
+    {
+      "name": "Imperial Euro Market",
+      "neighborhood": "Lents",
+      "category": "food",
+      "sources": [
+        "https://www.openstreetmap.org/node/6358993968"
+      ],
+      "presence": "storefront",
+      "lat": 45.496002,
+      "lon": -122.549815,
+      "independent": true,
+      "fit_reason": "shop=supermarket: everyday goods also sold by online retailers",
+      "confidence": "medium",
+      "address": "11050 Southeast Powell Boulevard",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97266",
+      "kind": "grocery"
+    },
+    {
+      "name": "Money Market Pawn Shop",
+      "neighborhood": "Powellhurst-Gilbert",
+      "category": "vintage",
+      "sources": [
+        "https://www.openstreetmap.org/node/6359455379",
+        "https://www.moneymarketpawn.com/"
+      ],
+      "presence": "storefront",
+      "lat": 45.498154,
+      "lon": -122.523292,
+      "independent": true,
+      "fit_reason": "shop=pawnbroker: used goods also sold by online retailers",
+      "confidence": "high",
+      "address": "13607 Southeast Powell Boulevard",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97236",
+      "kind": "pawn shop",
+      "website": "https://www.moneymarketpawn.com/",
+      "phone": "+1 503-760-6052",
+      "hours": "Mo-Fr 10:00-18:00; Sa 10:00-17:00"
+    },
+    {
+      "name": "Powell Garden Supply",
+      "neighborhood": "Powellhurst-Gilbert",
+      "category": "plants",
+      "sources": [
+        "https://www.openstreetmap.org/node/6359467368"
+      ],
+      "presence": "storefront",
+      "lat": 45.497386,
+      "lon": -122.535271,
+      "independent": true,
+      "fit_reason": "shop=garden_centre: tools goods also sold by online retailers",
+      "confidence": "medium",
+      "address": "12415 Southeast Powell Boulevard",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97236",
+      "kind": "garden store",
+      "website": "http://www.powellgardensupply.com",
+      "notes": "Website not reached"
+    },
+    {
+      "name": "GadgetFix",
+      "neighborhood": "Hazelwood",
+      "category": "tech",
+      "sources": [
+        "https://www.openstreetmap.org/node/6781809152"
+      ],
+      "presence": "storefront",
+      "lat": 45.515804,
+      "lon": -122.563337,
+      "independent": true,
+      "fit_reason": "Device repair shop; check how much it sells (manual)",
+      "confidence": "low",
+      "city": "Portland",
+      "region": "OR",
+      "kind": "electronics store",
+      "notes": "Flagged for review: Device repair shop; check how much it sells (manual)"
+    },
+    {
+      "name": "Lily Market Deli",
+      "neighborhood": "Parkrose Heights",
+      "category": "food",
+      "sources": [
+        "https://www.openstreetmap.org/node/8600791355"
+      ],
+      "presence": "storefront",
+      "lat": 45.533817,
+      "lon": -122.549701,
+      "independent": true,
+      "fit_reason": "shop=deli: fresh food; check how much stock is online-substitutable",
+      "confidence": "low",
+      "city": "Portland",
+      "region": "OR",
+      "kind": "deli",
+      "website": "http://lily-market.com/deli.html",
+      "notes": "Flagged for review: shop=deli: fresh food; check how much stock is online-substitutable; Website not reached"
+    },
+    {
+      "name": "Tidee-Didee Diaper Service & Natural Baby Boutique",
+      "neighborhood": "Lents",
+      "category": "kids",
+      "sources": [
+        "https://www.openstreetmap.org/node/8723162936",
+        "https://tideedidee.com/"
+      ],
+      "presence": "storefront",
+      "lat": 45.478962,
+      "lon": -122.568827,
+      "independent": true,
+      "fit_reason": "shop=baby_goods: everyday goods also sold by online retailers",
+      "confidence": "high",
+      "address": "6011 Southeast 92nd Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97266",
+      "kind": "baby store",
+      "website": "https://tideedidee.com/",
+      "phone": "+1 503-777-3856",
+      "hours": "Mon-Wed 8:30 AM – 2:30 PM; Friday 9 AM – 12:00 PM; Thur, Sat, Sun Closed"
+    },
+    {
+      "name": "PACS Thrift Store",
+      "neighborhood": "Hazelwood",
+      "category": "home",
+      "sources": [
+        "https://www.openstreetmap.org/node/9044592917"
+      ],
+      "presence": "storefront",
+      "lat": 45.53321,
+      "lon": -122.549475,
+      "independent": true,
+      "fit_reason": "shop=variety_store: everyday goods also sold by online retailers",
+      "confidence": "medium",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97220",
+      "kind": "variety store",
+      "website": "https://www.pacsonline.org/pacs-thrift-stores/",
+      "phone": "+1-503-252-8500",
+      "hours": "Su 11:00-16:00; Mo-We 09:00-17:00; Th 09:00-19:00; Fr 09:00-14:30",
+      "notes": "Website not reached"
+    },
+    {
+      "name": "Genuine Bumpers",
+      "neighborhood": "Parkrose",
+      "category": "tools",
+      "sources": [
+        "https://www.openstreetmap.org/node/10764876005",
+        "http://www.genuinebumper.com/"
+      ],
+      "presence": "storefront",
+      "lat": 45.559473,
+      "lon": -122.556854,
+      "independent": true,
+      "fit_reason": "shop=car_parts: tools goods also sold by online retailers",
+      "confidence": "high",
+      "address": "10279 Northeast Sandy Boulevard",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97220",
+      "kind": "auto parts store",
+      "website": "http://www.genuinebumper.com/"
+    },
+    {
+      "name": "Meianna Bakery",
+      "neighborhood": "Powellhurst-Gilbert",
+      "category": "food",
+      "sources": [
+        "https://www.openstreetmap.org/node/10798182350"
+      ],
+      "presence": "storefront",
+      "lat": 45.501375,
+      "lon": -122.576471,
+      "independent": true,
+      "fit_reason": "shop=bakery: fresh food; check how much stock is online-substitutable",
+      "confidence": "low",
+      "city": "Portland",
+      "region": "OR",
+      "kind": "bakery",
+      "hours": "09:00-17:00; We off",
+      "notes": "Flagged for review: shop=bakery: fresh food; check how much stock is online-substitutable"
+    },
+    {
+      "name": "Studio Buda",
+      "neighborhood": "Powellhurst-Gilbert",
+      "category": "style",
+      "sources": [
+        "https://www.openstreetmap.org/node/10798182351"
+      ],
+      "presence": "storefront",
+      "lat": 45.501373,
+      "lon": -122.576584,
+      "independent": true,
+      "fit_reason": "shop=clothes: style goods also sold by online retailers",
+      "confidence": "medium",
+      "city": "Portland",
+      "region": "OR",
+      "kind": "clothing store",
+      "hours": "11:00-18:00"
+    },
+    {
+      "name": "Bike Works by p:ear",
+      "neighborhood": "Hazelwood",
+      "category": "outdoors",
+      "sources": [
+        "https://www.openstreetmap.org/node/10981687905",
+        "https://bikeworkspdx.org/"
+      ],
+      "presence": "storefront",
+      "lat": 45.519333,
+      "lon": -122.517771,
+      "independent": true,
+      "fit_reason": "shop=bicycle: leisure goods also sold by online retailers",
+      "confidence": "high",
+      "address": "14127 Southeast Stark Street",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97233",
+      "kind": "bike shop",
+      "website": "https://bikeworkspdx.org/",
+      "phone": "+1-971-867-2965",
+      "hours": "We-Fr 11:00-17:00; Sa 10:00-16:00"
+    },
+    {
+      "name": "Park West Golf",
+      "neighborhood": "Hazelwood",
+      "category": "outdoors",
+      "sources": [
+        "https://www.openstreetmap.org/node/11254432547",
+        "https://www.parwestgolf.com/"
+      ],
+      "presence": "storefront",
+      "lat": 45.53311,
+      "lon": -122.543569,
+      "independent": true,
+      "fit_reason": "shop=sports: leisure goods also sold by online retailers",
+      "confidence": "high",
+      "address": "11616 Northeast Halsey Street",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97220",
+      "kind": "sporting goods store",
+      "website": "https://www.parwestgolf.com/",
+      "phone": "+1-503-408-1216",
+      "hours": "Mo-Sa 10:00-17:00"
+    },
+    {
+      "name": "Remote Control Hobbies",
+      "neighborhood": "Hazelwood",
+      "category": "kids",
+      "sources": [
+        "https://www.openstreetmap.org/node/11254434040"
+      ],
+      "presence": "storefront",
+      "lat": 45.533346,
+      "lon": -122.535419,
+      "independent": true,
+      "fit_reason": "shop=toys: leisure goods also sold by online retailers",
+      "confidence": "medium",
+      "city": "Portland",
+      "region": "OR",
+      "kind": "toy store",
+      "website": "https://shop.pdxrchobbies.com",
+      "notes": "Website not reached"
+    },
+    {
+      "name": "Benjamin Moore",
+      "neighborhood": "Parkrose Heights",
+      "category": "tools",
+      "sources": [
+        "https://www.openstreetmap.org/node/11254446442"
+      ],
+      "presence": "storefront",
+      "lat": 45.533822,
+      "lon": -122.549304,
+      "independent": true,
+      "fit_reason": "Named only 'Benjamin Moore'; may be an independent paint dealer, so check ownership (manual)",
+      "confidence": "low",
+      "city": "Portland",
+      "region": "OR",
+      "kind": "hardware store",
+      "notes": "Flagged for review: Named only 'Benjamin Moore'; may be an independent paint dealer, so check ownership (manual)"
+    },
+    {
+      "name": "Time Capsule",
+      "neighborhood": "Parkrose Heights",
+      "category": "home",
+      "sources": [
+        "https://www.openstreetmap.org/node/11254446537"
+      ],
+      "presence": "storefront",
+      "lat": 45.533815,
+      "lon": -122.549223,
+      "independent": true,
+      "fit_reason": "shop=gift: everyday goods also sold by online retailers",
+      "confidence": "medium",
+      "city": "Portland",
+      "region": "OR",
+      "kind": "gift shop"
+    },
+    {
+      "name": "DeWhitt",
+      "neighborhood": "Argay Terrace",
+      "category": "kitchen",
+      "sources": [
+        "https://www.openstreetmap.org/node/11687943301"
+      ],
+      "presence": "storefront",
+      "lat": 45.564512,
+      "lon": -122.533136,
+      "independent": true,
+      "fit_reason": "shop=appliance: home goods also sold by online retailers",
+      "confidence": "medium",
+      "city": "Portland",
+      "region": "OR",
+      "kind": "appliance store"
+    },
+    {
+      "name": "NW ProGear",
+      "neighborhood": "Lents",
+      "category": "outdoors",
+      "sources": [
+        "https://www.openstreetmap.org/node/12290633207",
+        "https://www.nwprogear.com/"
+      ],
+      "presence": "storefront",
+      "lat": 45.480055,
+      "lon": -122.568915,
+      "independent": true,
+      "fit_reason": "shop=bicycle: leisure goods also sold by online retailers",
+      "confidence": "high",
+      "address": "9185 Southeast Foster Road",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97266",
+      "kind": "bike shop",
+      "website": "https://www.nwprogear.com/",
+      "phone": "+1-503-901-9546",
+      "hours": "Su-Th 10:00-18:00"
+    },
+    {
+      "name": "Crary Shoes",
+      "neighborhood": "Parkrose",
+      "category": "style",
+      "sources": [
+        "https://www.openstreetmap.org/node/12903816942",
+        "https://www.craryshoes.com"
+      ],
+      "presence": "storefront",
+      "lat": 45.569124,
+      "lon": -122.539376,
+      "independent": true,
+      "fit_reason": "shop=shoes: style goods also sold by online retailers",
+      "confidence": "high",
+      "address": "12035 Northeast Glenn Widing Drive",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97220-9050",
+      "kind": "shoe store",
+      "website": "https://www.craryshoes.com",
+      "phone": "+1-503-253-8984",
+      "hours": "Mo-Th 08:30-16:30; Fr 08:30-15:30"
+    },
+    {
+      "name": "Batteries Plus",
+      "neighborhood": "Lents",
+      "category": "tech",
+      "sources": [
+        "https://www.openstreetmap.org/node/12919659781",
+        "https://www.batteriesplus.com/store-locator/or/portland/batteries-plus-213"
+      ],
+      "presence": "storefront",
+      "lat": 45.487727,
+      "lon": -122.578634,
+      "independent": true,
+      "fit_reason": "shop=electronics: tech goods also sold by online retailers",
+      "confidence": "high",
+      "address": "4812 Southeast 82nd Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97266",
+      "kind": "electronics store",
+      "website": "https://www.batteriesplus.com/store-locator/or/portland/batteries-plus-213",
+      "phone": "+1 503-771-1377",
+      "hours": "Mo-Fr 08:00-18:30; Sa 09:00-18:00; Su 10:00-18:00"
+    },
+    {
+      "name": "The Gilded Anvil",
+      "neighborhood": "Lents",
+      "category": "style",
+      "sources": [
+        "https://www.openstreetmap.org/node/13323362015",
+        "https://www.thegildedanvil.com/"
+      ],
+      "presence": "storefront",
+      "lat": 45.480188,
+      "lon": -122.568432,
+      "independent": true,
+      "fit_reason": "shop=jewelry: style goods also sold by online retailers",
+      "confidence": "high",
+      "address": "5826 Southeast 92nd Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97266",
+      "kind": "jewelry store",
+      "website": "https://www.thegildedanvil.com/",
+      "phone": "+1-971-337-5095",
+      "hours": "Tu-Su 12:00-18:00"
+    },
+    {
+      "name": "Namaste Indian Bazaar",
+      "neighborhood": "Hazelwood",
+      "category": "food",
+      "sources": [
+        "https://www.openstreetmap.org/node/13347130901",
+        "https://www.namasteindiancusine.com/indian-bazaar"
+      ],
+      "presence": "storefront",
+      "lat": 45.53336,
+      "lon": -122.556601,
+      "independent": true,
+      "fit_reason": "shop=supermarket: everyday goods also sold by online retailers",
+      "confidence": "high",
+      "address": "10306 Northeast Halsey Street",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97220",
+      "kind": "grocery",
+      "website": "https://www.namasteindiancusine.com/indian-bazaar",
+      "phone": "+15032531380",
+      "hours": "Mo-Su 09:00-21:00"
+    },
+    {
+      "name": "Just Tea",
+      "neighborhood": "Mill Park",
+      "category": "food",
+      "sources": [
+        "https://www.openstreetmap.org/node/13477856001"
+      ],
+      "presence": "storefront",
+      "lat": 45.515499,
+      "lon": -122.538053,
+      "independent": true,
+      "fit_reason": "shop=tea: food goods also sold by online retailers",
+      "confidence": "medium",
+      "address": "1045 Southeast 122nd Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97233",
+      "kind": "tea shop"
+    },
+    {
+      "name": "Zoiglhaus Brewing",
+      "neighborhood": "Lents",
+      "category": "food",
+      "sources": [
+        "https://www.openstreetmap.org/node/13851166945"
+      ],
+      "presence": "storefront",
+      "lat": 45.480922,
+      "lon": -122.568366,
+      "independent": true,
+      "fit_reason": "craft=brewery: may be a local maker selling goods",
+      "confidence": "low",
+      "city": "Portland",
+      "region": "OR",
+      "kind": "brewery",
+      "notes": "Flagged for review: craft=brewery: may be a local maker selling goods"
+    },
+    {
+      "name": "Archive Portland",
+      "neighborhood": "Lents",
+      "category": "plants",
+      "sources": [
+        "https://www.openstreetmap.org/node/13900388401",
+        "https://www.archivedispensary.com/"
+      ],
+      "presence": "storefront",
+      "lat": 45.476697,
+      "lon": -122.55319,
+      "independent": true,
+      "fit_reason": "shop=garden_centre: tools goods also sold by online retailers",
+      "confidence": "high",
+      "address": "10645 Southeast Henry Street",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97266",
+      "kind": "garden store",
+      "website": "https://www.archivedispensary.com/",
+      "phone": "+1 503-719-4229",
+      "hours": "Mo 09:00-21:00; Tu 09:00-21:00; We 09:00-21:00; Th 09:00-21:00; Fr 09:00-21:00; Sa 09:00-21:00; Su 09:00-21:00"
+    },
+    {
+      "name": "Chaos Shop",
+      "neighborhood": "Lents",
+      "category": "home",
+      "sources": [
+        "https://www.openstreetmap.org/node/14016475901"
+      ],
+      "presence": "storefront",
+      "lat": 45.491279,
+      "lon": -122.574534,
+      "independent": true,
+      "fit_reason": "shop=variety_store: everyday goods also sold by online retailers",
+      "confidence": "medium",
+      "address": "Southeast 82nd Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "kind": "variety store",
+      "hours": "Th-Tu 11:00-19:00"
+    },
+    {
+      "name": "Rose City Reads",
+      "neighborhood": "Hazelwood",
+      "category": "books",
+      "sources": [
+        "https://www.openstreetmap.org/node/14016692740",
+        "https://www.friends-library.org/rose-city-reads"
+      ],
+      "presence": "storefront",
+      "lat": 45.524801,
+      "lon": -122.538888,
+      "independent": true,
+      "fit_reason": "shop=books: leisure goods also sold by online retailers",
+      "confidence": "high",
+      "address": "221 Northeast 122nd Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97230",
+      "kind": "bookstore",
+      "website": "https://www.friends-library.org/rose-city-reads",
+      "phone": "+1 503-988-5583",
+      "hours": "Sunday: Closed; Monday: Closed; Tuesday: 11 AM - 5 PM; Wednesday: 11 AM - 5 PM; Thursday: 11 AM - 5 PM; Friday: 11 AM - 5 PM; Saturday: 11 AM - 5 PM"
+    },
+    {
+      "name": "Secondhand Pet Supply",
+      "neighborhood": "Parkrose",
+      "category": "pets",
+      "sources": [
+        "https://www.openstreetmap.org/node/14413031303",
+        "http://secondhandpetsupply.com"
+      ],
+      "presence": "storefront",
+      "lat": 45.560086,
+      "lon": -122.538354,
+      "independent": true,
+      "fit_reason": "shop=pet: everyday goods also sold by online retailers",
+      "confidence": "high",
+      "address": "5079 Northeast 122nd Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97230",
+      "kind": "pet store",
+      "website": "http://secondhandpetsupply.com",
+      "phone": "+1-503-498-8382",
+      "hours": "Tu-Sa 10:00-18:00; Su-Mo 11:00-18:00"
+    },
+    {
+      "name": "Tony's Garden Center",
+      "neighborhood": "Lents",
+      "category": "plants",
+      "sources": [
+        "https://www.openstreetmap.org/way/93665850",
+        "http://tonysgarden.com/"
+      ],
+      "presence": "storefront",
+      "lat": 45.489466,
+      "lon": -122.557742,
+      "independent": true,
+      "fit_reason": "shop=garden_centre: tools goods also sold by online retailers",
+      "confidence": "high",
+      "address": "10300 Southeast Holgate Boulevard",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97266",
+      "kind": "garden store",
+      "website": "http://tonysgarden.com/",
+      "phone": "+1-503-760-7718",
+      "hours": "Mo-Su 09:00-18:00"
+    },
+    {
+      "name": "Standard TV & Appliance",
+      "neighborhood": "Lents",
+      "category": "tech",
+      "sources": [
+        "https://www.openstreetmap.org/way/93791753"
+      ],
+      "presence": "storefront",
+      "lat": 45.484438,
+      "lon": -122.57806,
+      "independent": true,
+      "fit_reason": "shop=electronics: tech goods also sold by online retailers",
+      "confidence": "medium",
+      "address": "5240 Southeast 82nd Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97266",
+      "kind": "electronics store",
+      "hours": "Mo-Sa 09:00-19:00; Su 10:00-18:00"
+    },
+    {
+      "name": "Hong Phat Supercenter",
+      "neighborhood": "Lents",
+      "category": "food",
+      "sources": [
+        "https://www.openstreetmap.org/way/93791926"
+      ],
+      "presence": "storefront",
+      "lat": 45.491181,
+      "lon": -122.574742,
+      "independent": true,
+      "fit_reason": "shop=supermarket: everyday goods also sold by online retailers",
+      "confidence": "medium",
+      "address": "4200 Southeast 82nd Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97266",
+      "kind": "grocery",
+      "website": "https://www.hongphatmarket.com/",
+      "notes": "Website not reached"
+    },
+    {
+      "name": "Standard TV & Appliance Warehouse",
+      "neighborhood": "Lents",
+      "category": "kitchen",
+      "sources": [
+        "https://www.openstreetmap.org/way/95182973",
+        "https://www.standardtvandappliance.com/"
+      ],
+      "presence": "storefront",
+      "lat": 45.466217,
+      "lon": -122.577925,
+      "independent": true,
+      "fit_reason": "shop=appliance: home goods also sold by online retailers",
+      "confidence": "high",
+      "address": "7914 Southeast 82nd Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97266",
+      "kind": "appliance store",
+      "website": "https://www.standardtvandappliance.com/",
+      "phone": "+1 503-902-6990"
+    },
+    {
+      "name": "All That Glitters",
+      "neighborhood": "Powellhurst-Gilbert",
+      "category": "vintage",
+      "sources": [
+        "https://www.openstreetmap.org/way/101927683",
+        "https://allthatglitterspawn.com/"
+      ],
+      "presence": "storefront",
+      "lat": 45.503876,
+      "lon": -122.537316,
+      "independent": true,
+      "fit_reason": "shop=pawnbroker: used goods also sold by online retailers",
+      "confidence": "high",
+      "address": "12200 Southeast Division Street",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97236",
+      "kind": "pawn shop",
+      "website": "https://allthatglitterspawn.com/",
+      "phone": "+1-503-761-9699"
+    },
+    {
+      "name": "Better Bargains Thrift Store",
+      "neighborhood": "Parkrose",
+      "category": "vintage",
+      "sources": [
+        "https://www.openstreetmap.org/way/112438341"
+      ],
+      "presence": "storefront",
+      "lat": 45.559758,
+      "lon": -122.55745,
+      "independent": true,
+      "fit_reason": "shop=second_hand: used goods also sold by online retailers",
+      "confidence": "medium",
+      "address": "10209 Northeast Sandy Boulevard",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97220",
+      "kind": "secondhand shop",
+      "hours": "Mo-Sa 10:00-18:00, Su 10:00-17:00"
+    },
+    {
+      "name": "Loveland Woodworks",
+      "neighborhood": "Parkrose",
+      "category": "home",
+      "sources": [
+        "https://www.openstreetmap.org/way/112916447"
+      ],
+      "presence": "storefront",
+      "lat": 45.55997,
+      "lon": -122.554423,
+      "independent": true,
+      "fit_reason": "Custom furniture maker; listings disagree on whether it is still at this address (manual)",
+      "confidence": "low",
+      "address": "5034 Northeast 105th Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "kind": "furniture store",
+      "website": "https://lovelandwoodworks.com",
+      "notes": "Flagged for review: Custom furniture maker; listings disagree on whether it is still at this address (manual); Website not reached"
+    },
+    {
+      "name": "Teen Challenge Thrift Store",
+      "neighborhood": "Lents",
+      "category": "vintage",
+      "sources": [
+        "https://www.openstreetmap.org/way/114884277"
+      ],
+      "presence": "storefront",
+      "lat": 45.485406,
+      "lon": -122.578225,
+      "independent": true,
+      "fit_reason": "shop=second_hand: used goods also sold by online retailers",
+      "confidence": "medium",
+      "address": "5050 Southeast 82nd Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97266",
+      "kind": "secondhand shop"
+    },
+    {
+      "name": "Fat Cupake",
+      "neighborhood": "Lents",
+      "category": "food",
+      "sources": [
+        "https://www.openstreetmap.org/way/115841558"
+      ],
+      "presence": "storefront",
+      "lat": 45.479158,
+      "lon": -122.572769,
+      "independent": true,
+      "fit_reason": "shop=pastry: fresh food; check how much stock is online-substitutable",
+      "confidence": "low",
+      "address": "8730 Southeast Woodstock Boulevard",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97266",
+      "kind": "bakery",
+      "phone": "+1 503-775-0731",
+      "hours": "Mo-Fr 10:00-18:00; Sa 10:00-15:00; Su off",
+      "notes": "Flagged for review: shop=pastry: fresh food; check how much stock is online-substitutable"
+    },
+    {
+      "name": "Phoenix Flora",
+      "neighborhood": "Lents",
+      "category": "plants",
+      "sources": [
+        "https://www.openstreetmap.org/way/115842685"
+      ],
+      "presence": "storefront",
+      "lat": 45.480993,
+      "lon": -122.578723,
+      "independent": true,
+      "fit_reason": "shop=florist: service-led; check how much stock is online-substitutable",
+      "confidence": "low",
+      "address": "5746 Southeast 82nd Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97266",
+      "kind": "florist",
+      "notes": "Flagged for review: shop=florist: service-led; check how much stock is online-substitutable"
+    },
+    {
+      "name": "Outer Rim Bicycles",
+      "neighborhood": "Parkrose Heights",
+      "category": "outdoors",
+      "sources": [
+        "https://www.openstreetmap.org/way/368266005",
+        "https://www.outerrimbicycles.com/"
+      ],
+      "presence": "storefront",
+      "lat": 45.533728,
+      "lon": -122.553085,
+      "independent": true,
+      "fit_reason": "shop=bicycle: leisure goods also sold by online retailers",
+      "confidence": "high",
+      "address": "10625 Northeast Halsey Street",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97220",
+      "kind": "bike shop",
+      "website": "https://www.outerrimbicycles.com/",
+      "phone": "+1 503 278 3235",
+      "hours": "Monday: Closed; Tues-Sat: 10 am-6 pm; Sunday: 1-5 pm"
+    },
+    {
+      "name": "Lily Market Oriental Food and Gifts",
+      "neighborhood": "Parkrose Heights",
+      "category": "food",
+      "sources": [
+        "https://www.openstreetmap.org/way/368266187"
+      ],
+      "presence": "storefront",
+      "lat": 45.53378,
+      "lon": -122.549737,
+      "independent": true,
+      "fit_reason": "Independent Asian grocer: may fit as a specialty food shop (manual)",
+      "confidence": "low",
+      "address": "11001 Northeast Halsey Street",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97220",
+      "kind": "grocery",
+      "website": "https://lily-market.com",
+      "phone": "+1-503-255-0448",
+      "hours": "We-Su 10:00-19:00",
+      "notes": "Flagged for review: Independent Asian grocer: may fit as a specialty food shop (manual); Website not reached"
+    },
+    {
+      "name": "Casmur Grocery",
+      "neighborhood": "Parkrose Heights",
+      "category": "food",
+      "sources": [
+        "https://www.openstreetmap.org/way/368266393"
+      ],
+      "presence": "storefront",
+      "lat": 45.540219,
+      "lon": -122.548798,
+      "independent": true,
+      "fit_reason": "Neighborhood grocery tagged as confectionery; check what it sells (manual)",
+      "confidence": "low",
+      "address": "2502 Northeast 111th Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97220",
+      "kind": "candy shop",
+      "notes": "Flagged for review: Neighborhood grocery tagged as confectionery; check what it sells (manual)"
+    },
+    {
+      "name": "Furniture Plus",
+      "neighborhood": "Hazelwood",
+      "category": "home",
+      "sources": [
+        "https://www.openstreetmap.org/way/368560195",
+        "https://furnitureplushome.com/"
+      ],
+      "presence": "storefront",
+      "lat": 45.533317,
+      "lon": -122.557063,
+      "independent": true,
+      "fit_reason": "shop=furniture: home goods also sold by online retailers",
+      "confidence": "high",
+      "address": "10246 Northeast Halsey Street",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97220",
+      "kind": "furniture store",
+      "website": "https://furnitureplushome.com/",
+      "phone": "+1-503-256-9220",
+      "hours": "Mo 12:00-19:00; Tu-Sa 11:00-19:00; Su 12:00-17:00"
+    },
+    {
+      "name": "Castellano",
+      "neighborhood": "Hazelwood",
+      "category": "home",
+      "sources": [
+        "https://www.openstreetmap.org/way/368560333",
+        "https://castellanofurniture.com"
+      ],
+      "presence": "storefront",
+      "lat": 45.533272,
+      "lon": -122.552636,
+      "independent": true,
+      "fit_reason": "shop=furniture: home goods also sold by online retailers",
+      "confidence": "high",
+      "address": "10708 Northeast Halsey Street",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97220",
+      "kind": "furniture store",
+      "website": "https://castellanofurniture.com",
+      "phone": "+1 503-256-4880"
+    },
+    {
+      "name": "Bird Hut, Inc.",
+      "neighborhood": "Mill Park",
+      "category": "pets",
+      "sources": [
+        "https://www.openstreetmap.org/way/368974099",
+        "https://www.birdhutinc.com/"
+      ],
+      "presence": "storefront",
+      "lat": 45.504408,
+      "lon": -122.546943,
+      "independent": true,
+      "fit_reason": "shop=pet: everyday goods also sold by online retailers",
+      "confidence": "high",
+      "address": "11249 Southeast Division Street",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97266",
+      "kind": "pet store",
+      "website": "https://www.birdhutinc.com/",
+      "phone": "+1 503-254-3390"
+    },
+    {
+      "name": "4 Wheel Parts",
+      "neighborhood": "Powellhurst-Gilbert",
+      "category": "tools",
+      "sources": [
+        "https://www.openstreetmap.org/way/369156207",
+        "https://www.4wheelparts.com/"
+      ],
+      "presence": "storefront",
+      "lat": 45.503167,
+      "lon": -122.578279,
+      "independent": true,
+      "fit_reason": "shop=car_parts: tools goods also sold by online retailers",
+      "confidence": "high",
+      "address": "2700 Southeast 82nd Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97266",
+      "kind": "auto parts store",
+      "website": "https://www.4wheelparts.com/",
+      "phone": "+1 877-474-4821",
+      "hours": "Monday - Friday: 6 a.m. - 5 p.m.; Saturday: 7 a.m. - 12 p.m.; Sunday: Closed; Monday - Friday: 7 a.m. - 3 p.m.; Saturday: Closed"
+    },
+    {
+      "name": "Chang Fa Supermarket",
+      "neighborhood": "Powellhurst-Gilbert",
+      "category": "food",
+      "sources": [
+        "https://www.openstreetmap.org/way/369156590"
+      ],
+      "presence": "storefront",
+      "lat": 45.504369,
+      "lon": -122.577467,
+      "independent": true,
+      "fit_reason": "shop=supermarket: everyday goods also sold by online retailers",
+      "confidence": "medium",
+      "address": "8310 Southeast Division Street",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97266",
+      "kind": "grocery",
+      "phone": "+1-503-788-8882",
+      "hours": "09:00-19:00"
+    },
+    {
+      "name": "Whistle Stop Trains",
+      "neighborhood": "Powellhurst-Gilbert",
+      "category": "kids",
+      "sources": [
+        "https://www.openstreetmap.org/way/369161899",
+        "https://wsor.com/"
+      ],
+      "presence": "storefront",
+      "lat": 45.503935,
+      "lon": -122.542506,
+      "independent": true,
+      "fit_reason": "shop=model: leisure goods also sold by online retailers",
+      "confidence": "high",
+      "address": "11716;11724 Southeast Division Street",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97266",
+      "kind": "model and hobby shop",
+      "website": "https://wsor.com/",
+      "phone": "+1 503-761-1822",
+      "hours": "Monday 10 AM - 4 PM; Tuesday 10 AM - 4 PM; Wednesday 10 AM - 4 PM; Thursday 10 AM - 4 PM; Friday 10 AM - 4 PM; Saturday 10 AM - 4 PM; Sunday Closed"
+    },
+    {
+      "name": "Roman Russian Supermarket",
+      "neighborhood": "Powellhurst-Gilbert",
+      "category": "food",
+      "sources": [
+        "https://www.openstreetmap.org/way/369164026"
+      ],
+      "presence": "storefront",
+      "lat": 45.503957,
+      "lon": -122.551047,
+      "independent": true,
+      "fit_reason": "shop=supermarket: everyday goods also sold by online retailers",
+      "confidence": "medium",
+      "address": "10918 Southeast Division Street",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97266",
+      "kind": "grocery"
+    },
+    {
+      "name": "A1 Hawk",
+      "neighborhood": "Powellhurst-Gilbert",
+      "category": "vintage",
+      "sources": [
+        "https://www.openstreetmap.org/way/369170799",
+        "https://a1hawk.com/"
+      ],
+      "presence": "storefront",
+      "lat": 45.503709,
+      "lon": -122.536227,
+      "independent": true,
+      "fit_reason": "shop=pawnbroker: used goods also sold by online retailers",
+      "confidence": "high",
+      "address": "12314 Southeast Division Street",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97236",
+      "kind": "pawn shop",
+      "website": "https://a1hawk.com/",
+      "phone": "+1 503-760-0700"
+    },
+    {
+      "name": "Portland Music Company",
+      "neighborhood": "Powellhurst-Gilbert",
+      "category": "music",
+      "sources": [
+        "https://www.openstreetmap.org/way/369170813",
+        "https://portlandmusiccompany.com/"
+      ],
+      "presence": "storefront",
+      "lat": 45.503834,
+      "lon": -122.535924,
+      "independent": true,
+      "fit_reason": "shop=musical_instrument: leisure goods also sold by online retailers",
+      "confidence": "high",
+      "address": "12334 Southeast Division Street",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97236",
+      "kind": "music store",
+      "website": "https://portlandmusiccompany.com/",
+      "phone": "+1 503-760-6881",
+      "hours": "Tue – Sat: 10am-6:30pm; Mon – Sat: 10am–6:30pm; Tues – Sat 10am-6:30pm; Mon-Fri: 10am-6:30pm; Sat: 11am-4:00pm"
+    },
+    {
+      "name": "Foster Feed & Garden",
+      "neighborhood": "Lents",
+      "category": "plants",
+      "sources": [
+        "https://www.openstreetmap.org/way/369733952"
+      ],
+      "presence": "storefront",
+      "lat": 45.477096,
+      "lon": -122.557081,
+      "independent": true,
+      "fit_reason": "shop=garden_centre: tools goods also sold by online retailers",
+      "confidence": "medium",
+      "address": "10307 Southeast Foster Road",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97266",
+      "kind": "garden store"
+    },
+    {
+      "name": "Baxter Auto Parts",
+      "neighborhood": "Lents",
+      "category": "tools",
+      "sources": [
+        "https://www.openstreetmap.org/way/369761773"
+      ],
+      "presence": "storefront",
+      "lat": 45.48934,
+      "lon": -122.57828,
+      "independent": true,
+      "fit_reason": "shop=car_parts: tools goods also sold by online retailers",
+      "confidence": "medium",
+      "address": "4552 Southeast 82nd Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97266",
+      "kind": "auto parts store"
+    },
+    {
+      "name": "Hing Ming Market & Restaurant",
+      "neighborhood": "Lents",
+      "category": "food",
+      "sources": [
+        "https://www.openstreetmap.org/way/369764947"
+      ],
+      "presence": "storefront",
+      "lat": 45.48189,
+      "lon": -122.577234,
+      "independent": true,
+      "fit_reason": "shop=supermarket: everyday goods also sold by online retailers",
+      "confidence": "medium",
+      "city": "Portland",
+      "region": "OR",
+      "kind": "grocery"
+    },
+    {
+      "name": "Supermercado",
+      "neighborhood": "Centennial",
+      "category": "food",
+      "sources": [
+        "https://www.openstreetmap.org/way/370996987",
+        "https://www.supermercadoinc.com"
+      ],
+      "presence": "storefront",
+      "lat": 45.503963,
+      "lon": -122.48383,
+      "independent": true,
+      "fit_reason": "shop=supermarket: everyday goods also sold by online retailers",
+      "confidence": "high",
+      "address": "17420 Southeast Division Street",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97236",
+      "kind": "grocery",
+      "website": "https://www.supermercadoinc.com"
+    },
+    {
+      "name": "Sargents Motorsports",
+      "neighborhood": "Lents",
+      "category": "outdoors",
+      "sources": [
+        "https://www.openstreetmap.org/way/432715744"
+      ],
+      "presence": "storefront",
+      "lat": 45.477278,
+      "lon": -122.558292,
+      "independent": true,
+      "fit_reason": "shop=motorcycle: service-led; check how much stock is online-substitutable",
+      "confidence": "low",
+      "city": "Portland",
+      "region": "OR",
+      "kind": "motorcycle shop",
+      "notes": "Flagged for review: shop=motorcycle: service-led; check how much stock is online-substitutable"
+    },
+    {
+      "name": "Tin Seng Trading",
+      "neighborhood": "Powellhurst-Gilbert",
+      "category": "food",
+      "sources": [
+        "https://www.openstreetmap.org/way/439107273"
+      ],
+      "presence": "storefront",
+      "lat": 45.504374,
+      "lon": -122.577068,
+      "independent": true,
+      "fit_reason": "shop=supermarket: everyday goods also sold by online retailers",
+      "confidence": "medium",
+      "address": "8350 Southeast Division Street",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97266",
+      "kind": "grocery",
+      "phone": "+1-503-777-8203",
+      "hours": "09:00-19:00"
+    },
+    {
+      "name": "Truax Builders Supply",
+      "neighborhood": "Hazelwood",
+      "category": "tools",
+      "sources": [
+        "https://www.openstreetmap.org/way/461632807",
+        "https://www.truaxnw.com/"
+      ],
+      "presence": "storefront",
+      "lat": 45.504517,
+      "lon": -122.550512,
+      "independent": true,
+      "fit_reason": "shop=trade: tools goods also sold by online retailers",
+      "confidence": "high",
+      "address": "10949 Southeast Division Street",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97266",
+      "kind": "building supplier",
+      "website": "https://www.truaxnw.com/",
+      "phone": "+1 503-256-4066",
+      "hours": "Mon–Fri 8 a.m.–5 p.m.; Monday–Friday 8 a.m.–5 p.m."
+    },
+    {
+      "name": "Healthcare Medical Supply",
+      "neighborhood": "Lents",
+      "category": "wellness",
+      "sources": [
+        "https://www.openstreetmap.org/way/475173826"
+      ],
+      "presence": "storefront",
+      "lat": 45.493125,
+      "lon": -122.576103,
+      "independent": true,
+      "fit_reason": "shop=medical_supply: everyday goods also sold by online retailers",
+      "confidence": "medium",
+      "address": "4000 Southeast 82nd Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97266",
+      "kind": "medical supply store",
+      "phone": "+1-503-772-5333",
+      "hours": "Mo-Fr 09:00-18:00"
+    },
+    {
+      "name": "Mingala International Mart",
+      "neighborhood": "Powellhurst-Gilbert",
+      "category": "food",
+      "sources": [
+        "https://www.openstreetmap.org/way/498918639"
+      ],
+      "presence": "storefront",
+      "lat": 45.503418,
+      "lon": -122.536683,
+      "independent": true,
+      "fit_reason": "shop=supermarket: everyday goods also sold by online retailers",
+      "confidence": "medium",
+      "address": "2548 Southeast 122nd Avenue",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97236",
+      "kind": "grocery"
+    },
+    {
+      "name": "Maddy's",
+      "neighborhood": "Centennial",
+      "category": "food",
+      "sources": [
+        "https://www.openstreetmap.org/way/588804242"
+      ],
+      "presence": "storefront",
+      "lat": 45.49237,
+      "lon": -122.488237,
+      "independent": true,
+      "fit_reason": "shop=deli: fresh food; check how much stock is online-substitutable",
+      "confidence": "low",
+      "address": "17102 Southeast Powell Boulevard",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97236",
+      "kind": "deli",
+      "notes": "Flagged for review: shop=deli: fresh food; check how much stock is online-substitutable"
+    },
+    {
+      "name": "Portland Nursery",
+      "neighborhood": "Powellhurst-Gilbert",
+      "category": "plants",
+      "sources": [
+        "https://www.openstreetmap.org/way/624756791",
+        "https://portlandnursery.com"
+      ],
+      "presence": "storefront",
+      "lat": 45.504187,
+      "lon": -122.570445,
+      "independent": true,
+      "fit_reason": "shop=garden_centre: tools goods also sold by online retailers",
+      "confidence": "high",
+      "address": "9000 Southeast Division Street",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97266",
+      "kind": "garden store",
+      "website": "https://portlandnursery.com",
+      "phone": "+1 503-231-5050",
+      "hours": "Mo-Su 09:00-17:00"
+    },
+    {
+      "name": "Everyday Deals",
+      "neighborhood": "Centennial",
+      "category": "home",
+      "sources": [
+        "https://www.openstreetmap.org/way/625582704",
+        "https://www.eddgroceries.com/"
+      ],
+      "presence": "storefront",
+      "lat": 45.518381,
+      "lon": -122.512196,
+      "independent": true,
+      "fit_reason": "shop=variety_store: everyday goods also sold by online retailers",
+      "confidence": "high",
+      "city": "Portland",
+      "region": "OR",
+      "kind": "variety store",
+      "website": "https://www.eddgroceries.com/"
+    },
+    {
+      "name": "Portland Import Auto Parts",
+      "neighborhood": "Argay Terrace",
+      "category": "tools",
+      "sources": [
+        "https://www.openstreetmap.org/way/1037142181",
+        "http://www.portlandimportautoparts.com/"
+      ],
+      "presence": "storefront",
+      "lat": 45.557432,
+      "lon": -122.527098,
+      "independent": true,
+      "fit_reason": "shop=car_parts: tools goods also sold by online retailers",
+      "confidence": "high",
+      "address": "13126 Northeast Whitaker Way",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97230",
+      "kind": "auto parts store",
+      "website": "http://www.portlandimportautoparts.com/",
+      "phone": "+1 503-255-8735"
+    },
+    {
+      "name": "Caye's Aquarium",
+      "neighborhood": "Powellhurst-Gilbert",
+      "category": "pets",
+      "sources": [
+        "https://www.openstreetmap.org/way/1550056695"
+      ],
+      "presence": "storefront",
+      "lat": 45.503816,
+      "lon": -122.522155,
+      "independent": true,
+      "fit_reason": "shop=pet: everyday goods also sold by online retailers",
+      "confidence": "medium",
+      "address": "13730 Southeast Division Street",
+      "city": "Portland",
+      "region": "OR",
+      "postcode": "97236",
+      "kind": "pet store",
+      "phone": "+1 503 761 8680",
+      "hours": "Mo-Sa 13:00-18:00"
+    }
+  ]
+}

@@ -1,0 +1,234 @@
+---
+// Add your shop (decision 0013): for an owner whose shop isn't listed, including market, studio and
+// home-based sellers, who never get stub pages (decision 0002). Checks for duplicates and fit, verifies the
+// owner, then lists the shop right away; admins review it afterward. Prototype: verification codes are shown
+// on screen, and everything is saved in this browser.
+import Base from '../layouts/Base.astro';
+import FitGuide from '../components/FitGuide.astro';
+import { shops, hoods, crumbsFor, url, hoodCentroid, INSTANCE } from '../lib/data';
+import { TERMS_VERSION } from '../lib/claims';
+import { CHIPS } from '../lib/chips';
+
+const hoodList = hoods.map((h) => ({ slug: h.slug, name: h.name, c: hoodCentroid(h) })).sort((a, b) => a.name.localeCompare(b.name));
+const existing = shops.map((s) => ({ slug: s.slug, name: s.name, address: s.address, lat: s.lat, lon: s.lon, url: url.shop(s) }));
+const chipOpts = Object.entries(CHIPS).map(([k, c]) => ({ key: k, label: c.label }));
+---
+<Base title="Add your shop" crumbs={[...crumbsFor('city'), { label: 'Add your shop', level: 'Owners' }]} description="List your independent shop on Browse Local.">
+  <div class="add-page" data-add data-terms={TERMS_VERSION} data-registry={INSTANCE.registry.name} data-hoods={JSON.stringify(hoodList)} data-existing={JSON.stringify(existing)}>
+    <p class="eyebrow">For owners</p>
+    <h1>Add your shop</h1>
+    <p class="lede">Browse Local lists independent shops selling things people might otherwise order online. Is yours missing? Add it here: it takes a few minutes. Your shop is saved right away, and goes public once you've confirmed it's yours with a code.</p>
+    <p class="muted small">Already listed? Find your shop and choose "Claim & edit this page" instead. Prototype: confirmation codes are shown on screen, and everything is saved in this browser.</p>
+
+    <FitGuide variant="full" />
+
+    <p class="signin-gate card" data-signin-gate hidden>To add a shop, first <a data-signin-link href="/signin/">sign in with your email</a>. No password: we send a link. The shop is tied to your account, so you can come back to it from any page.</p>
+    <p class="signed-as muted small" data-signed-as hidden></p>
+    <form class="card add-form" data-form>
+      <fieldset class="fit"><legend>Does it fit? <a class="fit-link" href="#who-its-for">See who Browse Local is for</a></legend>
+        <label><input type="checkbox" name="fit-indep" required> <span>We're independent: not a chain or franchise, independently owned, with five or fewer locations</span></label>
+        <label><input type="radio" name="fit" value="yes" checked> <span>We sell things people might otherwise order online, and we're not a service, restaurant, or remodeling or installation business. <span class="muted">Your page goes up as soon as you've confirmed it's yours.</span></span></label>
+        <label><input type="radio" name="fit" value="unsure"> <span>Not sure we fit. <span class="muted">A local admin checks first, usually within a few days, and lets you know.</span></span></label>
+        <label class="note-label"><span>Anything an admin should know? <span class="muted">(optional)</span></span><textarea name="note" rows="2" maxlength="300" placeholder="e.g. We're mainly a repair shop, but half the store is parts and accessories for sale."></textarea></label>
+      </fieldset>
+
+      <label>Shop name<span class="hint">The name on your sign, or the one customers know you by</span><input name="name" maxlength="80" required autocomplete="organization" placeholder="e.g. Rose City Yarn"></label>
+
+      <fieldset class="presence"><legend>How do people buy from you?</legend>
+        <label><input type="radio" name="presence" value="storefront" checked> <span>A storefront with regular hours</span></label>
+        <label><input type="radio" name="presence" value="market"> <span>A stall at a market</span></label>
+        <label><input type="radio" name="presence" value="studio"> <span>A studio or home, by appointment <span class="muted">(your address is never shown)</span></span></label>
+      </fieldset>
+
+      <div class="row2" data-for="storefront"><label>Number<input name="number" type="number" min="1" placeholder="e.g. 7920"></label><label>Street<input name="street" maxlength="60" placeholder="e.g. Southeast Stark Street"></label></div>
+      <label data-for="other" hidden>Where shoppers find you<input name="place" maxlength="80" placeholder="e.g. Montavilla Farmers Market, Sundays; or By appointment in Cully"></label>
+      <label>Neighborhood<span class="hint">Filled in from your address when we can find it. Change it if it's wrong.</span><select name="hood">{hoodList.map((h) => <option value={h.slug}>{h.name}</option>)}</select></label>
+      <p class="geo-note" data-geo-note aria-live="polite" hidden></p>
+      <div class="row2"><label>Closest category<select name="chip">{chipOpts.map((c) => <option value={c.key}>{c.label}</option>)}</select></label><label>Phone <span class="muted">(optional)</span><span class="hint">Your shop's public number, the one on your sign or website</span><input name="phone" type="tel" maxlength="20" placeholder="e.g. 503-555-0142"></label></div>
+      <label>Website or online store <span class="muted">(optional)</span><span class="hint">Your own site lets you confirm by email at its domain</span><input name="website" type="url" maxlength="120" placeholder="e.g. https://rosecityyarn.com"></label>
+
+      <p class="muted small cat-note">Pick the one that fits best; categories only help shoppers browse, and any shop that passes the test fits. You can say exactly what you sell below, or on your page later. If none is close, mention it in the note for admins: they can add a category.</p>
+      <div class="dups" data-dups hidden></div>
+
+      <section class="extended" aria-labelledby="ext-h">
+        <h2 id="ext-h">Extended details <span class="muted">(optional)</span></h2>
+        <p class="muted small">Fill in as much or as little as you like. Your basic listing goes up once you've confirmed it's yours; these details show on your page once a local admin has looked them over, usually within a few days. You can change them any time.</p>
+        <label>One line about your shop<input name="d-tagline" maxlength="120" placeholder="e.g. Yarn, notions and classes, with a big sale bin"></label>
+        <label>Hours<input name="d-hours" maxlength="120" placeholder="e.g. Tue–Sat 10–6, Sun 12–5"></label>
+        <label>What you carry <span class="muted">(one per line, up to 15; these help people find you in search)</span><textarea name="d-carries" rows="4" maxlength="900" placeholder={'Sock yarn\nKnitting needles\nPattern books'}></textarea></label>
+        <label>What you're known for<input name="d-known" maxlength="160" placeholder="e.g. Hand-dyed yarn from Oregon farms"></label>
+        <label>How it started <span class="muted">(a sentence or two)</span><textarea name="d-story" rows="2" maxlength="400" placeholder="e.g. I taught knitting at the library for years, and students kept asking where to buy good yarn nearby. We opened in 2019."></textarea></label>
+        <fieldset class="setup-access"><legend>Getting in</legend>
+          <div class="row2"><label>Step-free entrance?<span class="hint">Can someone using a wheelchair get in without a step? "Not saying" shows nothing.</span><select name="d-stepfree"><option value="">Not saying</option><option value="yes">Yes</option><option value="no">No</option></select></label>
+          <label>More about access <span class="muted">(optional)</span><input name="d-access" maxlength="160" placeholder="e.g. Ramp at the side door; aisles fit a wheelchair"></label></div>
+          <label>Parking and transit <span class="muted">(optional)</span><input name="d-getting" maxlength="160" placeholder="e.g. Street parking; the 15 bus stops out front"></label>
+        </fieldset>
+        <label>Other places to find you <span class="muted">(one link per line: social accounts, newsletter, online shop)</span><textarea name="d-links" rows="2" maxlength="600" placeholder="https://instagram.com/yourshop"></textarea></label>
+        <div class="more-later">
+          <strong>More once your shop is approved</strong>
+          <p>After your shop is public, the page builder opens up the rest of your page: a storefront photo and photos inside, featured items with "new" and "staff pick" tags, your story and owner photo, full weekly hours, detailed accessibility, and links to everywhere else people find you.</p>
+        </div>
+      </section>
+
+      <fieldset class="verify"><legend>How you'll confirm it's yours</legend>
+        <label>Send my code by<span class="hint">Pick whichever is easiest. After you add your shop, we send a code this way; enter it on your shop's page to make it public. Your shop is saved in the meantime, and nobody else sees it.</span>
+        <select name="method" data-method>
+          <option value="email">A code emailed to an address at your website's domain</option>
+          <option value="vouch">A vouch from your business association or market organizer</option>
+          <option value="request">Another way: a local admin arranges a postcard, a {INSTANCE.registry.name} check with a video call, or a steward visit</option>
+        </select></label>
+        <label data-email-to>Send the email to<span class="hint" data-email-hint></span>
+          <span class="email-to"><input name="email-local" maxlength="64" placeholder="e.g. hello" autocomplete="off" aria-describedby="email-domain"><span id="email-domain" data-email-domain></span></span></label>
+        <div class="next" aria-labelledby="next-h">
+          <h3 id="next-h">What happens next</h3>
+          <ol class="steps">
+            <li><strong>Right away:</strong> your shop is saved. Only you can see it, from its page on this device.</li>
+            <li><strong>Your code arrives</strong> <span data-next-arrives></span>.</li>
+            <li><strong>You enter the code on your shop's page.</strong> <span data-next-live></span></li>
+            <li><strong>Within about a week after that,</strong> a local volunteer admin looks your listing over. If anything needs changing, they tell you first; nothing is hidden without 7 days' notice.</li>
+          </ol>
+          <p class="muted small">Waiting on someone? Your shop's page has a <strong>Request review</strong> button that moves it to the top of the local admin's queue. You'll also see a reminder at the top of the site until your shop is public.</p>
+        </div>
+      </fieldset>
+
+      <label class="terms-ok"><input type="checkbox" name="terms-ok" required> <span>I agree to the <a href="/terms/" target="_blank" rel="noopener">terms of use</a> (version {TERMS_VERSION}): tell the truth about the shop, post only what I have the right to post, and no spam, hate or scams.</span></label>
+      <p class="result" data-result aria-live="polite"></p>
+      <div class="btn-row"><button class="btn btn-primary">Add my shop and send my code</button></div>
+    </form>
+  </div>
+</Base>
+
+<script>
+  import { currentAccount, signInUrl } from '../lib/session';
+  import { recordTermsAgreed } from '../lib/claims';
+  import { upsertAdded, possibleDuplicates, newShopUrl, hasDetails, newCode, METHOD_TIMING, type AddedShop } from '../lib/added-shops';
+  import { logAddition } from '../lib/admin';
+  import { attachHoodSuggest } from '../lib/geocode';
+
+  const root = document.querySelector<HTMLElement>('[data-add]')!;
+  // Adding a shop needs an account (simulated sign-in): the form stays visible to read, but submitting asks you to sign in.
+  {
+    const me = currentAccount();
+    const gate = root.querySelector<HTMLElement>('[data-signin-gate]')!, as = root.querySelector<HTMLElement>('[data-signed-as]')!;
+    gate.hidden = !!me; root.querySelector<HTMLAnchorElement>('[data-signin-link]')!.href = signInUrl('/add/');
+    if (me) { as.hidden = false; as.textContent = `Adding as ${me.name} (${me.email}). The shop will be tied to this account.`; }
+  }
+  const hoods: { slug: string; name: string; c: [number, number] }[] = JSON.parse(root.dataset.hoods!);
+  const existing = JSON.parse(root.dataset.existing!);
+  const form = root.querySelector<HTMLFormElement>('[data-form]')!;
+  const v = (n: string) => (form.elements.namedItem(n) as HTMLInputElement).value.trim();
+  const presence = () => (form.querySelector<HTMLInputElement>('input[name="presence"]:checked')!.value as AddedShop['presence']);
+  const esc = (x: string) => x.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+  const slugify = (x: string) => x.toLowerCase().normalize('NFKD').replace(/[^\w\s-]/g, '').trim().replace(/[\s_]+/g, '-');
+
+  // Only a storefront address is looked up; studio and home addresses are never sent anywhere.
+  const geo = attachHoodSuggest({
+    inputs: [form.elements.namedItem('number') as HTMLInputElement, form.elements.namedItem('street') as HTMLInputElement],
+    address: () => (presence() === 'storefront' && v('number') && v('street') ? `${v('number')} ${v('street')}` : null),
+    select: form.elements.namedItem('hood') as HTMLSelectElement,
+    note: root.querySelector<HTMLElement>('[data-geo-note]')!,
+  });
+  form.querySelectorAll('input[name="presence"]').forEach((r) => r.addEventListener('change', () => geo.rerun()));
+  const lines = (n: string, max: number) => v(n).split('\n').map((x) => x.trim()).filter(Boolean).slice(0, max);
+  const details = () => ({
+    tagline: v('d-tagline'), hours: v('d-hours'), carries: lines('d-carries', 15), knownFor: v('d-known'), story: v('d-story'),
+    stepFree: v('d-stepfree') as 'yes' | 'no' | '', access: v('d-access'), gettingThere: v('d-getting'), links: lines('d-links', 6).filter((u) => /^https?:\/\//.test(u)),
+  });
+  const draft = (): Omit<AddedShop, 'id' | 'at'> => {
+    const h = hoods.find((x) => x.slug === v('hood'))!;
+    const p = presence();
+    return {
+      slug: slugify(v('name')), name: v('name'), source: 'owner', presence: p,
+      number: p === 'storefront' ? Number(v('number')) || null : null, street: p === 'storefront' ? v('street') || null : null,
+      place: p === 'storefront' ? '' : v('place'), hoodSlug: h.slug, hood: h.name, chip: v('chip'), phone: v('phone'), website: v('website'),
+      lat: geo.point()?.lat ?? h.c[0], lon: geo.point()?.lon ?? h.c[1], claimed: true, note: v('note'),
+      // Saved now, public once the owner enters their code on the shop's page (or, if unsure it fits, once an admin checks).
+      terms: root.dataset.terms, status: 'unconfirmed', fitUnsure: form.querySelector<HTMLInputElement>('input[name="fit"]:checked')!.value === 'unsure',
+      ...(hasDetails(details()) ? { details: details(), detailsStatus: 'pending' as const } : {}),
+    };
+  };
+  const sync = () => {
+    const p = presence();
+    root.querySelector<HTMLElement>('[data-for="storefront"]')!.hidden = p !== 'storefront';
+    root.querySelector<HTMLElement>('[data-for="other"]')!.hidden = p === 'storefront';
+    // Email codes go to an address at the shop's own website domain (decision 0024): the owner types only the part before the @.
+    const host = (() => { try { return new URL(/^https?:\/\//.test(v('website')) ? v('website') : `https://${v('website')}`).hostname.replace(/^www\./, ''); } catch { return ''; } })();
+    const isEmail = v('method') === 'email';
+    root.querySelector<HTMLElement>('[data-email-to]')!.hidden = !isEmail;
+    root.querySelector('[data-email-domain]')!.textContent = host ? `@${host}` : '@yourshop.com';
+    root.querySelector('[data-email-hint]')!.textContent = host ? `Any address at ${host} that you can read, such as hello or info.` : 'Add your website above first: the code goes to an address at its domain. No website? Choose another way.';
+    root.querySelector('[data-next-arrives]')!.textContent = (METHOD_TIMING[v('method')]?.arrives ?? '').replace('{registry}', root.dataset.registry ?? 'business registry');
+    const unsure = form.querySelector<HTMLInputElement>('input[name="fit"]:checked')?.value === 'unsure';
+    root.querySelector('[data-next-live]')!.textContent = unsure
+      ? 'Because you chose "Not sure we fit," a local admin checks first, usually within a few days, and then it goes public.'
+      : 'It goes public right away, on its neighborhood page under "Just added."';
+    const d = draft();
+    const dups = d.name ? possibleDuplicates(d, existing) : [];
+    const box = root.querySelector<HTMLElement>('[data-dups]')!;
+    box.hidden = !dups.length;
+    box.innerHTML = dups.length ? `<strong>This might already be listed:</strong> ${dups.map((x: any) => `<a href="${x.url}">${esc(x.name)}</a> (${esc(x.address ?? '')}) · <a href="${x.url}build/">claim it instead</a>`).join('; ')}` : '';
+  };
+  form.addEventListener('input', sync); form.addEventListener('change', sync); sync();
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const result = root.querySelector<HTMLElement>('[data-result]')!;
+    const fail = (m: string) => { result.className = 'result bad'; result.textContent = m; };
+    const d = draft();
+    if (d.presence === 'storefront' && (!d.number || !d.street)) return fail('Add your shop\'s street number and street.');
+    if (d.presence !== 'storefront' && !d.place) return fail('Say where shoppers find you.');
+    if (existing.some((x: any) => x.slug === d.slug)) return fail('A shop with this name is already listed. If it\'s yours, claim that page instead.');
+    let to: string | undefined;
+    if (v('method') === 'email') {
+      const host = root.querySelector('[data-email-domain]')!.textContent!.slice(1);
+      if (!v('website')) return fail('To get your code by email, add your website above, or choose another way to confirm.');
+      if (!/^[a-z0-9._%+-]+$/i.test(v('email-local'))) return fail('Say which address at your website should get the code: the part before the @, such as hello.');
+      to = `${v('email-local')}@${host}`;
+    }
+    const me = currentAccount();
+    if (!me) return fail('Sign in first, so the shop is tied to your account.');
+    recordTermsAgreed(me.email, root.dataset.terms);
+    const shop: AddedShop = { ...d, owner: me.email, id: `${d.slug}-${Date.now()}`, at: Date.now(), verification: { method: v('method'), code: newCode(), attempts: 0, sentAt: Date.now(), to } };
+    upsertAdded(shop);
+    await logAddition(shop.slug, shop.name, 'owner', `Saved, not public until confirmed (${shop.presence}, ${shop.hood})`, `Code sent by ${v('method')}; ${shop.fitUnsure ? 'owner unsure it fits' : 'independence and fit attested'}${shop.details ? '; full page details included' : ''}${shop.note ? `; note: "${shop.note}"` : ''}`);
+    location.href = `${newShopUrl(shop)}&added=1`;
+  });
+</script>
+
+<style>
+  .add-page { max-width: 720px; }
+  .small { font-size: .88rem; }
+  .add-form { padding: 1.1rem; display: grid; gap: .9rem; margin-top: 1rem; }
+  .add-form label { display: grid; gap: .3rem; font-weight: 600; font-size: .92rem; }
+  .add-form fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: .45rem; }
+  .add-form legend { font-weight: 700; margin-bottom: .4rem; padding: 0; }
+  .presence label, .fit label:not(.note-label) { display: flex; gap: .5rem; align-items: flex-start; font-weight: 400; }
+  .fit-link { font-weight: 400; font-size: .88rem; margin-left: .5rem; }
+  .add-form textarea { font: inherit; font-weight: 400; padding: .45rem .75rem; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+  .add-form input:not([type=radio]):not([type=checkbox]), .add-form select { font: inherit; font-weight: 400; min-height: 44px; padding: .45rem .75rem; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); min-width: 0; }
+  /* Optional fields, set apart from the required ones above. */
+  .extended { display: grid; gap: .7rem; border: 1px dashed var(--line); border-radius: 12px; padding: .9rem 1rem; background: var(--surface-2); }
+  .extended h2 { margin: 0; font-size: 1.1rem; }
+  .extended h2 .muted { font-weight: 400; font-size: .9rem; }
+  .extended p { margin: 0; }
+  .more-later { display: grid; gap: .25rem; padding: .6rem .8rem; border-radius: 10px; background: var(--surface); border-left: 4px solid var(--accent); font-size: .9rem; }
+  .setup-access { display: grid; gap: .6rem; }
+  .cat-note { margin: -.4rem 0 0; }
+  .row2 { display: grid; gap: .7rem; grid-template-columns: 1fr 2fr; }
+  .row2[hidden], [data-for][hidden] { display: none; }
+  .dups { padding: .6rem .8rem; border-radius: 10px; background: color-mix(in srgb, var(--lit) 28%, var(--surface)); font-size: .92rem; }
+  .verify { padding: .7rem .8rem; border-radius: 10px; background: var(--surface-2); }
+  .email-to { display: flex; align-items: center; gap: .3rem; font-weight: 400; }
+  .email-to input { flex: 0 1 14rem; }
+  [data-email-to][hidden] { display: none; }
+  .next { display: grid; gap: .4rem; padding-top: .4rem; border-top: 1px solid var(--line); }
+  .next h3 { margin: 0; font-size: 1rem; }
+  .steps { margin: 0; padding-left: 1.3rem; display: grid; gap: .35rem; font-size: .92rem; }
+  .next p { margin: 0; }
+  .add-form .terms-ok { display: flex; gap: .5rem; align-items: flex-start; font-weight: 400; }
+  .signin-gate { padding: .8rem 1rem; border-left: 4px solid var(--accent); margin: 1rem 0 0; }
+  .signed-as { margin: .8rem 0 0; }
+  .result { margin: 0; font-weight: 600; }
+  .result:empty { display: none; }
+  .result.bad { color: var(--closed); }
+</style>
